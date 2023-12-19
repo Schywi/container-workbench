@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: guestbook
+  namespace: {{ .Values.namespace}}
+spec:
+  project: default
+  source:
+      chart: {{ .Values.chart}}
+      repoURL: {{ .Values.secrets.url}}
+      targetRevision: {{ .Values.dev}}
+      path: {{ .Values.path}}
+  
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,17 @@
+appName: frontend
+port: 80
+namespace: frontend
+replicas: 3
+
+egressPod: backend
+
+
+configmap:
+  name: frontend-configmap
+  data:
+    BACK_END_URL: 'This app was deployed with helm!'
+
+
+image:
+  name: schwyi/frontend
+  tag: latest

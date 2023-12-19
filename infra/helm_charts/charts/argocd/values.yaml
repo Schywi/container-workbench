@@ -1,0 +1,10 @@
+namespace: argocd
+chart: deploy-infraestructure
+branch: dev
+path:  infraestructure/helm_charts/argocd
+
+secrets:
+  type: git
+  url: ${GITHUB_REPOSITORY}
+  password: ${GITHUB_TOKEN}
+  username: ${GITHUB_USERNAME}

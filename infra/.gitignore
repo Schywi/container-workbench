@@ -1,0 +1,9 @@
+test/
+.vagrant/
+.idea
+*.log
+*.swp
+provisioning/hosts.ini
+.env
+.ssh
+helm-webapp

@@ -1,0 +1,21 @@
+appName: backend
+port: 80
+namespace: backend
+replicas: 3
+
+# ingress
+ingressPodLabel: frontend
+egressPodLabel: database
+
+# Secret env
+envName: "CONNECTION_STRING"
+
+configmap:
+  name: backend-configmap
+  data:
+    FRONT_END_URL: 'This app was deployed with helm!'
+    MONGODB_URL: 'This app was deployed with helm!'
+
+image:
+  name: schwyi/backend
+  tag: latest

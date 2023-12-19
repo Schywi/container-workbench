@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.appName }}-network-policy
+  namespace: {{ .Values.appName }}
+spec:
+  podSelector:
+     matchLabels: 
+        app: {{ .Values.appName }}
+  ingress:
+    - from:
+      - podSelector:
+          matchLabels: 
+              app: {{ .Values.ingressPodLabel }}-service
+        namespaceSelector:
+           matchLabels:
+              tier: {{ .Values.ingressPodLabel }}
+  egress:
+    - to:
+      - podSelector:
+          matchLabels: 
+              app: {{ .Values.egressPodLabel }}-service
+        namespaceSelector:
+           matchLabels:
+              tier: {{ .Values.egressPodLabel }}
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+      ports:
+      - protocol: UDP
+        port: 53

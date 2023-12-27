@@ -15,7 +15,9 @@ resource "google_compute_subnetwork" "k8s_subnet" {
   ip_cidr_range            = var.primary_ip_cidr
   network                  = google_compute_network.k8s_vpc.id
   private_ip_google_access = "true"
+  private_ipv6_google_access = "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE"
   region                   = var.region
+
 
   # settings for VPC Flow Logs, if enabled
   dynamic "log_config" {
@@ -45,6 +47,8 @@ resource "google_compute_subnetwork" "proxy_only_subnet" {
   role          = "ACTIVE"
   ip_cidr_range = var.proxy_only_ip_cidr
   network       = google_compute_network.k8s_vpc.id
+  private_ipv6_google_access = "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE"
+  private_ip_google_access = true
   region        = var.region
 }
 
@@ -57,7 +61,14 @@ resource "google_compute_subnetwork" "psc_subnet" {
   ip_cidr_range            = var.psc_ip_cidr
   network                  = google_compute_network.k8s_vpc.id
   private_ip_google_access = "true"
+  private_ipv6_google_access = "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE"
   region                   = var.region
+
+  log_config {
+    aggregation_interval = "INTERVAL_10_MIN"
+    flow_sampling        = 0.8
+    metadata             = "INCLUDE_ALL_METADATA"
+  }
 }
 
 

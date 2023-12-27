@@ -26,6 +26,7 @@ resource "google_container_cluster" "primary" {
   name                = var.gke_cluster_name
   location            = var.regional ? var.region : var.zone
   deletion_protection = var.deletion_protection
+  enable_intranode_visibility = var.enable_intranode_visibility
 
   # Can be single or multi-zone, as
   # https://www.terraform.io/docs/providers/google/r/container_cluster.html#node_locations
@@ -41,6 +42,9 @@ resource "google_container_cluster" "primary" {
   # machine family not being set to N2D, even though is in the "google_container_node_pool" resource
   dynamic "node_config" {
     for_each = var.confidential_nodes_enabled ? [1] : []
+    shielded_instance_config {
+-     enable_secure_boot = true
+    }
     content {
       machine_type = var.machine_type
 
@@ -56,8 +60,9 @@ resource "google_container_cluster" "primary" {
   remove_default_node_pool = true
   initial_node_count       = var.initial_node_count
 
-  enable_shielded_nodes = var.enable_shielded_nodes
+  enable_shielded_nodes = true
   enable_tpu            = var.enable_tpu
+
 
   network    = google_compute_network.k8s_vpc.id
   subnetwork = google_compute_subnetwork.k8s_subnet.id

@@ -246,6 +246,7 @@ variable "config_connector_enabled" {
 }
 
 # https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster#binary_authorization
+
 variable "binary_auth_enabled" {
   description = "Enable Binary Authorization."
   type        = bool
@@ -261,7 +262,7 @@ variable "enable_managed_prometheus" {
 variable "enable_intranode_visibility" {
   description = "If enabled, same node pod to pad traffic visible for VPC network.  Requires VPC Flow Logs for subnet to also be enabled."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "flow_logs_interval" {
@@ -418,7 +419,7 @@ variable "location_policy" {
 variable "auto_upgrade" {
   description = "Enables auto-upgrade of cluster.  Needs to be 'true' unless 'channel' is UNSPECIFIED"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "oauth_scopes" {

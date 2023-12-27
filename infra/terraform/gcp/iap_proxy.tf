@@ -12,7 +12,14 @@ resource "google_compute_subnetwork" "iap_subnet" {
   ip_cidr_range            = var.iap_proxy_ip_cidr
   network                  = google_compute_network.k8s_vpc.id
   private_ip_google_access = "true"
+  private_ipv6_google_access = "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE"
   region                   = var.region
+
+  log_config {
+    aggregation_interval = "INTERVAL_10_MIN"
+    flow_sampling        = 0.8
+    metadata             = "INCLUDE_ALL_METADATA"
+  }
 }
 
 resource "google_compute_firewall" "iap_tcp_forwarding" {
@@ -38,8 +45,17 @@ resource "google_compute_instance" "iap-proxy" {
   name         = "gke-iap-proxy"
   machine_type = "e2-micro"
   zone         = var.zone
+  # https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-networking-policies/bc-gcp-networking-8
+  metadata = {
+      block-project-ssh-keys = true
+  }
 
   tags = ["iap"]
+  # https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-general-policies/bc-gcp-general-y
+  shielded_instance_config {
+       enable_integrity_monitoring = false
+       enable_vtpm                 = false
+  }
 
   boot_disk {
     initialize_params {

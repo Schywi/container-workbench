@@ -10,11 +10,12 @@ egressPodLabel: database
 # Secret env
 envName: "CONNECTION_STRING"
 
+secretName: backend_postgress
 configmap:
   name: backend-configmap
   data:
     FRONT_END_URL: 'This app was deployed with helm!'
-    MONGODB_URL: 'This app was deployed with helm!'
+  
 
 image:
   name: schwyi/backend

@@ -404,6 +404,24 @@ variable "max_nodes" {
   type        = number
   default     = 3
 }
+ 
+
+variable "start_schedule" {
+  description = "Schedule for VM start"
+  default     = "45 17 * * 1-5"   # Default schedule for starting VM (17:45 on weekdays)
+}
+
+variable "stop_schedule" {
+  description = "Schedule for VM stop"
+  default     =  "15 20 * * 1-5"  # Default schedule for stopping VM (20:15 on weekdays)
+}
+
+variable "time_zone" {
+  description = "Time zone for the instance schedule"
+  default     = "America/Sao_Paulo"  # Default timezone for São Paulo, Brazil
+}
+
+ 
 
 variable "location_policy" {
   description = "Algorithm used when scaling up node pool."

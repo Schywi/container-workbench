@@ -17,25 +17,38 @@ spec:
         app: {{ .Values.appName }}
         tier: {{ .Values.appName }}
     spec: # Pod spec
+      automountServiceAccountToken: false
       containers:
       - name: {{ .Values.appName }}
         image: "{{ .Values.image.name }}:{{ .Values.image.tag }}"
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          seccompProfile:
+            type: RuntimeDefault
+          runAsUser: 10010
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - NET_RAW
+            - ALL
+        livenessProbe:
+          initialDelaySeconds: 15
+          periodSeconds: 15
+        readinessProbe:
+          initialDelaySeconds: 30
+          periodSeconds: 30
         ports:
         - containerPort: {{ .Values.port }}
         envFrom:
         - configMapRef:
             name: {{ .Values.configmap.name }}
-        env:
-        - name: {{ .Values.envName}}
-          valueFrom:
-            secretKeyRef:
-              name: <metadata.name>-<auth-db>-<username>
-              key: connectionString.standardSrv
-            
-       # resources:
-        #  requests:
-        #    memory: "16Mi" 
-        #    cpu: "50m"    # 500milliCPUs (1/2 CPU)
-        #  limits:
-        #    memory: "128Mi"
-        #    cpu: "100m"
+        - secretRef:
+            name:  {{ .Values.secretName }}
+        resources:
+          requests:
+            memory: "16Mi" 
+            cpu: "50m"    # 500milliCPUs (1/2 CPU)
+          limits:
+            memory: "128Mi"
+            cpu: "100m"

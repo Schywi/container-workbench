@@ -40,11 +40,31 @@ resource "google_compute_firewall" "iap_tcp_forwarding" {
 }
 
 
+resource "google_compute_resource_policy" "instance-scheduler" {
+  name   = "gce-policy"
+  region = var.region
+  description = "Start and stop instances"
+  instance_schedule_policy {
+    vm_start_schedule {
+      schedule = var.start_schedule
+    }
+    vm_stop_schedule {
+      schedule = var.stop_schedule
+    }
+    time_zone = var.time_zone
+  }
+}
+
 resource "google_compute_instance" "iap-proxy" {
   count        = var.enable_private_endpoint ? 1 : 0
   name         = "gke-iap-proxy"
   machine_type = "e2-micro"
   zone         = var.zone
+
+  # only in compute engine do not work in preemptible
+  resource_policies = [
+    google_compute_resource_policy.instance-scheduler.id
+  ]
   # https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-networking-policies/bc-gcp-networking-8
   metadata = {
       block-project-ssh-keys = true

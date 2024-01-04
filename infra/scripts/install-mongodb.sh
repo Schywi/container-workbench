@@ -1,9 +1,9 @@
 install_mongosh(){
     echo "******** Begin mongosh installation ********"
     sudo apt-get install gnupg
-    wget -qO- https://www.mongodb.org/static/pgp/server-7.0.asc | sudo tee /etc/apt/trusted.gpg.d/server-7.0.asc
+    wget -qO- "https://www.mongodb.org/static/pgp/server-7.0.asc" | sudo tee /etc/apt/trusted.gpg.d/server-7.0.asc
     # Ubuntu 22.04 (Jammy)
-    echo "deb [ arch=amd64,arm64 ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
+    echo "deb [ arch=amd64,arm64 ] "https://repo.mongodb.org/apt/ubuntu" jammy/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
     sudo apt-get update
 
     ## Install the mongosh package.
@@ -17,7 +17,7 @@ install_and_config_mongodb(){
     # need to access current folder in vagrant to install Replicaset
     echo "******** Begin mongodb-operator installation ********"
     # install mongodb-community operator
-    helm repo add mongodb https://mongodb.github.io/helm-charts
+    helm repo add mongodb "https://mongodb.github.io/helm-charts"
     helm install community-operator mongodb/community-operator --namespace mongodb [--create-namespace] --set operator.watchNamespace="mongodb"
 
     # Deploy replicaset

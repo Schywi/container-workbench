@@ -9,7 +9,7 @@
      # sudo apt-get install build-essential linux-headers-$(uname -r) curl -f 
      sudo apt-get install curl -f 
      echo "******** Begin installing helm ********"
-     curl https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash
+     curl "https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3" | bash
       echo "******** End installing helm ********"
 
       sudo apt-get install git-all

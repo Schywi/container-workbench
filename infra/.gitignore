@@ -7,3 +7,4 @@ provisioning/hosts.ini
 .env
 .ssh
 helm-webapp
+.infracost

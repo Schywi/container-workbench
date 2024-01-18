@@ -1,3 +1,5 @@
+// check https://whatthedev.medium.com/lower-gcp-cost-schedule-gke-cluster-to-start-and-stop-6db39a5e6ea7
+// https://cloud.google.com/free/docs/free-cloud-features
 const functions = require("@google-cloud/functions-framework");
 const container = require("@google-cloud/container");
 const clusterClient = new container.ClusterManagerClient();

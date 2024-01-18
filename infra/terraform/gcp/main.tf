@@ -23,6 +23,8 @@ resource "null_resource" "hubble_relay_destroy" {
 resource "google_container_cluster" "primary" {
   provider = google-beta
 
+
+
   name                = var.gke_cluster_name
   location            = var.regional ? var.region : var.zone
   deletion_protection = var.deletion_protection
@@ -43,7 +45,7 @@ resource "google_container_cluster" "primary" {
   dynamic "node_config" {
     for_each = var.confidential_nodes_enabled ? [1] : []
     shielded_instance_config {
--     enable_secure_boot = true
+      enable_secure_boot = true
     }
     content {
       machine_type = var.machine_type

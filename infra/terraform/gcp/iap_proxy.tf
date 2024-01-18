@@ -40,7 +40,7 @@ resource "google_compute_firewall" "iap_tcp_forwarding" {
 }
 
 
-resource "google_compute_resource_policy" "instance-scheduler" {
+resource "google_compute_resource_policy" "iap-scheduler" {
   name   = "gce-policy"
   region = var.region
   description = "Start and stop instances"
@@ -63,7 +63,7 @@ resource "google_compute_instance" "iap-proxy" {
 
   # only in compute engine do not work in preemptible
   resource_policies = [
-    google_compute_resource_policy.instance-scheduler.id
+    google_compute_resource_policy.iap-scheduler.id
   ]
   # https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-networking-policies/bc-gcp-networking-8
   metadata = {

@@ -23,8 +23,7 @@ resource "null_resource" "hubble_relay_destroy" {
 resource "google_container_cluster" "primary" {
   provider = google-beta
 
-
-
+ 
   name                = var.gke_cluster_name
   location            = var.regional ? var.region : var.zone
   deletion_protection = var.deletion_protection
@@ -38,18 +37,24 @@ resource "google_container_cluster" "primary" {
     enabled = var.confidential_nodes_enabled
   }
 
+  
+
   # this node_config block is for the "default pool", which we are not using as per recommendations:
   # https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster#node_config
   # however, it is required if you're going to use confidential nodes otherwise it will complain about the 
   # machine family not being set to N2D, even though is in the "google_container_node_pool" resource
   dynamic "node_config" {
     for_each = var.confidential_nodes_enabled ? [1] : []
-    shielded_instance_config {
-      enable_secure_boot = true
-    }
+
+     shielded_instance_config {
+       enable_integrity_monitoring = true
+       enable_vtpm                 = true
+       enable_secure_boot = true
+  }
+
     content {
       machine_type = var.machine_type
-
+      ## add more labels
       labels = {
         mesh_id = "proj-${var.project_id}"
       }
@@ -210,6 +215,9 @@ resource "google_container_node_pool" "primary_preemptible_nodes" {
 
     labels = {
       mesh_id = "proj-${var.project_id}"
+    }
+     shielded_instance_config {
+-     enable_secure_boot = true
     }
 
     metadata = {

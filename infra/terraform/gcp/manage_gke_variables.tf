@@ -1,12 +1,3 @@
-variable "project_id" {
-  type        = string
-  description = "The project where resources will be created."
-}
-
-variable "region" {
-  type        = string
-  description = "The region in which resources will be applied."
-}
 
 variable "start_job_name" {
   type        = string
@@ -23,6 +14,7 @@ variable "start_job_description" {
 variable "start_job_schedule" {
   type        = string
   description = "The job frequency, in cron syntax"
+  default = "0 12 * * 1-5"
 }
 
 variable "stop_job_name" {
@@ -40,14 +32,10 @@ variable "stop_job_description" {
 variable "stop_job_schedule" {
   type        = string
   description = "The job frequency, in cron syntax"
+  default = "15 13 * * 1-5"
 }
 
-variable "time_zone" {
-  type        = string
-  description = "The timezone to use in scheduler"
-  default     = "Etc/UTC"
-}
-
+ 
 variable "start_topic" {
   type        = string
   description = "The Pub/Sub topic name for start event."
@@ -88,37 +76,6 @@ variable "topic_message_retention_duration" {
   default     = null
 }
 
-variable "gce_function_config" {
-  type = object({
-    enabled                = optional(bool, true)
-    create_service_account = optional(bool, true)
-    service_account_id     = optional(string, "sa-start-stop-gce-function")
-    service_account_email  = optional(string)
-    timeout                = optional(number)
-    available_memory       = optional(string)
-    max_instance_count     = optional(number)
-  })
-  default = {
-    enabled = false
-  }
-  description = "The start and stop Compute Engine instances function settings."
-}
-
-variable "sql_function_config" {
-  type = object({
-    enabled                = optional(bool, true)
-    create_service_account = optional(bool, true)
-    service_account_id     = optional(string, "sa-start-stop-sql-function")
-    service_account_email  = optional(string)
-    timeout                = optional(number)
-    available_memory       = optional(string)
-    max_instance_count     = optional(number)
-  })
-  default = {
-    enabled = false
-  }
-  description = "The start and stop SQL instance function settings."
-}
 
 variable "gke_function_config" {
   type = object({

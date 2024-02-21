@@ -11,6 +11,7 @@ resource "google_project" "my_project" {
   org_id     = "1234567"
 
   billing_account = data.google_billing_account.acct.id
+  auto_create_network   = false
 }
 
 #https://cloud.google.com/billing/docs/how-to/notify
@@ -55,9 +56,9 @@ module "terraform-google-billing-budget" {
   ]
 
   notifications = {
-  pubsub_topic                     = google_pubsub_topic.billing_account.id
+  pubsub_topic                     = google_pubsub_topic.billing_topic.id
   monitoring_notification_channels = [
-    "projects/${vars.projectName}/example-alert-notification",
+    "projects/${google_project.my_project.name}/example-alert-notification",
   ]
 
   disable_default_iam_recipients   = true
@@ -81,16 +82,19 @@ resource "google_service_account" "billing_sa" {
   count = var.gke_function_config.enabled && var.gke_function_config.create_service_account ? 1 : 0
 
   account_id   = var.gke_function_config.service_account_id
-  display_name = "Service Account for start stop gke function"
+  display_name = "Service Account for  billing"
   project      = var.project_id
 }
 
 ## Grant permission to Cloud Function
 resource "google_billing_account_iam_binding" "editor" {
   billing_account_id = "00AA00-000AAA-00AA0A"
+
   # https://cloud.google.com/billing/docs/how-to/modify-project#disable_billing_for_a_project
   role               = "roles/billing.admin" #"roles/billing.viewer"
-  member   = "serviceAccount:${local.trigger_sa_email}"
+  members   = [  
+    "serviceAccount:${local.trigger_sa_email}"
+  ]
 }
 
 

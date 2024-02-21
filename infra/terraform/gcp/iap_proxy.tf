@@ -73,8 +73,9 @@ resource "google_compute_instance" "iap-proxy" {
   tags = ["iap"]
   # https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-general-policies/bc-gcp-general-y
   shielded_instance_config {
-       enable_integrity_monitoring = false
-       enable_vtpm                 = false
+       enable_integrity_monitoring = true
+       enable_vtpm                 = true
+       enable_secure_boot = true
   }
 
   boot_disk {
@@ -91,7 +92,7 @@ resource "google_compute_instance" "iap-proxy" {
     subnetwork = google_compute_subnetwork.iap_subnet[count.index].name
   }
 
-  metadata_startup_script = file("./scripts/startup.sh")
+  metadata_startup_script = file("../../scripts/terraform-startup.sh")
 
   depends_on = [
     google_compute_router_nat.k8s_vpc_router_nat

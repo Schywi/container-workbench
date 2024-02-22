@@ -56,6 +56,7 @@ resource "google_compute_resource_policy" "iap-scheduler" {
 }
 
 resource "google_compute_instance" "iap-proxy" {
+  #checkov:skip=CKV_GCP_38:CSEK is overkill
   count        = var.enable_private_endpoint ? 1 : 0
   name         = "gke-iap-proxy"
   machine_type = "e2-micro"

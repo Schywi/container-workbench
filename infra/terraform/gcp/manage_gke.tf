@@ -54,11 +54,48 @@ resource "random_id" "bucket_prefix" {
   byte_length = 8
 }
 
+
+
+resource "google_storage_bucket" "innerLogging" {
+  name                        = "gcg-source-bucket-logging"
+  project                     = var.project_id
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention = "enforced"
+}
+
 resource "google_storage_bucket" "default" {
   name                        = "gcf-source-${random_id.bucket_prefix.hex}"
   project                     = var.project_id
   location                    = var.region
   uniform_bucket_level_access = true
+  public_access_prevention = "enforced"
+  logging {
+    log_bucket = google_storage_bucket.innerLogging
+  }
+  depends_on = [google_storage_bucket.innerLogging] 
+}
+
+resource "google_storage_bucket_iam_binding" "logging_policy" {
+  bucket = google_storage_bucket.innerLogging.name
+  role   = "roles/storage.objectCreate"  # Grants permission to create object only
+
+  members = [
+    "serviceAccount:${local.trigger_sa_email}"
+  ]
+
+  depends_on = [google_storage_bucket.innerLogging] 
+}
+
+resource "google_storage_bucket_iam_binding" "bucket_update" {
+  bucket = google_storage_bucket.default.name
+  role   = "roles/storage.objectAdmin"  # Grants permission to update the bucket
+
+  members = [
+    "serviceAccount:${local.trigger_sa_email}"
+  ]
+
+  depends_on = [google_storage_bucket.default] 
 }
 
 resource "google_service_account" "trigger_sa" {

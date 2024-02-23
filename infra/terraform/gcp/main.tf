@@ -46,12 +46,6 @@ resource "google_container_cluster" "primary" {
   dynamic "node_config" {
     for_each = var.confidential_nodes_enabled ? [1] : []
 
-     shielded_instance_config {
-       enable_integrity_monitoring = true
-       enable_vtpm                 = true
-       enable_secure_boot = true
-  }
-
     content {
       machine_type = var.machine_type
       ## add more labels
@@ -217,7 +211,7 @@ resource "google_container_node_pool" "primary_preemptible_nodes" {
       mesh_id = "proj-${var.project_id}"
     }
      shielded_instance_config {
--     enable_secure_boot = true
+       enable_secure_boot = true
     }
 
     metadata = {

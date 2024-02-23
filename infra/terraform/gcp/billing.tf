@@ -3,7 +3,7 @@ data "google_billing_account" "acct" {
   open         = true
 }
 
-
+## Do not work unless with organization - https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project.html
 ## https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/billing_account
 resource "google_project" "my_project" {
   name       = "My Project"
@@ -77,7 +77,8 @@ module_depends_on = [
 }
 
 
-
+# this has no function , why? 
+# for fine-grained-access and least privilege (one sa per logic)
 resource "google_service_account" "billing_sa" {
   count = var.gke_function_config.enabled && var.gke_function_config.create_service_account ? 1 : 0
 

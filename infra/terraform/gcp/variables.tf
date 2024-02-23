@@ -268,13 +268,13 @@ variable "enable_intranode_visibility" {
 variable "flow_logs_interval" {
   description = "Sets aggregation interval for collecting flow logs."
   type        = string
-  default     = "INTERVAL_5_SEC"
+  default     = "INTERVAL_15_MIN"
 }
 
 variable "flow_logs_sampling" {
   description = "Sets sampling rate.  0.5 means half of all collected logs are reported.  1.0 means all collected logs are reported."
   type        = number
-  default     = 0.5
+  default     = 1
 }
 
 variable "flow_logs_metadata" {

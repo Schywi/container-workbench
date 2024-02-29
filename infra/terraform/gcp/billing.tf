@@ -14,6 +14,21 @@ resource "google_project" "my_project" {
   auto_create_network   = false
 }
 
+resource "google_project_iam_audit_config" "project_good_audit" {
+  project = google_project.my_project.id
+  service = "allServices"
+  audit_log_config {
+    log_type = "ADMIN_READ"
+  }
+  audit_log_config {
+    log_type = "DATA_READ"
+  }
+  audit_log_config {
+    log_type = "DATA_WRITE"
+  }
+}
+
+
 #https://cloud.google.com/billing/docs/how-to/notify
 resource "google_monitoring_notification_channel" "basic" {
   display_name = "Test Notification Channel"

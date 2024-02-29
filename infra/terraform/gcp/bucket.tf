@@ -1,10 +1,17 @@
 # A gcs bucket to store logs in
+#checkov:skip=CKV_GCP_62:This is  already the logging bucket
+#checkov:skip=CKV_GCP_78:If enabled become expensive
 resource "google_storage_bucket" "gcs-bucket" {
   name                        = "gcg-source-bucket-logging"
   project                     = var.project_id
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention = "enforced"
+
+   retention_policy {
+   retention_period = 604800
+   is_locked = true
+  }
 }
 
 resource "google_storage_bucket_iam_binding" "logging_policy" {
@@ -50,9 +57,15 @@ resource "google_storage_bucket" "default" {
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention = "enforced"
+ 
+  versioning {
+    enabled = true
+  } 
   logging {
     log_bucket = "_Default"
   }
+
+  
   
 }
 

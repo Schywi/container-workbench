@@ -20,11 +20,11 @@ resource "null_resource" "hubble_relay_destroy" {
 }
 
 #checkov:skip=CKV_GCP_66:expensive very expensive
-#checkov:skip=CKV_GCP_65: Currently troublesome to implement (maybe later)
-#checkov:skip=CKV_GCP_68: Not needed since we are using preemptile nodes
-#checkov:skip=CKV_GCP_13: Currently troublesome to implement (maybe later)
-#checkov:skip=CKV_GCP_69: Not needed since we are using preemptile nodes
-#checkov:skip=CKV_GCP_72: Is Enabled by default
+#checkov:skip=CKV_GCP_65:Currently troublesome to implement (maybe later)
+#checkov:skip=CKV_GCP_68:Not needed since we are using preemptile nodes
+#checkov:skip=CKV_GCP_13:Currently troublesome to implement (maybe later)
+#checkov:skip=CKV_GCP_69:Not needed since we are using preemptile nodes
+#checkov:skip=CKV_GCP_72:Is Enabled by default
 resource "google_container_cluster" "primary" {
   provider = google-beta
  

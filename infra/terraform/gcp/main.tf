@@ -20,18 +20,16 @@ resource "null_resource" "hubble_relay_destroy" {
 }
 
 #checkov:skip=CKV_GCP_66:expensive very expensive
-#checkov:skip=CKV_GCP_65:Currently troublesome to implement (maybe later)
-#checkov:skip=CKV_GCP_68:Not needed since we are using preemptile nodes
-#checkov:skip=CKV_GCP_13:Currently troublesome to implement (maybe later)
-#checkov:skip=CKV_GCP_69:Not needed since we are using preemptile nodes
-#checkov:skip=CKV_GCP_72:Is Enabled by default
 resource "google_container_cluster" "primary" {
+  #checkov:skip=CKV_GCP_68:Not needed since we are using preemptile nodes
   provider = google-beta
- 
-   
+  #checkov:skip=CKV_GCP_65:Currently troublesome to implement (maybe later)
   name                = var.gke_cluster_name
+  #checkov:skip=CKV_GCP_13:Currently troublesome to implement (maybe later)
   location            = var.regional ? var.region : var.zone
+  #checkov:skip=CKV_GCP_69:Not needed since we are using preemptile node
   deletion_protection = var.deletion_protection
+  #checkov:skip=CKV_GCP_72:Is Enabled by default
   enable_intranode_visibility = var.enable_intranode_visibility
 
   # Can be single or multi-zone, as

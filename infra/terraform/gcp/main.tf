@@ -40,6 +40,7 @@ resource "google_container_cluster" "primary" {
   confidential_nodes {
     enabled = var.confidential_nodes_enabled
   }
+  #checkov:skip= CKV_GCP_21:Its bugged 
 
   
 

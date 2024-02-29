@@ -19,7 +19,7 @@ resource "null_resource" "hubble_relay_destroy" {
   ]
 }
 
-#checkov:skip=CKV_GCP_66:expensive very expensive
+
 resource "google_container_cluster" "primary" {
   #checkov:skip=CKV_GCP_68:Not needed since we are using preemptile nodes
   provider = google-beta
@@ -36,6 +36,7 @@ resource "google_container_cluster" "primary" {
   # https://www.terraform.io/docs/providers/google/r/container_cluster.html#node_locations
   node_locations = var.node_locations
 
+  #checkov:skip=CKV_GCP_66:expensive very expensive
   confidential_nodes {
     enabled = var.confidential_nodes_enabled
   }
@@ -53,8 +54,11 @@ resource "google_container_cluster" "primary" {
       machine_type = var.machine_type
       ## add more labels
       labels = {
+        environment = "development"
+        team        = "devops"
         mesh_id = "proj-${var.project_id}"
       }
+      tags = ["development", "devops"]
     }
   }
 
@@ -210,7 +214,9 @@ resource "google_container_node_pool" "primary_preemptible_nodes" {
     disk_size_gb = var.disk_size_gb
     image_type   = var.image_type
 
-    labels = {
+    labels = { 
+      environment = "development"
+      team        = "devops"
       mesh_id = "proj-${var.project_id}"
     }
      shielded_instance_config {

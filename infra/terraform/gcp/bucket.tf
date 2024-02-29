@@ -1,7 +1,7 @@
 # A gcs bucket to store logs in
 #checkov:skip=CKV_GCP_62:This is  already the logging bucket
-#checkov:skip=CKV_GCP_78:If enabled become expensive
 resource "google_storage_bucket" "gcs-bucket" {
+  #checkov:skip=CKV_GCP_78:If enabled become expensive
   name                        = "gcg-source-bucket-logging"
   project                     = var.project_id
   location                    = var.region

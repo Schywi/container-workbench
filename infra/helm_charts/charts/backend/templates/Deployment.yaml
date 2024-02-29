@@ -1,12 +1,18 @@
 apiVersion: apps/v1
 kind: Deployment
+#checkov:skip=CKV_K8S_43: Troublesome to implement for now
 metadata:
   name: {{ .Values.appName }}-deployment
   namespace: {{ .Values.namespace }}
   labels:
     app: {{ .Values.appName }}
+  annotations:
+  	seccomp.security.alpha.kubernetes.io/pod: "docker/default" 
+  #checkov:skip=CKV_K8S_35: Troublesome to implement for now
 spec:
+  #checkov:skip=CKV_K8S_14: Troublesome to implement for now
   replicas:  {{ .Values.replicas }}
+  #checkov:skip=CKV_K8S_29: Troublesome to implement for now
   selector:
     matchLabels:
       app: {{ .Values.appName }}

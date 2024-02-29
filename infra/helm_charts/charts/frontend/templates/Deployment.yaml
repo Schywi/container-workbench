@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: {{ .Values.appName }}-deployment
   namespace: {{ .Values.namespace }}
+  annotations:
+  	seccomp.security.alpha.kubernetes.io/pod: "docker/default" 
   labels:
     app: {{ .Values.appName }}
 spec:

@@ -5,6 +5,10 @@ variable "project_id" {
   description = "GCP project ID"
   type        = string
 }
+variable "billing_account_id" {
+  description = "GCP Billing account ID"
+  type        = string
+}
 
 variable "region" {
   description = "Region to deploy GCP resources"
@@ -65,6 +69,11 @@ variable "enable_cloud_nat_logging" {
   type        = bool
   default     = false
 }
+variable "exclude_log_bucket" {
+  description = "Enable bucket logging"
+  type        = bool
+  default     = false
+}
 
 
 #-----------------------------
@@ -87,6 +96,7 @@ variable "wi_iam_roles_list" {
     "roles/cloudprofiler.agent",
     "roles/cloudtrace.agent",
     "roles/monitoring.metricWriter",
+    "roles/compute.instanceAdmin"
   ]
 }
 
@@ -233,6 +243,7 @@ variable "http_lb_disabled" {
   default     = false
 }
 
+## expensive
 variable "confidential_nodes_enabled" {
   description = "If enabled, enables Confidential Nodes for this cluster.  If set to true, requires N2D machine_type AND must not be a preemptible node."
   type        = bool
@@ -404,24 +415,24 @@ variable "max_nodes" {
   type        = number
   default     = 3
 }
- 
+
 
 variable "start_schedule" {
   description = "Schedule for VM start"
-  default     = "45 17 * * 1-5"   # Default schedule for starting VM (17:45 on weekdays)
+  default     = "45 17 * * 1-5" # Default schedule for starting VM (17:45 on weekdays)
 }
 
 variable "stop_schedule" {
   description = "Schedule for VM stop"
-  default     =  "15 20 * * 1-5"  # Default schedule for stopping VM (20:15 on weekdays)
+  default     = "15 20 * * 1-5" # Default schedule for stopping VM (20:15 on weekdays)
 }
 
 variable "time_zone" {
   description = "Time zone for the instance schedule"
-  default     = "America/Sao_Paulo"  # Default timezone for São Paulo, Brazil
+  default     = "America/Sao_Paulo" # Default timezone for São Paulo, Brazil
 }
 
- 
+
 
 variable "location_policy" {
   description = "Algorithm used when scaling up node pool."

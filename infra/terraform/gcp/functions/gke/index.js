@@ -6,6 +6,7 @@ const clusterClient = new container.ClusterManagerClient();
 
 // Could be problems , need to revise error handling
 // Need to revise security access
+// see https://stackoverflow.com/questions/68284263/google-cloud-function-the-request-was-aborted-because-there-was-no-available-ins
 const SHUTDOWN_TAINT_KEY =
   process.env.SHUTDOWN_TAINT_KEY ?? "scheduled-shutdown";
 const SHUTDOWN_TAINT_VALUE = process.env.SHUTDOWN_TAINT_VALUE ?? "true";

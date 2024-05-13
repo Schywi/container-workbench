@@ -62,7 +62,7 @@ resource "google_service_account" "trigger_sa" {
 
 
 
- 
+
 
 resource "google_service_account" "gke_function_sa" {
   count = var.gke_function_config.enabled && var.gke_function_config.create_service_account ? 1 : 0
@@ -73,9 +73,9 @@ resource "google_service_account" "gke_function_sa" {
 }
 
 
- 
 
- 
+
+
 resource "google_cloud_run_service_iam_member" "start_gke_function" {
   count = var.gke_function_config.enabled && var.create_trigger_service_account ? 1 : 0
 
@@ -97,7 +97,7 @@ resource "google_cloud_run_service_iam_member" "stop_gke_function" {
 }
 
 
- 
+
 
 resource "google_project_iam_member" "gke_function" {
   count = var.gke_function_config.enabled && var.gke_function_config.create_service_account ? 1 : 0
@@ -110,13 +110,13 @@ resource "google_project_iam_member" "gke_function" {
 
 
 module "function_start_gke_node_pools" {
-  count                 = var.gke_function_config.enabled ? 1 : 0
+  # count                 = var.gke_function_config.enabled ? 1 : 0
   source                = "./module/pubsub-function"
   name                  = "start-gke-node-pools"
   project_id            = var.project_id
   description           = "Function for starting GKE node pools"
   bucket_name           = google_storage_bucket.default.name
-  source_dir            = "${path.module}/../functions/gke"
+  source_dir            = "./functions/gke"
   location              = var.region
   entry_point           = "startInstances"
   pubsub_topic          = google_pubsub_topic.start_topic.id
@@ -133,13 +133,13 @@ module "function_start_gke_node_pools" {
 }
 
 module "function_stop_gke_node_pools" {
-  count                 = var.gke_function_config.enabled ? 1 : 0
+#  count                 = var.gke_function_config.enabled ? 1 : 0
   source                = "./module/pubsub-function"
   name                  = "stop-gke-node-pools"
   project_id            = var.project_id
   description           = "Function for stopping GKE node pools"
   bucket_name           = google_storage_bucket.default.name
-  source_dir            = "${path.module}/../functions/gke"
+  source_dir            = "./functions/gke"
   location              = var.region
   entry_point           = "stopInstances"
   pubsub_topic          = google_pubsub_topic.stop_topic.id

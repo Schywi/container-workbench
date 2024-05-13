@@ -24,9 +24,9 @@ resource "google_container_cluster" "primary" {
   #checkov:skip=CKV_GCP_68:Not needed since we are using preemptile nodes
   provider = google-beta
   #checkov:skip=CKV_GCP_65:Currently troublesome to implement (maybe later)
-  name                = var.gke_cluster_name
+  name = var.gke_cluster_name
   #checkov:skip=CKV_GCP_13:Currently troublesome to implement (maybe later)
-  location            = var.regional ? var.region : var.zone
+  location = var.regional ? var.region : var.zone
   #checkov:skip=CKV_GCP_69:Not needed since we are using preemptile node
   deletion_protection = var.deletion_protection
   #checkov:skip=CKV_GCP_72:Is Enabled by default
@@ -42,7 +42,7 @@ resource "google_container_cluster" "primary" {
   }
   #checkov:skip= CKV_GCP_21:Its bugged 
 
-  
+
 
   # this node_config block is for the "default pool", which we are not using as per recommendations:
   # https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster#node_config
@@ -57,7 +57,7 @@ resource "google_container_cluster" "primary" {
       labels = {
         environment = "development"
         team        = "devops"
-        mesh_id = "proj-${var.project_id}"
+        mesh_id     = "proj-${var.project_id}"
       }
       tags = ["development", "devops"]
     }
@@ -215,17 +215,17 @@ resource "google_container_node_pool" "primary_preemptible_nodes" {
     disk_size_gb = var.disk_size_gb
     image_type   = var.image_type
 
-    labels = { 
+    labels = {
       environment = "development"
       team        = "devops"
-      mesh_id = "proj-${var.project_id}"
+      mesh_id     = "proj-${var.project_id}"
     }
-     shielded_instance_config {
-       enable_secure_boot = true
-       enable_integrity_monitoring = true
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
     }
 
-      
+
 
     metadata = {
       disable-legacy-endpoints = "true"

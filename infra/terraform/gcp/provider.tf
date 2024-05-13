@@ -1,5 +1,9 @@
 terraform {
   required_version = ">= 1.6"
+  backend "gcs" {
+    bucket = "state3-cicdproject"
+    prefix = "dev"
+  }
   required_providers {
     google = {
       source  = "hashicorp/google"

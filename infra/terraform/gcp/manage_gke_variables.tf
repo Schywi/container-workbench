@@ -14,7 +14,7 @@ variable "start_job_description" {
 variable "start_job_schedule" {
   type        = string
   description = "The job frequency, in cron syntax"
-  default = "0 12 * * 1-5"
+  default     = "0 12 * * 1-5"
 }
 
 variable "stop_job_name" {
@@ -32,14 +32,20 @@ variable "stop_job_description" {
 variable "stop_job_schedule" {
   type        = string
   description = "The job frequency, in cron syntax"
-  default = "15 13 * * 1-5"
+  default     = "15 13 * * 1-5"
 }
 
- 
+
 variable "start_topic" {
   type        = string
   description = "The Pub/Sub topic name for start event."
   default     = "start-instance-event"
+}
+
+variable "billing_topic" {
+  type        = string
+  description = "The Pub/Sub topic name for start event."
+  default     = "manage-billing-event"
 }
 
 variable "stop_topic" {

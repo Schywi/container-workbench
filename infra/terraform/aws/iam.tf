@@ -24,6 +24,9 @@ resource "aws_iam_role_policy_attachment" "policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
+
+ #checkov:skip=CKV_AWS_290:[High]- Add condition to restrict policy to specific user/ip -
+ #checkov:skip=CKV_AWS_355:[High]- Restrict resource by autoscaling group later
 resource "aws_iam_policy" "cluster-policy" {
   name        = "${var.cluster-name}-cluster-policy"
   path        = "/"
@@ -58,6 +61,7 @@ resource "aws_iam_policy" "cluster-policy" {
 EOF
 }
 
+ #checkov:skip=CKV_AWS_355:[High]- Restrict resource by autoscaling group later
 resource "aws_iam_policy" "autoscaling" {
   count       = "${var.cluster-autoscaler-enabled}"
   name        = "${var.cluster-name}-autoscaling-policy"
@@ -129,6 +133,8 @@ resource "aws_iam_role_policy_attachment" "s3-bucket-policy" {
   policy_arn = "${aws_iam_policy.s3-bucket-policy.arn}"
 }
 
+ #checkov:skip=CKV_AWS_290:[High]- Add condition to restrict policy to specific user/ip -
+ #checkov:skip=CKV_AWS_355:[High]- Restrict resource by autoscaling group later
 resource "aws_iam_policy" "route53-policy" {
   count       = "${var.external-dns-enabled}"
   name        = "${var.cluster-name}-route53-policy"

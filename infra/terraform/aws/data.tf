@@ -1,7 +1,7 @@
 data "template_file" "nginx-ingress-nodeport-manifest" {
   count  = "${var.nginx-ingress-enabled}"
   template = "${file("manifests/nginx-ingress-nodeport.yaml.tmpl")}"
-  vars {
+  vars = {
     nginx_ingress_domain = "${var.nginx-ingress-domain}"
   }
 }
@@ -9,7 +9,7 @@ data "template_file" "nginx-ingress-nodeport-manifest" {
 
 data "template_file" "cluster-autoscaler-manifest" {
   template = "${file("manifests/cluster-autoscaler-autodiscover.yaml.tmpl")}"
-  vars {
+  vars = {
     cluster_name = "${var.cluster-name}"
     cluster_region = "${var.region}"
   }
@@ -17,7 +17,7 @@ data "template_file" "cluster-autoscaler-manifest" {
 
 data "template_file" "cert-manager-issuer-manifest" {
   template = "${file("manifests/cert-manager-issuer.yaml.tmpl")}"
-  vars {
+  vars = {
     cert_manager_email = "${var.cert-manager-email}"
   }
 }
@@ -26,7 +26,7 @@ data "template_file" "cert-manager-issuer-manifest" {
 data "template_file" "master-userdata" {
   template = "${file("master.sh")}"
 
-  vars {
+  vars = {
     k8stoken = "${local.k8stoken}"
     clustername = "${var.cluster-name}"
     s3bucket = "${aws_s3_bucket.s3-bucket.id}"
@@ -40,7 +40,7 @@ data "template_file" "master-userdata" {
 data "template_file" "worker-userdata" {
   template = "${file("worker.sh")}"
 
-  vars {
+  vars = {
     k8stoken = "${local.k8stoken}"
     masterIP = "10.0.100.4"
     k8sversion = "${var.kubernetes-version}"

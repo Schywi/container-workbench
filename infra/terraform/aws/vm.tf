@@ -13,7 +13,13 @@ resource "aws_spot_instance_request" "master" {
 
   depends_on = ["aws_internet_gateway.gw"]
 
-  tags {
+  # CKV_AWS_79: Can lead to potential errors 
+   metadata_options {
+       http_endpoint = "enabled"
+       http_tokens   = "required"
+  }
+
+  tags = {
     Name = "${var.cluster-name}-master"
     Environment = "${var.cluster-name}"
   }

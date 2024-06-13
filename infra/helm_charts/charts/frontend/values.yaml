@@ -1,13 +1,13 @@
 appName: frontend
 port: 80
 namespace: frontend
-replicas: 3
+replicas: 1
 
 egressPod: backend
 
 
 configmap:
-  name: frontend-configmap
+  name: frontend
   data:
     BACK_END_URL: 'This app was deployed with helm!'
 

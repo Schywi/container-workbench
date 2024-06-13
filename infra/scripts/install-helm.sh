@@ -12,14 +12,18 @@
      curl "https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3" | bash
       echo "******** End installing helm ********"
 
-      sudo apt-get install git-all
-      git config --global user.name "$GIT_USERNAME"
-      git config --global user.email "$GIT_EMAIL"
-      git config --global user.password "$GIT_PASSWORD"
-
+      ## sudo apt-get install git-all
+      ##git config --global user.name "$GIT_USERNAME"
+      ##git config --global user.email "$GIT_EMAIL"
+      ##git config --global user.password "$GIT_PASSWORD"
+      # kubectl create ns frontend,backend,argocd
       # Install helm charts
-      # cd helm_charts/charts/argocd
-      # helm install deploy-infraestructure 
+      # kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+
+      # helm dependency build ./charts/argocd - correct
+      # helm install ./charts/argocd  --generate-name 
+      # helm uninstall
+
     
 
       # git clone https://github.com/Schywi/artisy.git infraestructure/helm_charts

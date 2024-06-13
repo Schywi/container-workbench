@@ -1045,7 +1045,11 @@ eval set -- $(escape "${INSTALL_K3S_EXEC}") $(quote "$@")
     create_env_file
     create_service_file
     service_enable_and_start
-    export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+   #  export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+    export KUBECONFIG=~/.kube/config
+    mkdir ~/.kube 2> /dev/null
+    sudo k3s kubectl config view --raw > "$KUBECONFIG"
+    chmod 600 "$KUBECONFIG"
     echo "******** End k3s instalation  ********"
 }
 

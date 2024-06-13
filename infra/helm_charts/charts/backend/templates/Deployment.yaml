@@ -7,7 +7,7 @@ metadata:
   labels:
     app: {{ .Values.appName }}
   annotations:
-  	seccomp.security.alpha.kubernetes.io/pod: "docker/default" 
+    seccomp.security.alpha.kubernetes.io/pod: "docker/default" 
   #checkov:skip=CKV_K8S_35: Troublesome to implement for now
 spec:
   #checkov:skip=CKV_K8S_14: Troublesome to implement for now
@@ -27,34 +27,28 @@ spec:
       containers:
       - name: {{ .Values.appName }}
         image: "{{ .Values.image.name }}:{{ .Values.image.tag }}"
-        securityContext:
-          readOnlyRootFilesystem: true
-          allowPrivilegeEscalation: false
-          seccompProfile:
-            type: RuntimeDefault
-          runAsUser: 10010
-          runAsNonRoot: true
-          capabilities:
-            drop:
-            - NET_RAW
-            - ALL
-        livenessProbe:
-          initialDelaySeconds: 15
-          periodSeconds: 15
-        readinessProbe:
-          initialDelaySeconds: 30
-          periodSeconds: 30
+        # securityContext:
+          # readOnlyRootFilesystem: true
+          # allowPrivilegeEscalation: false
+          # seccompProfile:
+            # type: RuntimeDefault
+          # runAsUser: 10010
+          # runAsNonRoot: true
+          # capabilities:
+            # drop:
+            # - NET_RAW
+            # - ALL
         ports:
         - containerPort: {{ .Values.port }}
         envFrom:
         - configMapRef:
-            name: {{ .Values.configmap.name }}
-        - secretRef:
-            name:  {{ .Values.secretName }}
-        resources:
-          requests:
-            memory: "16Mi" 
-            cpu: "50m"    # 500milliCPUs (1/2 CPU)
-          limits:
-            memory: "128Mi"
-            cpu: "100m"
+            name: {{ .Values.configmap.name }}-configmap
+        # - secretRef:
+           # name:  {{ .Values.secretName }}
+        # resources:
+          # requests:
+            # memory: "500Mi" 
+            # cpu: "500m"    # 500milliCPUs (1/2 CPU)
+          # limits:
+            # memory: "700Mi"
+            # cpu: "1000m"

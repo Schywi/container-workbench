@@ -47,7 +47,8 @@ Vagrant.configure(VAGRANTFILE_API_VERSION) do |config|
       machine.vm.hostname = "#{VM_NAME}-#{machine_id}"
       machine.vm.synced_folder '.', '/vagrant', type: 'rsync', disabled: true
       machine.vm.synced_folder '.', '/vagrant', disabled: true
-   
+
+      config.vm.network "forwarded_port", guest: 80, host: 8080
       config.vm.synced_folder "./helm_charts", "/home/vagrant/helm", create: true
 
       if PROVIDER == 'virtualbox' then

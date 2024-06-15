@@ -9,8 +9,13 @@ egressPod: backend
 configmap:
   name: frontend
   data:
-    BACK_END_URL: 'This app was deployed with helm!'
-
+    services:
+    - name: backend-golang-service
+      namespace: backend
+      port: 80
+    - name: backend-nodejs-service
+      namespace: backend
+      port: 80
 
 image:
   name: schwyi/frontend

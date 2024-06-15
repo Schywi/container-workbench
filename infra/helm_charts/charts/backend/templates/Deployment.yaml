@@ -1,54 +1,47 @@
+{{- range .Values.microservices }}
+---
 apiVersion: apps/v1
 kind: Deployment
-#checkov:skip=CKV_K8S_43: Troublesome to implement for now
 metadata:
-  name: {{ .Values.appName }}-deployment
-  namespace: {{ .Values.namespace }}
-  labels:
-    app: {{ .Values.appName }}
+  name: {{ .name }}-deployment
+  namespace: {{ $.Values.namespace }}
   annotations:
-    seccomp.security.alpha.kubernetes.io/pod: "docker/default" 
-  #checkov:skip=CKV_K8S_35: Troublesome to implement for now
+    seccomp.security.alpha.kubernetes.io/pod: "docker/default"
+  labels:
+    app: {{ $.Values.appName }}
+    microservice: {{ .name }}
 spec:
-  #checkov:skip=CKV_K8S_14: Troublesome to implement for now
-  replicas:  {{ .Values.replicas }}
-  #checkov:skip=CKV_K8S_29: Troublesome to implement for now
+  replicas: {{ $.Values.replicas }}
   selector:
     matchLabels:
-      app: {{ .Values.appName }}
-      tier: {{ .Values.appName }}
+      app: {{ $.Values.appName }}
+      tier: {{ $.Values.appName }}
+      microservice: {{ .name }}
   template:
     metadata:
       labels:
-        app: {{ .Values.appName }}
-        tier: {{ .Values.appName }}
-    spec: # Pod spec
+        app: {{ $.Values.appName }}
+        tier: {{ $.Values.appName }}
+        microservice: {{ .name }}
+    spec:
       automountServiceAccountToken: false
       containers:
-      - name: {{ .Values.appName }}
-        image: "{{ .Values.image.name }}:{{ .Values.image.tag }}"
-        # securityContext:
-          # readOnlyRootFilesystem: true
-          # allowPrivilegeEscalation: false
-          # seccompProfile:
-            # type: RuntimeDefault
-          # runAsUser: 10010
-          # runAsNonRoot: true
-          # capabilities:
-            # drop:
-            # - NET_RAW
-            # - ALL
+      - name: {{ .name }}
+        image: "{{ .image.name }}:{{ .image.tag }}"
+        #securityContext:
+         # allowPrivilegeEscalation: false
+          #readOnlyRootFilesystem: true
+          #seccompProfile:
+          #  type: RuntimeDefault
+         # runAsNonRoot: true
+         # runAsUser: 10010
+         # capabilities:
+          #  drop:
+          #  - NET_RAW
+          #  - ALL
         ports:
-        - containerPort: {{ .Values.port }}
+        - containerPort: {{ .port }}
         envFrom:
         - configMapRef:
-            name: {{ .Values.configmap.name }}-configmap
-        # - secretRef:
-           # name:  {{ .Values.secretName }}
-        # resources:
-          # requests:
-            # memory: "500Mi" 
-            # cpu: "500m"    # 500milliCPUs (1/2 CPU)
-          # limits:
-            # memory: "700Mi"
-            # cpu: "1000m"
+            name: {{ $.Values.configmap.name }}-configmap
+{{- end }}

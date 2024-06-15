@@ -1,5 +1,5 @@
 appName: backend
-port: 80
+ 
 namespace: backend
 replicas: 1
 
@@ -15,8 +15,18 @@ configmap:
   name: backend
   data:
     FRONT_END_URL: 'This app was deployed with helm!'
-  
 
-image:
-  name: schwyi/backend
-  tag: latest
+service:
+  port: 80
+
+microservices:
+  - name: backend-golang
+    port: 8080
+    image:
+      name: schwyi/backend-golang
+      tag: latest
+  - name: backend-nodejs
+    port: 3000
+    image:
+      name: schwyi/backend-nodejs
+      tag: latest

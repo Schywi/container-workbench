@@ -1,17 +1,20 @@
+{{- range .Values.microservices }}
+---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Values.appName }}-service
-  namespace: {{ .Values.namespace }}
+  name: {{ .name }}-service
+  namespace: {{ $.Values.namespace }}
   labels:
-    app: {{ .Values.appName }}
+    app: {{ $.Values.appName }}
+    microservice: {{ .name }}
 spec:
   ports:
-  - port:  {{ .Values.port }}
+  - port: {{ $.Values.service.port }}
     protocol: TCP
-    targetPort:  {{ .Values.port }}
-   # name: flask
+    targetPort: {{ .port }}
   selector:
-    app: {{ .Values.appName }}
-    tier: {{ .Values.appName }}
-  # type: LoadBalancer
+    app: {{ $.Values.appName }}
+    tier: {{ $.Values.appName }}
+    microservice: {{ .name }}
+{{- end }}

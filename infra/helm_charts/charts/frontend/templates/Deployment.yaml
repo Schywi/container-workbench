@@ -19,11 +19,25 @@ spec:
         app: {{ .Values.appName }}
         tier: {{ .Values.appName }}
     spec: 
+      volumes:
+      - name: nginx-dir
+        emptyDir: { }
+      - name: nginx-empty
+        emptyDir: { }
+      - name: nginx-run
+        emptyDir: { }
       automountServiceAccountToken: false
       containers:
       - name: {{ .Values.appName }}
         image: "{{ .Values.image.name }}:{{ .Values.image.tag }}"
-       # securityContext:
+        volumeMounts:
+        - mountPath: /etc/nginx/conf.d/
+          name: nginx-dir
+        - mountPath: /var/cache/nginx/client_temp
+          name: nginx-empty
+        - mountPath: /var/run/
+          name: nginx-run
+       # securityContext:- mountPath: /etc/nginx/conf.d/
          # allowPrivilegeEscalation: false
         #  readOnlyRootFilesystem: true
         #  seccompProfile:

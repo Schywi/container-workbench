@@ -1,0 +1,44 @@
+package models
+
+import (
+    "github.com/google/uuid"
+    "time"
+	"github.com/uptrace/bun"
+)
+
+// Skins struct
+type Skins struct {
+	bun.BaseModel `bun:"table:skins,alias:s"`
+	CardId     uuid.UUID `bun:"card_id,pk,type:uuid,default:uuid_generate_v4()"`
+    ID         uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
+    ImageLink  string    `bun:"image_link"`
+    FlavorText string    `bun:"flavor_text"`
+	RiotId     int    `bun:""`
+	Name   string    `bun:"name"`
+    Title  string    `bun:"title"`
+	IsNew  bool      `bun:"is_new"`
+}
+
+// Quotes struct
+type Quotes struct {
+	bun.BaseModel `bun:"table:quotes,alias:q"`
+	CardId   uuid.UUID `bun:"card_id,pk,type:uuid,default:uuid_generate_v4()"`
+    ID       uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"` // `bun:"id,pk,autoincrement"` not work with sqlite
+    Type     []string `bun:"type,array"`
+    Audio    string   `bun:"audio"`
+    Sentence string   `bun:"sentence"`
+}
+
+
+
+// Card struct
+type Card struct {
+	bun.BaseModel `bun:"table:cards,alias:c"`
+    ID         uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
+    Name       string    `bun:"name"`
+    Title      string    `bun:"title"`
+    Categories []string  `bun:"categories,array"`
+    CreatedAt  time.Time `bun:",nullzero,notnull,default:current_timestamp"`
+    Quotes     []Quotes  `bun:"rel:belongs-to,join:id=card_id"`
+    Skins      []Skins   `bun:"rel:belongs-to,join:id=card_id"`
+}

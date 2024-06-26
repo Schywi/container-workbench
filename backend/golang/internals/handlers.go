@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 	"strconv"
-
+	"go_fullstack/internals/models"
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
 )
@@ -49,7 +49,7 @@ func (app *Config) createTodoHandler() gin.HandlerFunc {
 		description := ctx.PostForm("description")
 		defer cancel()
 
-		newTodo := TodoRequest{
+		newTodo := models.TodoRequest{
 			Description: description,
 		}
 		fmt.Println("To create todos:", newTodo)

@@ -2,6 +2,8 @@ package internals
 
 import (
 	"bytes"
+	"go_fullstack/internals/infra"
+	"go_fullstack/internals/models"
 	"fmt"
 	"net/http"
 )
@@ -29,15 +31,15 @@ func createRequest(method, url string, bodyData *bytes.Buffer) (*http.Request, e
 	return req, nil
 }
 
-func (app *Config) createTodoService(newTodo *TodoRequest) (*TodoResponse, error) {
+func (app *Config) createTodoService(newTodo *models.TodoRequest) (*models.TodoResponse, error) {
 	fmt.Println("createTodoService:", newTodo)
-    insertedTodo, err := InsertTodo(newTodo.Description)
+    insertedTodo, err := infra.InsertTodo(newTodo.Description)
     if err != nil {
         return nil, err
     }
 
     // Create the response
-    createTodo := TodoResponse{
+    createTodo := models.TodoResponse{
         ID: insertedTodo.Id,
     }
 	fmt.Println("createTodoService:", createTodo)
@@ -62,8 +64,8 @@ func (app *Config) deleteTodoService(id string) (string, error) {
 	return id, nil
 }
 
-func (app *Config) getAllTodosService() ([]Todo, error) {
-	getTodo, err := GetTodo()
+func (app *Config) getAllTodosService() ([]models.Todo, error) {
+	getTodo, err := infra.GetTodo()
     if err != nil {
         return nil, err
     }

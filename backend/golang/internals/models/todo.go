@@ -1,4 +1,4 @@
-package internals
+package models
 import (
     "github.com/uptrace/bun"
 )

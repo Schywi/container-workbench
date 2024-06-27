@@ -10,6 +10,7 @@ import (
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/sqliteshim"
+	"github.com/uptrace/bun/extra/bunotel"
 )
 
 
@@ -24,12 +25,30 @@ func InitDB() (*bun.DB, error) {
 	Db.AddQueryHook(bundebug.NewQueryHook(
 		bundebug.WithVerbose(true),
 		bundebug.FromEnv("BUNDEBUG"),
+		
 	))
+	Db.AddQueryHook(bunotel.NewQueryHook(bunotel.WithDBName("mydb")))
     // Optional: create a sample table for demonstration purposes
     _, err = Db.NewCreateTable().Model((*models.Todo)(nil)).Exec(context.Background())
-    if err != nil {
-        return nil , fmt.Errorf("failed to create table: %w", err)
-    }
+
+	modelsToCreate := []interface{}{
+		(*models.Card)(nil),
+		(*models.Review)(nil),
+		(*models.Quotes)(nil),
+		(*models.Skins)(nil),
+	}
+
+	for _, model := range modelsToCreate {
+		_, err := Db.NewCreateTable().Model(model).Exec(context.Background())
+		if err != nil {
+			fmt.Println("InitDB:tableLoop-output", err)
+			return nil, fmt.Errorf("failed to create table: %w", err)
+		}
+	}
+
+	insertCard()
+	insertReview()
+    
 
     return Db, err
 }

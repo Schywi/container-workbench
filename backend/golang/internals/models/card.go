@@ -9,7 +9,7 @@ import (
 // Skins struct
 type Skins struct {
 	bun.BaseModel `bun:"table:skins,alias:s"`
-	CardId     uuid.UUID `bun:"card_id,pk,type:uuid,default:uuid_generate_v4()"`
+	CardID     uuid.UUID `bun:"card_id,pk,type:uuid"`
     ID         uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
     ImageLink  string    `bun:"image_link"`
     FlavorText string    `bun:"flavor_text"`
@@ -22,7 +22,7 @@ type Skins struct {
 // Quotes struct
 type Quotes struct {
 	bun.BaseModel `bun:"table:quotes,alias:q"`
-	CardId   uuid.UUID `bun:"card_id,pk,type:uuid,default:uuid_generate_v4()"`
+	CardID   uuid.UUID `bun:"card_id,pk,type:uuid"`
     ID       uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"` // `bun:"id,pk,autoincrement"` not work with sqlite
     Type     []string `bun:"type,array"`
     Audio    string   `bun:"audio"`

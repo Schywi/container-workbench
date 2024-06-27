@@ -64,6 +64,16 @@ const (
     EloGroupDiamond  EloGroup = 5
 )
 
+type Entities string
+
+const (
+    CardEntity    Entities = "card"
+    MissionEntity Entities = "mission"
+    RewardEntity  Entities = "reward"
+    SessionEntity Entities = "session"
+    UserEntity    Entities = "user"
+)
+
 
 
 
@@ -74,6 +84,8 @@ type Review struct {
     UserID           uuid.UUID  `bun:",nullzero,type:uuid"`
     EntityID         uuid.UUID  `bun:"entity_id,type:uuid"`
     EntityType       string     `bun:"entity_type"` // "card" or "mission"
+    SubEntityID      uuid.UUID  `bun:"sub_entity_id,type:uuid"` // Optional sub-entity ID
+   
     EloGroup         EloGroup   `bun:"elo_group"`
     Elo              Elo        `bun:"elo"`
     Division         Division   `bun:"division"`

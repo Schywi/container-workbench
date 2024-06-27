@@ -3,13 +3,16 @@ package internals
 import (
 	"context"
 	"fmt"
+	"go_fullstack/internals/models"
+	"go_fullstack/internals/services"
 	"go_fullstack/views"
 	"net/http"
-	"time"
 	"strconv"
-	"go_fullstack/internals/models"
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 const appTimeout = time.Second * 10
@@ -59,6 +62,29 @@ func (app *Config) createTodoHandler() gin.HandlerFunc {
 			return
 		}
 		fmt.Println("Created todos:", data)
+		ctx.JSON(http.StatusCreated, data)
+	}
+}
+
+func (app *Config) getCardsHandler() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		_, cancel := context.WithTimeout(context.Background(), appTimeout)
+		defer cancel()
+		userIDParam := ctx.Query("userId")
+		userID , err := uuid.Parse(userIDParam)
+		if err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid userId parameter"})
+			return
+		}
+		 
+		fmt.Println("getCardsHandler-userID:", userID)
+		data, err := services.GetCardsForTodayReviewService(userID)
+		if err != nil {
+			// TODO - create correct error message
+			ctx.JSON(http.StatusBadRequest, err.Error())
+			return
+		}
+		fmt.Println("Get cards:", data)
 		ctx.JSON(http.StatusCreated, data)
 	}
 }

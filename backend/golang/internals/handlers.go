@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"go_fullstack/internals/models"
 	"go_fullstack/internals/services"
+	"go_fullstack/internals/dto"
 	"go_fullstack/views"
 	"net/http"
 	"strconv"
 	"time"
+	
 
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
@@ -88,6 +90,34 @@ func (app *Config) getCardsHandler() gin.HandlerFunc {
 		ctx.JSON(http.StatusCreated, data)
 	}
 }
+
+func (app *Config) createSessionHandler() gin.HandlerFunc {
+    return func(ctx *gin.Context) {
+        var session dto.Session
+
+        // Bind JSON body to review struct
+        if err := ctx.ShouldBindJSON(&session); err != nil {
+            ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+            return
+        }
+ 
+        if err := dto.Validate.Struct(session); err != nil {
+            ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid review data"})
+            return
+        }
+
+        // Call service function with validated review
+        _, err := services.ProcessUserSessionData(session)
+        if err != nil {
+            ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create todo"})
+            return
+        }
+
+        // Respond with success
+        ctx.JSON(http.StatusCreated, gin.H{"message": "Todo created successfully"})
+    }
+}
+
 
 func (app *Config) deleteTodoHandler() gin.HandlerFunc {
 	return func(ctx *gin.Context) {

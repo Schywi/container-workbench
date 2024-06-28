@@ -75,22 +75,51 @@ const (
 )
 
 
-
+type ReviewEntitiesID struct {
+    EntityID   uuid.UUID
+    SubEntityID uuid.UUID
+}
 
 type Review struct {
-    bun.BaseModel `bun:"table:reviews"`
+    bun.BaseModel `bun:"table:reviews,alias:r"`
 
     ID               uuid.UUID  `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
     UserID           uuid.UUID  `bun:",nullzero,type:uuid"`
     EntityID         uuid.UUID  `bun:"entity_id,type:uuid"`
-    EntityType       string     `bun:"entity_type"` // "card" or "mission"
+    EntityType       Entities     `bun:"entity_type"` // "card" or "mission"
     SubEntityID      uuid.UUID  `bun:"sub_entity_id,type:uuid"` // Optional sub-entity ID
    
     EloGroup         EloGroup   `bun:"elo_group"`
     Elo              Elo        `bun:"elo"`
     Division         Division   `bun:"division"`
     IncorrectAnswers int        `bun:"incorrect_answers"`
-    ReviewDates      []time.Time `bun:",array"`
+    ReviewDates      []string `bun:",array"`
     ChallengeAttempts int        `bun:"challenge_attempts"`
     CreatedAt        time.Time  `bun:",notnull,default:current_timestamp"`
+}
+
+// need to add ChallengeAttempts and IncorrectAnswers
+func instantiateReviewStruct(userID, entityID uuid.UUID, entityType Entities, subEntityID uuid.UUID) Review {
+    return Review{
+        UserID:     userID,
+        EntityID:   entityID,
+        SubEntityID: subEntityID,
+        EntityType: entityType,
+        EloGroup:   EloGroupBronze, // Replace with your logic to determine EloGroup
+        Elo:        EloBronze, // Replace with your logic to determine default Elo
+        Division:   DivisionIV, // Replace with your logic to determine default Division
+        ReviewDates: []string{time.Now().Format("YYYY-MM-DD")}, // Initialize empty array
+        // Other fields can be initialized as needed
+    }
+}
+
+
+
+func CreateReviewsFromEntity(userID uuid.UUID, entityType Entities, data []ReviewEntitiesID) []Review {
+    reviews :=  make([]Review,0, len(data))
+    for _, item := range data {
+        review := instantiateReviewStruct(userID, item.EntityID, entityType, item.SubEntityID)
+        reviews = append(reviews, review)
+    }
+    return reviews
 }

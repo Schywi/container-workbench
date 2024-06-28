@@ -36,6 +36,9 @@ func InitDB() (*bun.DB, error) {
 		(*models.Review)(nil),
 		(*models.Quotes)(nil),
 		(*models.Skins)(nil),
+		(*models.User)(nil),
+		(*models.UserCards)(nil),
+		(*models.Session)(nil),
 	}
 
 	for _, model := range modelsToCreate {

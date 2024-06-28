@@ -78,11 +78,11 @@ func insertReview() error {
 		Elo:             models.EloBronze,
 		Division:        models.DivisionIII,
 		IncorrectAnswers: 0,
-		ReviewDates:     []time.Time{time.Date(2023, 6, 20, 0, 0, 0, 0, time.UTC)},
+		ReviewDates:     []time.Time{time.Format("YYYY-MM-DD")},
 		ChallengeAttempts: 0,
 		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
 		EntityID:        uuid.MustParse("6449e0b181eb7373bdbf28c9"),
-		EntityType:      string(models.CardEntity),
+		EntityType:      models.CardEntity,
 		SubEntityID:     uuid.MustParse("648b9ee09afed97260d07a6f"),
 		UserID:          uuid.MustParse("6490f571061f11f1ec056b5f"),
 	}

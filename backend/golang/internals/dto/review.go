@@ -3,8 +3,17 @@
 import (
     "github.com/google/uuid"
 	"go_fullstack/internals/models"
+	"github.com/go-playground/validator/v10"
     "time"
 )
+
+// Define global validator instance
+var Validate *validator.Validate
+
+func Init() {
+    // Initialize the validator instance
+    Validate = validator.New(validator.WithRequiredStructEnabled())
+}
 
 type Review struct {
     UserID           uuid.UUID   `json:"userId" validate:"required"`
@@ -18,3 +27,5 @@ type Review struct {
     ReviewDates      []time.Time `json:"reviewDates" validate:"required,dive,gte"`
     ChallengeAttempts int         `json:"challengeAttempts" validate:"gte=0"`
 }
+
+ 

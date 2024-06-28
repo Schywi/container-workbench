@@ -42,3 +42,29 @@ type Card struct {
     Quotes     []Quotes  `bun:"rel:belongs-to,join:id=card_id"`
     Skins      []Skins   `bun:"rel:belongs-to,join:id=card_id"`
 }
+
+
+func compositeKey(entityID, subEntityID uuid.UUID) string {
+	return entityID.String() + ":" + subEntityID.String()
+}
+
+func FilterCardsNotInDeck(cards []ReviewEntitiesID, deck []ReviewEntitiesID) []uuid.UUID {
+	var filteredCards []uuid.UUID
+
+	// Create a map to store composite keys for fast lookup
+	deckMap := make(map[string]bool)
+	for _, d := range deck {
+		key := compositeKey(d.EntityID, d.SubEntityID)
+		deckMap[key] = true
+	}
+
+	// Iterate over cards and check if composite key exists in deckMap
+	for _, c := range cards {
+		key := compositeKey(c.EntityID, c.SubEntityID)
+		if !deckMap[key] {
+			filteredCards = append(filteredCards, c.EntityID)
+		}
+	}
+
+	return filteredCards
+}

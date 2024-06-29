@@ -68,10 +68,14 @@ type Entities string
 
 const (
     CardEntity    Entities = "card"
+    ReviewEntity  Entities = "review"
+    QuotesEntity  Entities = "quotes"
+    SkinsEntity   Entities = "skins"
     MissionEntity Entities = "mission"
     RewardEntity  Entities = "reward"
     SessionEntity Entities = "session"
     UserEntity    Entities = "user"
+    UserCardsEntity    Entities = "user_cards"
 )
 
 

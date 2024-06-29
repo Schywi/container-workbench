@@ -1,5 +1,5 @@
 package services
-
+/*
 import (
 
 	"go_fullstack/internals/infra"
@@ -34,4 +34,4 @@ func ProcessUserSessionData(session dto.Session) ([]models.Card, error){
 	infra.UpdateReviewsWithNextDate(session.UserID ,cards , nextDate)
  
 	return cards, nil
-}
+}*/

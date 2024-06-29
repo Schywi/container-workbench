@@ -35,8 +35,8 @@ func GetCardsForTodayReviewService(userID uuid.UUID) ([]models.Card, error){
 	// newCardsCount > 0 then fetch additional cards that do not have reviews (new cards)
 	newCardsCount := reviewMax - len(reviews)
 	if newCardsCount > 0 {
-		res, _ := infra.FetchUserDeckCards(newCardsCount,entityIDs, userID)
-		entityIDs = append(entityIDs, res...)
+		//res, _ := infra.FetchUserDeckCards(newCardsCount,entityIDs, userID)
+		//entityIDs = append(entityIDs, res...)
 	}
 		
 	// TTODO corrigir precisa buscar os cards baseado no cardId e skinID

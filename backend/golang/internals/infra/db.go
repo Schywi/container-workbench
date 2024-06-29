@@ -8,29 +8,26 @@ import (
 	"go_fullstack/internals/models"
 	"github.com/uptrace/bun/extra/bundebug"
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
-	"github.com/uptrace/bun/driver/sqliteshim"
+
 	"github.com/uptrace/bun/extra/bunotel"
+	"github.com/uptrace/bun/dialect/pgdialect"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
+ 
 
 var Db *bun.DB
-func InitDB() (*bun.DB, error) {
-    sqldb, err := sql.Open(sqliteshim.ShimName, "file::memory:?cache=shared")
-    if err != nil {
-        return nil ,fmt.Errorf("failed to open SQLite database: %w", err)
-    }
+func InitDB() (*bun.DB) {
+	dsn := "postgres://postgres:@localhost:5432/test?sslmode=disable"
+	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
 
-    Db = bun.NewDB(sqldb, sqlitedialect.New())
+    Db = bun.NewDB(sqldb, pgdialect.New())
 	Db.AddQueryHook(bundebug.NewQueryHook(
 		bundebug.WithVerbose(true),
 		bundebug.FromEnv("BUNDEBUG"),
 		
 	))
 	Db.AddQueryHook(bunotel.NewQueryHook(bunotel.WithDBName("mydb")))
-    // Optional: create a sample table for demonstration purposes
-    _, err = Db.NewCreateTable().Model((*models.Todo)(nil)).Exec(context.Background())
-
 	modelsToCreate := []interface{}{
 		(*models.Card)(nil),
 		(*models.Review)(nil),
@@ -39,13 +36,13 @@ func InitDB() (*bun.DB, error) {
 		(*models.User)(nil),
 		(*models.UserCards)(nil),
 		(*models.Session)(nil),
+		(*models.Todo)(nil),
 	}
 
 	for _, model := range modelsToCreate {
 		_, err := Db.NewCreateTable().Model(model).Exec(context.Background())
 		if err != nil {
 			fmt.Println("InitDB:tableLoop-output", err)
-			return nil, fmt.Errorf("failed to create table: %w", err)
 		}
 	}
 
@@ -53,7 +50,7 @@ func InitDB() (*bun.DB, error) {
 	insertReview()
     
 
-    return Db, err
+    return Db
 }
 
  

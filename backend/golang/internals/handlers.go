@@ -107,11 +107,12 @@ func (app *Config) createSessionHandler() gin.HandlerFunc {
         }
 
         // Call service function with validated review
-        _, err := services.ProcessUserSessionData(session)
+       /* _, err := services.ProcessUserSessionData(session)
         if err != nil {
             ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create todo"})
             return
         }
+			*/
 
         // Respond with success
         ctx.JSON(http.StatusCreated, gin.H{"message": "Todo created successfully"})

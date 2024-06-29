@@ -78,7 +78,7 @@ func insertReview() error {
 		Elo:             models.EloBronze,
 		Division:        models.DivisionIII,
 		IncorrectAnswers: 0,
-		ReviewDates:     []time.Time{time.Format("YYYY-MM-DD")},
+		ReviewDates:     []string {time.Now().Format("YYYY-MM-DD")},
 		ChallengeAttempts: 0,
 		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
 		EntityID:        uuid.MustParse("6449e0b181eb7373bdbf28c9"),

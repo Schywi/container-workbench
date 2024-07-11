@@ -1,50 +1,103 @@
 package services
 
 import (
+	"net/http"
+
+	"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/infra"
-	"go_fullstack/internals/models"
-	"go_fullstack/internals/dto"
-
-	"fmt"
-	"log"
-	"github.com/google/uuid"
+	"go_fullstack/internals/enums"
 )
 
 
 
-func GetCardsForTodayReviewService(userID uuid.UUID) ([]models.Card, error){
+func GetCardsForTodayReviewService(userID int64, repos infra.Repositories) enums.HandlerStatus {
 	reviewMax := 4
-	err := dto.Validate.Var(userID, "required,uuid4")
+	entityType := enums.CardEntity
+
+	log.Info().Int("reviewMax", reviewMax).Int64("userID", userID).Str("entityType", entityType).Msg("GetCardsForTodayReviewService-input")
+	reviews, err := repos.Review.FetchTodayCardReviews(userID, entityType)
+	log.Info().Interface("reviews", reviews).Err(err).Msg("FetchTodayCardReviews-output")
+
 	if err != nil {
-		log.Print("GetCardsForTodayReviewService-invalid-input", err, userID)
-		return nil , fmt.Errorf("GetCardsForTodayReviewService-input %w", err)
-	}
-	
-	reviews, err := infra.FetchTodayCardReviews(userID)
-	if err != nil {
-		log.Print("getAllCardsService-FetchTodayCardReviews-output", err, userID, reviews)
+		log.Error().Err(err).Int64("userID", userID).Interface("reviews", reviews).Msg("FetchTodayCardReviews-err")
+		return enums.HandlerStatus{
+			Message: enums.UnableToFetchTodayCardReviews,
+			Code:    http.StatusInternalServerError,
+		}
 	}
 
-	// need to change , also change the fectch cards to allow skin and cardID
-	entityIDs := make([]uuid.UUID,0, len(reviews))
-	for _,review := range reviews{
-		entityIDs = append(entityIDs, review.EntityID) 
+
+	entityIDs := make([]int64, 0, len(reviews))
+	subEntityIDs := make([]int64, 0, len(reviews))
+	entityIDMap := make(map[int64]struct{})
+	subEntityIDMap := make(map[int64]struct{})
+
+	if len(reviews) > 0 {
+		for _, review := range reviews {
+			entityIDs = append(entityIDs, review.EntityID)
+			subEntityIDs = append(subEntityIDs, review.SubEntityID)
+			entityIDMap[review.EntityID] = struct{}{}
+			subEntityIDMap[review.SubEntityID] = struct{}{}
+		}
 	}
 
-	// newCardsCount > 0 then fetch additional cards that do not have reviews (new cards)
 	newCardsCount := reviewMax - len(reviews)
+	log.Debug().Interface("entityIDs", entityIDs).Interface("subEntityIDs", subEntityIDs).Int("newCardsCount", newCardsCount).Msg("New cards to fetch")
+
 	if newCardsCount > 0 {
-		//res, _ := infra.FetchUserDeckCards(newCardsCount,entityIDs, userID)
-		//entityIDs = append(entityIDs, res...)
-	}
+		usercards, err := repos.Card.FetchUserDeckCards(newCardsCount, entityIDs, userID, subEntityIDs)
+		log.Info().Interface("usercards", usercards).Err(err).Msg("FetchUserDeckCards-output")
+
+		if len(usercards.UserCards) > 0 {
+			for _, id := range usercards.EntityIDs {
+				if _, exists := entityIDMap[id]; !exists {
+					entityIDs = append(entityIDs, id)
+					entityIDMap[id] = struct{}{}
+				}
+			}
+	
+			for _, id := range usercards.SubEntityIDs {
+				if _, exists := subEntityIDMap[id]; !exists {
+					subEntityIDs = append(subEntityIDs, id)
+					subEntityIDMap[id] = struct{}{}
+				}
+			}
+		}
 		
-	// TTODO corrigir precisa buscar os cards baseado no cardId e skinID
-	cards , err := infra.FetchCardsBasedOnReviews(reviewMax,entityIDs)
-	if err != nil {
-		log.Print("getAllCardsService-FetchCardsBasedOnReviews-output", err, cards, reviews)
+
+		if err != nil {
+			return enums.HandlerStatus{
+				Message: enums.UnableToFetchUserCards,
+				Code:    http.StatusInternalServerError,
+			}
+		}
 	}
 
-	return cards, nil
+
+
+
+	cards, err := repos.Card.FetchCardsBasedOnReviews(reviewMax, entityIDs, subEntityIDs)
+	log.Info().Interface("cards", cards).Err(err).Msg("FetchCardsBasedOnReviews-output")
+	
+	if err != nil || len(cards) == 0 {
+		log.Error().
+			Err(err).
+			Interface("cards", cards).
+			Interface("reviews", reviews).
+			Msg("FetchCardsBasedOnReviews-err")
+
+		return enums.HandlerStatus{
+			Message: enums.UnableToFetchCardsBasedOnReviews,
+			Code:    http.StatusInternalServerError,
+		}
+	}
+
+	return enums.HandlerStatus{
+		Message: enums.CardsFetchedSuccessfully,
+		Code:    http.StatusAccepted,
+		Data:    cards,
+	}
 }
+
 

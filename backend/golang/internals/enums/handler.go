@@ -1,0 +1,31 @@
+package enums
+
+type HandlerStatus struct {
+	Message string
+	Data   interface{}
+	Code  int
+}
+
+type HTTPStatusCode int
+
+const (
+	// Success codes (200 range)
+	HTTPStatusOK                  HTTPStatusCode = 200
+	HTTPStatusCreated             HTTPStatusCode = 201
+	HTTPStatusAccepted            HTTPStatusCode = 202
+	HTTPStatusNoContent           HTTPStatusCode = 204
+
+	// Client error codes (400 range)
+	HTTPStatusBadRequest          HTTPStatusCode = 400
+	HTTPStatusUnauthorized        HTTPStatusCode = 401
+	HTTPStatusForbidden           HTTPStatusCode = 403
+	HTTPStatusNotFound            HTTPStatusCode = 404
+	HTTPStatusConflict            HTTPStatusCode = 409
+
+	// Server error codes (500 range)
+	HTTPStatusInternalServerError HTTPStatusCode = 500
+	HTTPStatusNotImplemented      HTTPStatusCode = 501
+	HTTPStatusBadGateway          HTTPStatusCode = 502
+	HTTPStatusServiceUnavailable  HTTPStatusCode = 503
+)
+

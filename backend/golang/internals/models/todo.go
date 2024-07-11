@@ -3,7 +3,7 @@ import (
     "github.com/uptrace/bun"
 )
 type Todo struct {
-	bun.BaseModel `bun:"table:todo,alias:t"`
+	bun.BaseModel `bun:"table:todos,alias:t"`
     Id          int64  `bun:",autoincrement" json:"id,omitempty"`
     Description string `bun:",nullzero" json:"description,omitempty"`
 }

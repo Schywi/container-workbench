@@ -1,11 +1,12 @@
 package infra
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"math/rand/v2"
+
     "go_fullstack/internals/models"
-    "context"
-	"fmt"
 )
 func InsertTodo(description string) (*models.Todo, error) {
 	log.Print("InsertTodo-input", description)

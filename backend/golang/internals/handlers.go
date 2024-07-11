@@ -3,18 +3,19 @@ package internals
 import (
 	"context"
 	"fmt"
-	"go_fullstack/internals/models"
-	"go_fullstack/internals/services"
-	"go_fullstack/internals/dto"
-	"go_fullstack/views"
 	"net/http"
 	"strconv"
 	"time"
-	
 
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
+
+	"go_fullstack/internals/dto"
+	"go_fullstack/internals/enums"
+	"go_fullstack/internals/models"
+	"go_fullstack/internals/infra"
+	"go_fullstack/internals/services"
+	"go_fullstack/views"
 )
 
 const appTimeout = time.Second * 10
@@ -73,65 +74,61 @@ func (app *Config) getCardsHandler() gin.HandlerFunc {
 		_, cancel := context.WithTimeout(context.Background(), appTimeout)
 		defer cancel()
 		userIDParam := ctx.Query("userId")
-		userID , err := uuid.Parse(userIDParam)
+		fmt.Println("userIDParam:", userIDParam)
+		userID, err := strconv.ParseInt(userIDParam, 10, 64)
+
+		fmt.Println("userID:", userID)
 		if err != nil {
-			ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid userId parameter"})
+			ctx.JSON(http.StatusBadRequest, gin.H{"message": enums.UnableToParse})
 			return
 		}
-		 
+
+		if err := dto.Validate.Var(userID, "required"); err != nil {
+            ctx.JSON(http.StatusBadRequest, gin.H{"message": enums.InvalidCardData})
+            return
+        }
+		reviewRepo := &infra.ReviewRepositoryImpl{} // Instantiate the actual implementation
+		cardRepo := &infra.CardRepositoryImpl{}     // Instantiate the actual implementation
+		repos := infra.Repositories{
+			Card:   cardRepo,
+			Review: reviewRepo,
+		}
+
 		fmt.Println("getCardsHandler-userID:", userID)
-		data, err := services.GetCardsForTodayReviewService(userID)
-		if err != nil {
-			// TODO - create correct error message
-			ctx.JSON(http.StatusBadRequest, err.Error())
-			return
-		}
-		fmt.Println("Get cards:", data)
-		ctx.JSON(http.StatusCreated, data)
+		status := services.GetCardsForTodayReviewService(userID, repos)
+		ctx.JSON(status.Code, gin.H{
+			"message": status.Message,
+			"data": status.Data,
+		})
 	}
 }
 
 func (app *Config) createSessionHandler() gin.HandlerFunc {
     return func(ctx *gin.Context) {
+		_, cancel := context.WithTimeout(context.Background(), appTimeout)
+		defer cancel()
+
         var session dto.Session
-
-        // Bind JSON body to review struct
         if err := ctx.ShouldBindJSON(&session); err != nil {
-            ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+            ctx.JSON(http.StatusBadRequest, gin.H{"message": enums.UnableToUnmarshal})
             return
         }
- 
+
+		fmt.Printf("FetchUserReviewBySkins-output: %+v\n", session)
         if err := dto.Validate.Struct(session); err != nil {
-            ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid review data"})
+            ctx.JSON(http.StatusBadRequest, gin.H{"message": enums.InvalidSessionData})
             return
         }
 
-        // Call service function with validated review
-       /* _, err := services.ProcessUserSessionData(session)
-        if err != nil {
-            ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create todo"})
-            return
-        }
-			*/
-
-        // Respond with success
-        ctx.JSON(http.StatusCreated, gin.H{"message": "Todo created successfully"})
+		reviewRepo := &infra.ReviewRepositoryImpl{} // Instantiate the actual implementation
+		cardRepo := &infra.CardRepositoryImpl{}     // Instantiate the actual implementation
+		repos := infra.Repositories{
+			Card:   cardRepo,
+			Review: reviewRepo,
+		}
+        status := services.ProcessUserSessionData(session,repos)
+        ctx.JSON(status.Code, gin.H{"message": status.Message})
     }
 }
 
 
-func (app *Config) deleteTodoHandler() gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		_, cancel := context.WithTimeout(context.Background(), appTimeout)
-		id := ctx.Param("id")
-		defer cancel()
-
-		data, err := app.deleteTodoService(id)
-		if err != nil {
-			ctx.JSON(http.StatusBadRequest, err.Error())
-			return
-		}
-
-		ctx.JSON(http.StatusAccepted, fmt.Sprintf("Todo with ID: %s deleted successfully!!", data))
-	}
-}

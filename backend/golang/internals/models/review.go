@@ -1,129 +1,90 @@
 package models
 
 import (
-    "time"
+	"time"
+	"log"
 
-    "github.com/google/uuid"
-    "github.com/uptrace/bun"
-)
-
-type Grade int
-
-const (
-    GradeEasy Grade = 1
-	GradeMedium Grade = 2
-    GradeHard   Grade = 3
-)
-
-
-type EloValues struct {
-    Tiers []string `bun:",array"`
-}
-
-type UpdateReviewObject struct {
-    Elo       EloGroup
-    Division  Division
-    TierIndex int
-}
-
-type DivisionStage int
-
-const (
-    DivisionStageI   DivisionStage = 3
-    DivisionStageII  DivisionStage = 2
-    DivisionStageIII DivisionStage = 1
-    DivisionStageIV  DivisionStage = 0
-)
-
-type Division string
-
-const (
-    DivisionI   Division = "I"
-    DivisionII  Division = "II"
-    DivisionIII Division = "III"
-    DivisionIV  Division = "IV"
-)
-
-type Elo string
-
-const (
-    EloBronze   Elo = "Bronze"
-    EloSilver   Elo = "Silver"
-    EloGold     Elo = "Gold"
-    EloPlatinum Elo = "Platinum"
-    EloDiamond  Elo = "Diamond"
-)
-
-type EloGroup int
-
-const (
-    EloGroupBronze   EloGroup = 1
-    EloGroupSilver   EloGroup = 2
-    EloGroupGold     EloGroup = 3
-    EloGroupPlatinum EloGroup = 4
-    EloGroupDiamond  EloGroup = 5
-)
-
-type Entities string
-
-const (
-    CardEntity    Entities = "card"
-    ReviewEntity  Entities = "review"
-    QuotesEntity  Entities = "quotes"
-    SkinsEntity   Entities = "skins"
-    MissionEntity Entities = "mission"
-    RewardEntity  Entities = "reward"
-    SessionEntity Entities = "session"
-    UserEntity    Entities = "user"
-    UserCardsEntity    Entities = "user_cards"
+	"github.com/uptrace/bun"
+    
+    "go_fullstack/internals/enums"
 )
 
 
 type ReviewEntitiesID struct {
-    EntityID   uuid.UUID
-    SubEntityID uuid.UUID
+    EntityID    int64
+    SubEntityID int64
 }
 
+type ReviewEntitiesIDs struct {
+    EntityIDs    []int64
+    SubEntityIDs []int64
+    UserCards    []UserCards
+}
+
+// Used to as reviews table and to validate reviews from database
 type Review struct {
-    bun.BaseModel `bun:"table:reviews,alias:r"`
+    bun.BaseModel     `bun:"table:reviews,alias:r"`
 
-    ID               uuid.UUID  `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
-    UserID           uuid.UUID  `bun:",nullzero,type:uuid"`
-    EntityID         uuid.UUID  `bun:"entity_id,type:uuid"`
-    EntityType       Entities     `bun:"entity_type"` // "card" or "mission"
-    SubEntityID      uuid.UUID  `bun:"sub_entity_id,type:uuid"` // Optional sub-entity ID
+    ID                int64        `bun:"id,pk,autoincrement"`
+    UserID            int64        `bun:"user_id,notnull"                    validate:"required"`
+    EntityID          int64        `bun:"entity_id"                          validate:"required"`
+    // Entities=  "cards" or "missions"
+    EntityType        string       `bun:"entity_type"                        validate:"required,oneof=cards missions"`
+    // Subentity "skins" or tasks
+    SubEntityID       int64        `bun:"sub_entity_id"                      validate:"required"`                     
    
-    EloGroup         EloGroup   `bun:"elo_group"`
-    Elo              Elo        `bun:"elo"`
-    Division         Division   `bun:"division"`
-    IncorrectAnswers int        `bun:"incorrect_answers"`
-    ReviewDates      []string `bun:",array"`
-    ChallengeAttempts int        `bun:"challenge_attempts"`
-    CreatedAt        time.Time  `bun:",notnull,default:current_timestamp"`
+    // EloGroup type
+    EloGroup          int          `bun:"elo_group"                          validate:"required,oneof=1 2 3 4 5,lte=5"`
+    // Elo type
+    Elo               string       `bun:"elo"                                validate:"required,oneof=Bronze Silver Gold Platinum Diamond"`
+    Division          string       `bun:"division"                           validate:"required,oneof=I II III IV"`
+    IncorrectAnswers  int          `bun:"incorrect_answers"`
+    ReviewDates       []string     `bun:",array"                             validate:"required,min=1,dive,datetime=2006-01-02"`
+    ChallengeAttempts int          `bun:"challenge_attempts"                 `
+    CreatedAt         time.Time    `bun:",notnull,default:current_timestamp"` 
+   
+    User *User `bun:"rel:belongs-to,join:user_id=id"`
 }
+
+type Reviews struct {
+    Reviews  []Review `validate:"required,min=1,dive"`
+}
+
 
 // need to add ChallengeAttempts and IncorrectAnswers
-func instantiateReviewStruct(userID, entityID uuid.UUID, entityType Entities, subEntityID uuid.UUID) Review {
+func InstantiateReviewStruct(userID, entityID int64, entityType string, subEntityID int64, eloGroup int, elo string, division string , reviewDates []string) Review {
+    log.Print("InstantiateReviewStruct-input", userID)
     return Review{
         UserID:     userID,
         EntityID:   entityID,
         SubEntityID: subEntityID,
         EntityType: entityType,
-        EloGroup:   EloGroupBronze, // Replace with your logic to determine EloGroup
-        Elo:        EloBronze, // Replace with your logic to determine default Elo
-        Division:   DivisionIV, // Replace with your logic to determine default Division
-        ReviewDates: []string{time.Now().Format("YYYY-MM-DD")}, // Initialize empty array
+        EloGroup:   eloGroup, // Replace with your logic to determine EloGroup
+        Elo:  elo, // Replace with your logic to determine default Elo
+        Division:   division, // Replace with your logic to determine default Division
+        ReviewDates:  reviewDates, // Initialize empty array
         // Other fields can be initialized as needed
     }
+
 }
 
 
 
-func CreateReviewsFromEntity(userID uuid.UUID, entityType Entities, data []ReviewEntitiesID) []Review {
+func CreateReviewsFromEntityIfNotExist(userID int64, entityType string, data []UserCards) []Review {
+    log.Print("CreateReviewsFromEntityIfNotExist-input", userID, entityType , data)
     reviews :=  make([]Review,0, len(data))
+    today := []string{time.Now().Format("2006-01-02")}
     for _, item := range data {
-        review := instantiateReviewStruct(userID, item.EntityID, entityType, item.SubEntityID)
+        review := InstantiateReviewStruct(
+            userID, item.CardID, entityType, 
+            item.SkinID, enums.EloGroupBronze,
+            enums.EloBronze , enums.DivisionIV,
+            today,
+        )
         reviews = append(reviews, review)
     }
+    log.Print("CreateReviewsFromEntityIfNotExist-output", reviews)
     return reviews
 }
+
+

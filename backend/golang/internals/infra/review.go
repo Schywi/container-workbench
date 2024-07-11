@@ -2,61 +2,123 @@ package infra
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
-	"go_fullstack/internals/dto"
-	"go_fullstack/internals/models"
 	"log"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/uptrace/bun"
+	
+	"go_fullstack/internals/dto"
+	"go_fullstack/internals/models"
+	"go_fullstack/internals/enums"
 )
 
-// Will only work with Postgress
-func UpdateReviewsWithNextDate(userID uuid.UUID , cards []uuid.UUID , nextDate string)(error){
-	err := Db.NewUpdate().
-        Model((*models.Review)(nil)).
-        Set("review_dates = array_append(review_dates, ?)", nextDate).
-        Where("user_id = ?", userID).
-		Where("entity_type = ?", models.CardEntity).
-		Where("card_id IN (?)", bun.In(cards)).
-		Scan(context.Background())
-	log.Print("UpdateReviewsWithNextDate-output", err, cards , nextDate, userID)
-	return err
+type ReviewRepository interface {
+	UpdateReviewsWithNextDate(params UpdateReviewsInput) (sql.Result, error)
+	FetchUserReviewBySkins(params UpdateReviewsInput, limit int)([]models.Review, error)
+	InsertReviews(toInsert models.Reviews) (sql.Result, error)
+	FetchTodayCardReviews(userID int64, entityType string) ([]models.Review, error)
 }
 
-func InsertReviews(review []models.Review) ([]models.Review, error) {
-	log.Print("InsertReview-input", review)
-	if err := dto.Validate.Struct(&review); err != nil {
-		log.Print("InsertReview-err-StructReviewNotValid", review)
+type ReviewRepositoryImpl struct {}
+
+
+
+
+func (r *ReviewRepositoryImpl) UpdateReviewsWithNextDate(params UpdateReviewsInput) (sql.Result, error) {
+    fmt.Printf("UpdateReviewsWithNextDate-Input: %+v\n", params)
+    if err := dto.Validate.Struct(params); err != nil {
+        fmt.Printf("UpdateReviewsWithNextDate-Input: %+v\n", err)
+        return nil,err
+    }
+
+    result, err := Db.NewUpdate().
+        Model((*models.Review)(nil)).
+        Set("review_dates = array_append(review_dates, ?)", params.NextDate).
+        Where("user_id = ?", params.UserID).
+        Where("entity_type = ?", enums.CardEntity).
+        Where("entity_id IN (?)", bun.In(params.Cards)).
+		Where("sub_entity_id IN (?)", bun.In(params.Skins)).
+        Exec(context.Background())
+
+    if err != nil {
+        fmt.Printf("UpdateReviewsWithNextDate-output: %+v\n", err)
+		return nil,err
+    }
+
+    rowsAffected, err := result.RowsAffected()
+    if err != nil {
+        fmt.Printf("UpdateReviewsWithNextDate-RowsAffectedError: %+v\n", err)
+        return nil,err
+    }
+
+    if rowsAffected == 0 {
+        fmt.Printf("UpdateReviewsWithNextDate-NoRowsAffected\n")
+		return nil,err
+    }
+
+    fmt.Printf("UpdateReviewsWithNextDate-output: %+v rows affected\n", rowsAffected)
+    return result,nil
+}
+
+
+func (r *ReviewRepositoryImpl) FetchUserReviewBySkins(params UpdateReviewsInput, limit int)([]models.Review, error){
+	review := []models.Review{}
+	err := Db.NewSelect().
+        Model(&review).
+        Where("user_id = ?", params.UserID).
+		Where("entity_type = ?", enums.CardEntity).
+		Where("entity_id IN (?)", bun.In(params.Cards)).
+		Where("sub_entity_id IN (?)", bun.In(params.Skins)).
+		Limit(1).Scan(context.Background())
+
+	if err != nil {
+		fmt.Printf("InsertReview-Input: %+v\n", err)
+		return nil, err
+	}
+	fmt.Printf("FetchUserReviewBySkins-output: %+v\n",  review)
+	return review, nil
+}
+
+func (r *ReviewRepositoryImpl) InsertReviews(toInsert models.Reviews) (sql.Result, error) {
+	fmt.Printf("InsertReview-Input: %+v\n", toInsert)
+	reviews := toInsert.Reviews
+
+	if err := dto.Validate.Struct(toInsert); err != nil {
+		fmt.Printf("InsertReview-Input: %+v\n", err)
+		return nil , err
 	}
 
-    res, err := Db.NewInsert().Model(&review).Exec(context.Background())
-	log.Print("InsertReview-dbRes", res)
+    res, err := Db.NewInsert().Model(&reviews).Exec(context.Background())
+	fmt.Printf("InsertReview-Debug: %+v\n", res)
     if err != nil {
         return nil, fmt.Errorf("failed to insert review: %w", err)
     }
-	log.Print("InsertReview-output", review)
-    return review, nil
+	fmt.Printf("InsertReview-Debug: %+v\n", res)
+    return res, nil
 }
 
 // can be more generic , pass models.EntityType
-func  FetchTodayCardReviews(userID uuid.UUID) ([]models.ReviewEntitiesID, error) {
-	reviews := make([]models.ReviewEntitiesID, 0)
-	today := time.Now().Format("YYYY-MM-DD")
+func (r *ReviewRepositoryImpl) FetchTodayCardReviews(userID int64, entityType string) ([]models.Review, error) {
+	fmt.Printf("FetchTodayCardReviews-output: %+v\n", userID)
+	log.Print("FetchTodayCardReviews-input", userID, entityType)
+	review :=  make([]models.Review, 4) 
+	today := time.Now().Format("2006-01-02")
+	log.Print("FetchTodayCardReviews-debug", review, today)
 
-	// regex only with squilte , with pg use ANY()
-	err := Db.NewSelect().Model(&reviews).
+	err := Db.NewSelect().Model(&review).
+		Column("entity_id", "sub_entity_id").
 		Where("user_id = ?", userID).
-		Where("entity_type = ?", models.CardEntity).
-		Where("? LIKE ?", bun.Ident("review_dates"), fmt.Sprintf("%%%s%%", today)). 
+		Where("entity_type = ?", entityType).
+		Where("? = ANY(review_dates)", today).
 		Scan(context.Background())
+	log.Print("FetchTodayCardReviews-debug", review)
 	if err != nil {
-		log.Print("FetchTodayCardReviews-output", err, today, reviews)
+		log.Print("FetchTodayCardReviews-output", err, today, review)
 		return nil, fmt.Errorf("failed to insert todo: %w", err)
 	}
 	
-
-	log.Print("FetchTodayCardReviews-output", reviews)
-    return reviews, nil
+	fmt.Printf("FetchTodayCardReviews-output: %+v\n", review)
+    return review, nil
 }

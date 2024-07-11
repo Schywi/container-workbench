@@ -3,16 +3,16 @@ package infra
 import (
 	"context"
 	"fmt"
-	"github.com/google/uuid"
 	"time"
+
 	"go_fullstack/internals/models"
-	
+	"go_fullstack/internals/enums"
 )
 
 func insertCard() error {
 	// Card data
+	var cardID int64 = 1
 	card := models.Card{
-		ID:         uuid.MustParse("6449e0b181eb7373bdbf28c9"),
 		Name:       "Ashe",
 		Title:      "The Frost Archer",
 		Categories: []string{"ADC", "Freljord", "Drawing Eyes"},
@@ -29,14 +29,14 @@ func insertCard() error {
 	// Skins data
 	skins := []models.Skins{
 		{
-			ID:         uuid.MustParse("648b9ee09afed97260d07a6f"),
-			CardID:     card.ID,
+
+			CardID:     cardID,
 			ImageLink:  "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_8.jpg",
 			FlavorText: "Ashe Coven",
 		},
-		{
-			ID:         uuid.MustParse("648b9eff9afed97260d07a70"),
-			CardID:     card.ID,
+		{	
+		
+			CardID:     cardID,
 			ImageLink:  "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_9.jpg",
 			FlavorText: "Ashe Championship",
 		},
@@ -52,8 +52,8 @@ func insertCard() error {
 	// Quotes data
 	quotes := []models.Quotes{
 		{
-			ID:       uuid.New(),
-			CardID:   card.ID,
+		
+			CardID:   cardID,
 			Type:     []string{"exit", "end", "start"},
 			Audio:    "https://static.wikia.nocookie.net/leagueoflegends/images/6/60/Ashe_Original_Move_14.ogg/revision/latest",
 			Sentence: "Gods and spirits guide us. But our lives... are our own.",
@@ -73,18 +73,17 @@ func insertCard() error {
 
 func insertReview() error {
 	review := models.Review{
-		ID:              uuid.MustParse("6490f586061f11f1ec056b60"),
-		EloGroup:        models.EloGroupBronze,
-		Elo:             models.EloBronze,
-		Division:        models.DivisionIII,
+		EloGroup:        int(enums.EloGroupBronze),
+		Elo:             string(enums.EloBronze),
+		Division:        string(enums.DivisionIII),
 		IncorrectAnswers: 0,
-		ReviewDates:     []string {time.Now().Format("YYYY-MM-DD")},
+		ReviewDates:     []string {time.Now().Format("2006-01-02")},
 		ChallengeAttempts: 0,
 		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
-		EntityID:        uuid.MustParse("6449e0b181eb7373bdbf28c9"),
-		EntityType:      models.CardEntity,
-		SubEntityID:     uuid.MustParse("648b9ee09afed97260d07a6f"),
-		UserID:          uuid.MustParse("6490f571061f11f1ec056b5f"),
+		EntityID:        1,
+		EntityType:      string(enums.CardEntity),
+		SubEntityID:     1,
+		UserID:          1,
 	}
 
 	res, err := Db.NewInsert().Model(&review).Exec(context.Background())
@@ -94,4 +93,30 @@ func insertReview() error {
 	fmt.Println("inserReview-output:res", res)
 	return err
 }
+
+func insertUserCards() error{
+	userCards := []models.UserCards{
+		{
+			CardID:    1,
+			UserID:    1,
+			SkinID:    1,
+			HasReview: false,
+		},
+		{
+			CardID:    1,
+			UserID:    1,
+			SkinID:    2,
+			HasReview: true,
+		},
+	}
+	
+	res, err := Db.NewInsert().Model(&userCards).Exec(context.Background())
+	if err != nil {
+		fmt.Println("inserReview-output:err", err)
+	}
+	fmt.Println("inserReview-output:res", res)
+	return err
+}
+
+
 

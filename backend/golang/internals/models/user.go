@@ -1,41 +1,40 @@
 package models
 
 import (
-    "github.com/google/uuid"
 	"github.com/uptrace/bun"
 )
 
 
 type UserCards struct {
-	bun.BaseModel `bun:"table:usercards,alias:uc"`
+	bun.BaseModel `bun:"table:user_cards,alias:uc"`
 
-	ID         uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
-	CardID     uuid.UUID `bun:"card_id,pk,type:uuid"`
-	UserID     uuid.UUID `bun:"user_id,pk,type:uuid"`
-	SkinID 	   uuid.UUID `bun:"skin_id,pk,type:uuid"`
+	ID         int64   `bun:"id,pk,autoincrement"`
+	CardID     int64   `bun:"card_id,pk"`
+	UserID     int64   `bun:"user_id,pk"`
+	SkinID 	   int64   `bun:"skin_id,pk"`
 	// if true the card has at least one review registry and review date
 	// if false the card does not have a review object and review date
 	HasReview  bool      `bun:"has_review"`
+
+	User *User  `bun:"rel:belongs-to,join:user_id=id"`
+	Card *Card 	`bun:"rel:belongs-to,join:card_id=id"`
+	Skin *Skins `bun:"rel:belongs-to,join:skin_id=id"`
+
 }
-
-
-type HasReview bool
-
-const (
-    HasReviews    HasReview = true
-	NoReviews     HasReview = false
-)
 
 
 
 // Skins struct
 type User struct {
-	bun.BaseModel `bun:"table:user,alias:u"`
+	bun.BaseModel `bun:"table:users,alias:u"`
 
-	ID         uuid.UUID `bun:"id,pk,type:uuid,default:uuid_generate_v4()"`
-	DeckID     uuid.UUID `bun:"deck_id,pk,type:uuid"`
+	ID        	int64   `bun:"id,pk,autoincrement"`
+	DeckID    	int64   `bun:"deck_id,pk"`
     Name       string  	 `bun:"name"`
 	// Is the cards associated to a user, can be from purchases or rewards
-	Deck      []UserCards `bun:"rel:belongs-to,join:id=user_id"`
+	// could use bun many to many
+	Deck      []*UserCards  `bun:"m2m:user_cards,join:User=Card,join:Card=Skins"` //`bun:"rel:has-many,join:id=user_id"`
+	Review    []*Review     `bun:"rel:has-many,join:id=user_id"`
+	Session   []*Session    `bun:"rel:has-many,join:id=user_id"`
 }
 

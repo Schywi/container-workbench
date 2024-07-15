@@ -1,3 +1,5 @@
 .env
 env
 test.env
+backend/golang/tmp/main.exe
+backend/golang/tmp/

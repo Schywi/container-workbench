@@ -1,0 +1,27 @@
+package components
+
+templ Carousel() {
+        <div  class="box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col" >
+            <main class="box-border px-4 h-4/5 ">
+                <header class="text-3xl my-7 text-white-600/[0.56] font-bold text-white">Current Review</header>
+                <div class="review-card relative w-full h-4/5 bg-center bg-cover bg-no-repeat bg-[url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg')]  rounded-lg">
+                   
+                    <p class="absolute bottom-0 w-full text-white font-bold p-4 bg-[#171A1F]/[0.56]">Ashe conquistadora</p>
+                </div>
+            </main>
+            <div class="box-border min-h-28 carousel px-4 h-1/5">
+                <div class="carousel-inner flex space-x-4">
+                    <div class="carousel-item">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&s" class="w-45 h-30 rounded-lg" alt="Review 1">
+                    </div>
+                    <div class="carousel-item mx-4">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&s" class="box-border w-45 h-30 rounded-lg" alt="Review 2">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&s" class="w-45 h-30 rounded-lg " alt="Review 3">
+                    </div>
+                    <!-- Add more carousel items as needed -->
+                </div>
+            </div>
+		</div>
+}

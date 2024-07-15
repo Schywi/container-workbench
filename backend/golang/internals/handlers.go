@@ -29,7 +29,7 @@ func (app *Config) indexPageHandler() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		_, cancel := context.WithTimeout(context.Background(), appTimeout)
 		defer cancel()
-
+		/*
 		todos, err := app.getAllTodosService()
 		if err != nil {
 			ctx.JSON(http.StatusBadRequest, err.Error())
@@ -44,7 +44,8 @@ func (app *Config) indexPageHandler() gin.HandlerFunc {
 			}
 			viewsTodos = append(viewsTodos, viewsTodo)
 		}
-		fmt.Println("Fetched todos:", viewsTodos)
+		fmt.Println("Fetched todos:", viewsTodos)*/
+		var viewsTodos []*views.Todo
 		render(ctx, http.StatusOK, views.Index(viewsTodos))
 	}
 }

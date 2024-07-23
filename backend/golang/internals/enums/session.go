@@ -8,6 +8,10 @@ const (
 	ReviewsSavedSuccessfully            = "Reviews saved successfully."
 	CardsFetchedSuccessfully            = "Cards fetched successfully."
 
+	// Views
+	UnableToInitializeCarouselComponent = "Unable to initialize carousel component"
+	UnableToUpdateCarousel              = "Unable to update carousel"
+
 	
 	// Sessions
 	UnableToInsertReviews               = "Unable to insert reviews."
@@ -18,8 +22,10 @@ const (
 
 	// Cards
 	UnableToFetchTodayCardReviews       = "Unable to fetch today card reviews"
-	UnableToFetchCardsBasedOnReviews    = "Unable to fetch cards based on reviews"
+	UnableToFetchSkinsBasedOnReviews    = "Unable to fetch skins based on reviews"
+	UnableToFetchCards   			    = "Unable to fetch cards"
 	
+
     InvalidSessionData                  = "Invalid session data"
 	InvalidCardData                     = "Invalid card data"
 	InvalidParameters               	= "Invalid validation parameters"

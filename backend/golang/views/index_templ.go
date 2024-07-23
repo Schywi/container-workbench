@@ -14,12 +14,7 @@ import (
 	"go_fullstack/views/components"
 )
 
-type Todo struct {
-	Id          string
-	Description string
-}
-
-func Index(todos []*Todo) templ.Component {
+func Index(images []string, currentReview templ.Component) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, templ_7745c5c3_W io.Writer) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templ_7745c5c3_W.(*bytes.Buffer)
 		if !templ_7745c5c3_IsBuffer {
@@ -40,11 +35,11 @@ func Index(todos []*Todo) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Body().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Body(images, currentReview).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</html><script>\r\n\t\tfunction reloadPage() {\r\n\t\t\t setTimeout(function() {\r\n            window.location.reload();\r\n        }, 2000);\r\n\t\t}\r\n\t</script>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

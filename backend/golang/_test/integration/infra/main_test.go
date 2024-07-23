@@ -12,11 +12,14 @@ import (
 )
 
 func TestMain(m *testing.M) {
-    pool, resource, err := integration.SetupDatabase()
+    pool, resource, err := integration.SetupDatabasePg()
     if err != nil {
         log.Fatal().Err(err).Msg("Could not connect to docker")
     }
     defer integration.TeardownDatabase(pool, resource)
+
+    url := integration.SetupDatabaseRedis()
+    infra.InitRedis(url)
 
     infra.InitDB(integration.DatabaseUrl)
     dto.Init()

@@ -1,9 +1,9 @@
 package components
 
-templ Body() {
+templ Body(urls []string , currentReview templ.Component) {
         <body class="w-screen bg-[#111111] flex" >
            @SideBar()
-           @Carousel()
+           @Carousel(urls,currentReview)
            @Mission()
-		</body>
+        </body>
 }

@@ -18,7 +18,7 @@ type ReviewRepository interface {
 	UpdateReviewsWithNextDate(params UpdateReviewsInput) (sql.Result, error)
 	FetchUserReviewBySkins(params UpdateReviewsInput, limit int)([]models.Review, error)
 	InsertReviews(toInsert models.Reviews) (sql.Result, error)
-	FetchTodayCardReviews(userID int64, entityType string) ([]models.Review, error)
+	FetchTodayCardReviews(userID int64, entityType string) ([]models.ReviewEntitiesID, error)
 }
 
 type ReviewRepositoryImpl struct {}
@@ -100,25 +100,30 @@ func (r *ReviewRepositoryImpl) InsertReviews(toInsert models.Reviews) (sql.Resul
 }
 
 // can be more generic , pass models.EntityType
-func (r *ReviewRepositoryImpl) FetchTodayCardReviews(userID int64, entityType string) ([]models.Review, error) {
-	fmt.Printf("FetchTodayCardReviews-output: %+v\n", userID)
-	log.Print("FetchTodayCardReviews-input", userID, entityType)
-	review :=  make([]models.Review, 4) 
+func (r *ReviewRepositoryImpl) FetchTodayCardReviews(userID int64, entityType string) ([]models.ReviewEntitiesID, error) {
+	reviews :=  make([]models.Review, 4) 
+	reviewsEntities :=  make([]models.ReviewEntitiesID, 4) 
 	today := time.Now().Format("2006-01-02")
-	log.Print("FetchTodayCardReviews-debug", review, today)
+	log.Print("FetchTodayCardReviews-debug", reviews, today)
 
-	err := Db.NewSelect().Model(&review).
+	err := Db.NewSelect().Model(&reviews).
 		Column("entity_id", "sub_entity_id").
 		Where("user_id = ?", userID).
 		Where("entity_type = ?", entityType).
 		Where("? = ANY(review_dates)", today).
 		Scan(context.Background())
-	log.Print("FetchTodayCardReviews-debug", review)
+
 	if err != nil {
-		log.Print("FetchTodayCardReviews-output", err, today, review)
 		return nil, fmt.Errorf("failed to insert todo: %w", err)
 	}
-	
-	fmt.Printf("FetchTodayCardReviews-output: %+v\n", review)
-    return review, nil
+
+	for _, review := range reviews{
+		entitiesID := models.ReviewEntitiesID{
+			EntityID:review.EntityID, 
+			SubEntityID: review.SubEntityID,
+		}
+		reviewsEntities = append(reviewsEntities,entitiesID)
+	}
+
+    return reviewsEntities, nil
 }

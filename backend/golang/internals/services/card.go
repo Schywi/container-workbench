@@ -1,103 +1,76 @@
 package services
 
 import (
-	"net/http"
+	"fmt"
+	"context"
+	"encoding/json"
 
 	"github.com/rs/zerolog/log"
 
-	"go_fullstack/internals/infra"
 	"go_fullstack/internals/enums"
+	"go_fullstack/internals/infra"
 )
 
 
 
-func GetCardsForTodayReviewService(userID int64, repos infra.Repositories) enums.HandlerStatus {
+const (
+	setKey = "review_entities"
+)
+ 
+func cacheEntitiesIds(ctx context.Context, reviews EntityData) error {
+	jsonData, err := json.Marshal(reviews)
+    if err != nil {
+        return err
+    }
+	log.Info().Interface("jsonData", jsonData).Msg("cacheEntitiesIds-output")
+	return infra.Redis.Set(ctx, setKey, jsonData, 0).Err()
+}
+
+func GetCardsForTodayReviewService(ctx context.Context, userID int64, repos infra.Repositories) ([]string, error){
 	reviewMax := 4
 	entityType := enums.CardEntity
 
-	log.Info().Int("reviewMax", reviewMax).Int64("userID", userID).Str("entityType", entityType).Msg("GetCardsForTodayReviewService-input")
 	reviews, err := repos.Review.FetchTodayCardReviews(userID, entityType)
-	log.Info().Interface("reviews", reviews).Err(err).Msg("FetchTodayCardReviews-output")
+	toCache := processSessionData(reviews)
 
 	if err != nil {
-		log.Error().Err(err).Int64("userID", userID).Interface("reviews", reviews).Msg("FetchTodayCardReviews-err")
-		return enums.HandlerStatus{
-			Message: enums.UnableToFetchTodayCardReviews,
-			Code:    http.StatusInternalServerError,
-		}
-	}
-
-
-	entityIDs := make([]int64, 0, len(reviews))
-	subEntityIDs := make([]int64, 0, len(reviews))
-	entityIDMap := make(map[int64]struct{})
-	subEntityIDMap := make(map[int64]struct{})
-
-	if len(reviews) > 0 {
-		for _, review := range reviews {
-			entityIDs = append(entityIDs, review.EntityID)
-			subEntityIDs = append(subEntityIDs, review.SubEntityID)
-			entityIDMap[review.EntityID] = struct{}{}
-			subEntityIDMap[review.SubEntityID] = struct{}{}
-		}
-	}
-
-	newCardsCount := reviewMax - len(reviews)
-	log.Debug().Interface("entityIDs", entityIDs).Interface("subEntityIDs", subEntityIDs).Int("newCardsCount", newCardsCount).Msg("New cards to fetch")
-
-	if newCardsCount > 0 {
-		usercards, err := repos.Card.FetchUserDeckCards(newCardsCount, entityIDs, userID, subEntityIDs)
-		log.Info().Interface("usercards", usercards).Err(err).Msg("FetchUserDeckCards-output")
-
-		if len(usercards.UserCards) > 0 {
-			for _, id := range usercards.EntityIDs {
-				if _, exists := entityIDMap[id]; !exists {
-					entityIDs = append(entityIDs, id)
-					entityIDMap[id] = struct{}{}
-				}
-			}
-	
-			for _, id := range usercards.SubEntityIDs {
-				if _, exists := subEntityIDMap[id]; !exists {
-					subEntityIDs = append(subEntityIDs, id)
-					subEntityIDMap[id] = struct{}{}
-				}
-			}
-		}
+		return nil,fmt.Errorf(enums.UnableToFetchTodayCardReviews + "%w", err)
 		
+	}
+	newCardsCount := reviewMax - len(reviews)
+	if newCardsCount > 0 {
+		usercards, err := repos.Card.FetchUserDeckCards(newCardsCount, toCache.EntityIDs, userID, toCache.SubEntityIDs)
+		log.Info().Interface("usercards", usercards).Err(err).Msg("FetchUserDeckCards-output")
+		if err != nil || (len(usercards) == 0 && len(reviews) == 0) {
+			return nil, fmt.Errorf(enums.UnableToFetchUserCards + "%w", err)
+		}
 
-		if err != nil {
-			return enums.HandlerStatus{
-				Message: enums.UnableToFetchUserCards,
-				Code:    http.StatusInternalServerError,
+		if len(usercards) > 0 {
+			for _, usercard := range usercards {
+				if _, exists := toCache.EntityIDMap[usercard.EntityID]; !exists {
+					toCache.EntityIDs = append(toCache.EntityIDs, usercard.EntityID)
+					toCache.EntityIDMap[usercard.EntityID] = struct{}{}
+				}
+				if _, exists := toCache.SubEntityIDMap[usercard.SubEntityID]; !exists {
+					toCache.SubEntityIDs = append(toCache.SubEntityIDs, usercard.SubEntityID)
+					toCache.SubEntityIDMap[usercard.SubEntityID] = struct{}{}
+				}
 			}
 		}
 	}
+	cacheEntitiesIds(ctx,toCache)
 
-
-
-
-	cards, err := repos.Card.FetchCardsBasedOnReviews(reviewMax, entityIDs, subEntityIDs)
-	log.Info().Interface("cards", cards).Err(err).Msg("FetchCardsBasedOnReviews-output")
-	
-	if err != nil || len(cards) == 0 {
-		log.Error().
-			Err(err).
-			Interface("cards", cards).
-			Interface("reviews", reviews).
-			Msg("FetchCardsBasedOnReviews-err")
-
-		return enums.HandlerStatus{
-			Message: enums.UnableToFetchCardsBasedOnReviews,
-			Code:    http.StatusInternalServerError,
-		}
+	skins, err := repos.Card.FetchSkinsBasedOnReviews(reviewMax, toCache.EntityIDs, toCache.SubEntityIDs)
+	log.Info().Interface("cards", skins).Err(err).Msg("FetchSkinsBasedOnReviews-output")
+	images := make([]string, 0, len(skins))
+	for _, skin := range skins {
+		images = append(images, skin.ImageLink)
 	}
 
-	return enums.HandlerStatus{
-		Message: enums.CardsFetchedSuccessfully,
-		Code:    http.StatusAccepted,
-		Data:    cards,
+	if err != nil || len(skins) == 0 {
+		return nil, fmt.Errorf(enums.UnableToFetchSkinsBasedOnReviews + "%w", err)
 	}
+	return images,nil
 }
 
 

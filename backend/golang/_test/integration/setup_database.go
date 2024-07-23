@@ -4,6 +4,7 @@ package integration
 import (
 	"database/sql"
 	"fmt"
+    "context"
 	"time"
 	"os"
 	
@@ -12,11 +13,47 @@ import (
 	"github.com/ory/dockertest/v3"
 	"github.com/ory/dockertest/v3/docker"
 	"github.com/uptrace/bun/driver/pgdriver"
+
+    "github.com/testcontainers/testcontainers-go"
+    "github.com/testcontainers/testcontainers-go/wait"
+   
+
 )
 
 var DatabaseUrl string
+// return error for error handling
+func SetupDatabaseRedis() (string, testcontainers.Container){
+    ctx := context.Background()
+    req := testcontainers.ContainerRequest{
+        Image:        "redis:latest",
+        ExposedPorts: []string{"6379/tcp"},
+        WaitingFor:   wait.ForLog("Ready to accept connections"),
+    }
+    redisC, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+        ContainerRequest: req,
+        Started:          true,
+    })
+    if err != nil {
+        log.Fatal().Err(err).Msg("Could not start redis")
+    }
+    //redisC
+    endpoint, err := redisC.Endpoint(ctx , "")
+    if err != nil {
+        log.Fatal().Err(err).Msg("Could not get endpoint")
+    }
 
-func SetupDatabase() (*dockertest.Pool, *dockertest.Resource, error) {
+    return endpoint,redisC
+}
+
+func TeardownDatabaseRedis(redisC testcontainers.Container) {
+    ctx := context.Background()
+    if err := redisC.Terminate(ctx); err != nil {
+        log.Fatal().Err(err).Msg("Could not stop redis")
+    }
+}
+
+
+func SetupDatabasePg() (*dockertest.Pool, *dockertest.Resource, error) {
 
 	zerolog.SetGlobalLevel(zerolog.DebugLevel)
     // for production use InfoLevel

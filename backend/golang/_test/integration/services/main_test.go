@@ -4,7 +4,7 @@ import (
     "testing"
 	"os"
 	
-	"github.com/rs/zerolog/log"
+	//"github.com/rs/zerolog/log"
 
     "go_fullstack/_test/integration"
 	"go_fullstack/internals/infra"
@@ -12,13 +12,17 @@ import (
 )
 
 func TestMain(m *testing.M) {
-    pool, resource, err := integration.SetupDatabase()
-    if err != nil {
-        log.Fatal().Err(err).Msg("Could not connect to docker")
-    }
-    defer integration.TeardownDatabase(pool, resource)
+   // pool, resource, err := integration.SetupDatabasePg()
+   // if err != nil {
+   //     log.Fatal().Err(err).Msg("Could not connect to docker")
+   // }
+   // defer integration.TeardownDatabase(pool, resource)
 
-    infra.InitDB(integration.DatabaseUrl)
+    url,redisC := integration.SetupDatabaseRedis()
+    defer integration.TeardownDatabaseRedis(redisC)
+    infra.InitRedis(url)
+
+    //infra.InitDB(integration.DatabaseUrl)
     dto.Init()
 
     code := m.Run()

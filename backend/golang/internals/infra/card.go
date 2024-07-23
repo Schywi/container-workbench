@@ -12,8 +12,8 @@ import (
 )
 
 type CardRepository interface {
-    FetchUserDeckCards(limit int, entityIDs []int64, userID int64, subEntityIDs []int64) (models.ReviewEntitiesIDs, error) 
-    FetchCardsBasedOnReviews(limit int, entityIDs []int64, subEntityIDs []int64) ([]models.Card, error)
+    FetchUserDeckCards(limit int, entityIDs []int64, userID int64, subEntityIDs []int64) ([]models.ReviewEntitiesID, error) 
+    FetchSkinsBasedOnReviews(limit int, entityIDs []int64, subEntityIDs []int64) ([]models.Skins, error)
 }
 
 type CardRepositoryImpl struct {}
@@ -33,7 +33,7 @@ func GetAllCards(limit int) ([]models.Card, error) {
 }
 
 
-func (c *CardRepositoryImpl) FetchUserDeckCards(limit int, entityIDs []int64, userID int64, subEntityIDs []int64) (models.ReviewEntitiesIDs, error) {
+func (c *CardRepositoryImpl) FetchUserDeckCards(limit int, entityIDs []int64, userID int64, subEntityIDs []int64) ([]models.ReviewEntitiesID, error) {
 	log.Debug().Int("limit", limit).
 		Interface("entityIDs", entityIDs).
 		Int64("userID", userID).
@@ -42,11 +42,7 @@ func (c *CardRepositoryImpl) FetchUserDeckCards(limit int, entityIDs []int64, us
 
 	deck := make([]models.UserCards, limit)
 	if Db == nil {
-		log.Error().
-			Int("limit", limit).
-			Interface("entityIDs", entityIDs).
-			Msg("database connection is not initialized")
-		return models.ReviewEntitiesIDs{}, fmt.Errorf("database connection is not initialized")
+		return nil, fmt.Errorf("database connection is not initialized")
 	}
 
 	err := Db.NewSelect().
@@ -60,60 +56,43 @@ func (c *CardRepositoryImpl) FetchUserDeckCards(limit int, entityIDs []int64, us
 		Scan(context.Background())
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Int("limit", limit).
-			Interface("entityIDs", entityIDs).
-			Msg("FetchUserDeckCards")
-		return models.ReviewEntitiesIDs{}, fmt.Errorf("failed to fetch UserDeck: %w", err)
+		return nil, fmt.Errorf("failed to fetch UserDeck: %w", err)
 	}
 
-	var reviewEntitiesIDs models.ReviewEntitiesIDs
-	for _, card := range deck {
-		reviewEntitiesIDs.EntityIDs = append(reviewEntitiesIDs.EntityIDs, card.CardID)
-		reviewEntitiesIDs.SubEntityIDs = append(reviewEntitiesIDs.SubEntityIDs, card.SkinID)
+	entitiesIDs := make([]models.ReviewEntitiesID, 0, len(deck))
+	for _, card := range deck{
+		entitiesID := models.ReviewEntitiesID{
+			EntityID: card.CardID, 
+			SubEntityID: card.SkinID,
+		}
+		entitiesIDs = append(entitiesIDs,entitiesID)
 	}
-	reviewEntitiesIDs.UserCards = deck
 
-	log.Info().
-		Int("limit", limit).
-		Interface("deck", deck).
-		Interface("reviewEntitiesIDs", reviewEntitiesIDs).
-		Msg("FetchUserDeckCards-output")
-	return reviewEntitiesIDs, nil
+	return entitiesIDs, nil
 }
 
 
-func (c *CardRepositoryImpl) FetchCardsBasedOnReviews(limit int, entityIDs []int64, subEntityIDs []int64) ([]models.Card, error) {
+func (c *CardRepositoryImpl) FetchSkinsBasedOnReviews(limit int, entityIDs []int64, subEntityIDs []int64) ([]models.Skins, error) {
 	log.Debug().
 		Int("limit", limit).
 		Interface("entityIDs", entityIDs).
 		Interface("subEntityIDs", subEntityIDs).
 		Msg("FetchCardsBasedOnReviews-input")
 
-	cards := make([]models.Card, limit)
+	skins := make([]models.Skins, limit)
 	err := Db.NewSelect().
-		Model(&cards).
-		Relation("Quotes").
-		Relation("Skins", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Where("s.id IN (?)", bun.In(subEntityIDs))
-		}).
-		Where("id IN (?)", bun.In(entityIDs)).
+		Model(&skins).
+		Column("image_link").
+		Where("card_id IN (?)", bun.In(entityIDs)).
+		Where("id IN (?)", bun.In(subEntityIDs)).
 		Limit(limit).
 		Scan(context.Background())
 
 	if err != nil {
-		log.Error().
-			Err(err).
-			Int("limit", limit).
-			Interface("entityIDs", entityIDs).
-			Msg("FetchCardsBasedOnReviews")
+		log.Error().Err(err).Int("limit", limit).Interface("entityIDs", entityIDs).Msg("FetchCardsBasedOnReviews")
 		return nil, fmt.Errorf("failed to insert todo: %w", err)
 	}
-	log.Info().
-		Int("limit", limit).
-		Interface("cards", cards).
-		Msg("FetchCardsBasedOnReviews-output")
-	return cards, nil
+	log.Info().Int("limit", limit).Interface("skins", skins).Msg("FetchCardsBasedOnReviews-output")
+	return skins, nil
 }
 

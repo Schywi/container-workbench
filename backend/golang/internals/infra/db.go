@@ -5,18 +5,29 @@ import (
 	"database/sql"
 	"log"
 	
+	
 	"github.com/uptrace/bun/extra/bundebug"
 	"github.com/uptrace/bun/extra/bunotel"
 	"github.com/uptrace/bun/dialect/pgdialect"
 	"github.com/uptrace/bun/driver/pgdriver"
 	"github.com/uptrace/bun"
+	 
 	
 	"go_fullstack/internals/models"
+	"github.com/redis/go-redis/v9"
 )
 
  
 
 var Db *bun.DB
+var Redis *redis.Client
+ 
+func InitRedis(url string) {
+	Redis = redis.NewClient(&redis.Options{
+		Addr: url,
+	})
+    
+}
 func SetupDB(dsn string) *bun.DB {
 	// password just for test purposes
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))

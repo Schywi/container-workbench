@@ -10,7 +10,7 @@ import "context"
 import "io"
 import "bytes"
 
-func Carousel() templ.Component {
+func Carousel(urls []string, currentReview templ.Component) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, templ_7745c5c3_W io.Writer) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templ_7745c5c3_W.(*bytes.Buffer)
 		if !templ_7745c5c3_IsBuffer {
@@ -23,7 +23,38 @@ func Carousel() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><header class=\"text-3xl my-7 text-white-600/[0.56] font-bold text-white\">Current Review</header><div class=\"review-card relative w-full h-4/5 bg-center bg-cover bg-no-repeat bg-[url(&#39;https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg&#39;)]  rounded-lg\"><p class=\"absolute bottom-0 w-full text-white font-bold p-4 bg-[#171A1F]/[0.56]\">Ashe conquistadora</p></div></main><div class=\"box-border min-h-28 carousel px-4 h-1/5\"><div class=\"carousel-inner flex space-x-4\"><div class=\"carousel-item\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-45 h-30 rounded-lg\" alt=\"Review 1\"></div><div class=\"carousel-item mx-4\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"box-border w-45 h-30 rounded-lg\" alt=\"Review 2\"></div><div class=\"carousel-item\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-45 h-30 rounded-lg \" alt=\"Review 3\"></div><!-- Add more carousel items as needed --></div></div></div>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><header class=\"text-3xl my-7 text-white-600/[0.56] font-bold text-white\">Current Review</header><div class=\"w-full h-4/5\" hx-get=\"/update-carousel\" hx-target=\"this\" hx-trigger=\"every 30s\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = currentReview.Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div></main><div class=\"box-border min-h-28 carousel px-4 h-1/5\"><div class=\"carousel-inner flex space-x-4\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		for _, url := range urls {
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"carousel-item\"><img src=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var2 string
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(url)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/components/carousel.templ`, Line: 16, Col: 41}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("\" class=\"w-45 h-30 rounded-lg\"></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

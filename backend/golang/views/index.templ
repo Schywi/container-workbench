@@ -4,22 +4,12 @@ import (
 	"go_fullstack/views/components"
 )
 
-type Todo struct {
-	Id          string
-	Description string
-}
 
-templ Index(todos []*Todo) {
+templ Index(images []string, currentReview templ.Component) {
 	<!DOCTYPE html>
 	<html lang="en">
 	    @components.Header()
-		@components.Body()
+		@components.Body(images,currentReview)
 	</html>
-	<script>
-		function reloadPage() {
-			 setTimeout(function() {
-            window.location.reload();
-        }, 2000);
-		}
-	</script>
+
 }

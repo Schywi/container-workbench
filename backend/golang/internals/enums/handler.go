@@ -1,8 +1,8 @@
 package enums
 
-type HandlerStatus struct {
+type HandlerStatus[T any] struct {
 	Message string
-	Data   interface{}
+	Data   T
 	Code  int
 }
 
@@ -14,6 +14,7 @@ const (
 	HTTPStatusCreated             HTTPStatusCode = 201
 	HTTPStatusAccepted            HTTPStatusCode = 202
 	HTTPStatusNoContent           HTTPStatusCode = 204
+	HTTPStatusStopHtmxPolling    = 286
 
 	// Client error codes (400 range)
 	HTTPStatusBadRequest          HTTPStatusCode = 400

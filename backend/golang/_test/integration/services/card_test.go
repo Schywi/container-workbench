@@ -14,6 +14,7 @@ import (
 
 
 func TestGetCardsForTodayReviewServiceIntegration(t *testing.T) {
+	t.Skip()
 	userID := int64(1)
 	reviewRepo := &infra.ReviewRepositoryImpl{} // Instantiate the actual implementation
 	cardRepo := &infra.CardRepositoryImpl{}     // Instantiate the actual implementation

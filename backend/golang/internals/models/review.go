@@ -70,14 +70,14 @@ func InstantiateReviewStruct(userID, entityID int64, entityType string, subEntit
 
 
 
-func CreateReviewsFromEntityIfNotExist(userID int64, entityType string, data []UserCards) []Review {
+func CreateReviewsFromEntityIfNotExist(userID int64, entityType string, data []ReviewEntitiesID) []Review {
     log.Print("CreateReviewsFromEntityIfNotExist-input", userID, entityType , data)
     reviews :=  make([]Review,0, len(data))
     today := []string{time.Now().Format("2006-01-02")}
     for _, item := range data {
         review := InstantiateReviewStruct(
-            userID, item.CardID, entityType, 
-            item.SkinID, enums.EloGroupBronze,
+            userID, item.EntityID, entityType, 
+            item.SubEntityID, enums.EloGroupBronze,
             enums.EloBronze , enums.DivisionIV,
             today,
         )

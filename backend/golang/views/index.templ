@@ -1,15 +1,15 @@
 package views
 
 import (
-	"go_fullstack/views/components"
+	"go_fullstack/views/components/base"
 )
 
 
 templ Index(images []string, currentReview templ.Component) {
 	<!DOCTYPE html>
 	<html lang="en">
-	    @components.Header()
-		@components.Body(images,currentReview)
+	    @base.Header()
+		@base.Body(images,currentReview)
 	</html>
 
 }

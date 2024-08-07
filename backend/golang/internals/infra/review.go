@@ -4,21 +4,20 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log"
 	"time"
 
 	"github.com/uptrace/bun"
+	"github.com/rs/zerolog/log"
 	
 	"go_fullstack/internals/dto"
 	"go_fullstack/internals/models"
-	"go_fullstack/internals/enums"
 )
 
 type ReviewRepository interface {
-	UpdateReviewsWithNextDate(params UpdateReviewsInput) (sql.Result, error)
-	FetchUserReviewBySkins(params UpdateReviewsInput, limit int)([]models.Review, error)
-	InsertReviews(toInsert models.Reviews) (sql.Result, error)
-	FetchTodayCardReviews(userID int64, entityType string) ([]models.ReviewEntitiesID, error)
+	UpdateReviewsWithNextDate(ctx context.Context,params UpdateReviewsInput) (sql.Result, error)
+	FetchUserReviews(params UpdateReviewsInput, limit int)([]models.Review, error)
+	InsertReviews(ctx context.Context,toInsert models.Reviews) (sql.Result, error)
+	FetchTodayReviews(userID int64, entityType string) ([]models.Review, error)
 }
 
 type ReviewRepositoryImpl struct {}
@@ -26,51 +25,56 @@ type ReviewRepositoryImpl struct {}
 
 
 
-func (r *ReviewRepositoryImpl) UpdateReviewsWithNextDate(params UpdateReviewsInput) (sql.Result, error) {
-    fmt.Printf("UpdateReviewsWithNextDate-Input: %+v\n", params)
-    if err := dto.Validate.Struct(params); err != nil {
-        fmt.Printf("UpdateReviewsWithNextDate-Input: %+v\n", err)
+// Need to update it should update both review for skins and mission
+func (r *ReviewRepositoryImpl) UpdateReviewsWithNextDate(ctx context.Context,params UpdateReviewsInput) (sql.Result, error) {
+    log.Info().Str("entityType", params.EntityType).Interface("params", params).Msg("UpdateReviewsWithNextDate")
+	dto.Validate.Var(params.NextDate,"required,datetime=2006-01-02")
+	if err := dto.Validate.Struct(params); err != nil {
         return nil,err
     }
+	if Db == nil {
+		log.Info().Msg("UpdateReviewsWithNextDate-error-dbNotInstantiated")
+		return nil,fmt.Errorf("DBNotInstantiated")
+	}
 
+	review := []models.Review{}
     result, err := Db.NewUpdate().
-        Model((*models.Review)(nil)).
+        Model(&review).
         Set("review_dates = array_append(review_dates, ?)", params.NextDate).
         Where("user_id = ?", params.UserID).
-        Where("entity_type = ?", enums.CardEntity).
-        Where("entity_id IN (?)", bun.In(params.Cards)).
-		Where("sub_entity_id IN (?)", bun.In(params.Skins)).
-        Exec(context.Background())
+        Where("entity_type = ?", params.EntityType).
+		Where("entity_id IN (?)", bun.In(params.EntityIDs)).
+        Exec(ctx)
 
+	if result == nil {
+			return nil , fmt.Errorf("Item to update not found")
+	}
+	
     if err != nil {
-        fmt.Printf("UpdateReviewsWithNextDate-output: %+v\n", err)
 		return nil,err
     }
 
     rowsAffected, err := result.RowsAffected()
+	log.Info().Int64("rowsAffected", rowsAffected).Msg("UpdateReviewsWithNextDate-output")
     if err != nil {
-        fmt.Printf("UpdateReviewsWithNextDate-RowsAffectedError: %+v\n", err)
         return nil,err
     }
 
     if rowsAffected == 0 {
-        fmt.Printf("UpdateReviewsWithNextDate-NoRowsAffected\n")
-		return nil,err
+		return nil, fmt.Errorf("Item to update not found")
     }
 
-    fmt.Printf("UpdateReviewsWithNextDate-output: %+v rows affected\n", rowsAffected)
     return result,nil
 }
 
 
-func (r *ReviewRepositoryImpl) FetchUserReviewBySkins(params UpdateReviewsInput, limit int)([]models.Review, error){
+func (r *ReviewRepositoryImpl) FetchUserReviews(params UpdateReviewsInput, limit int)([]models.Review, error){
 	review := []models.Review{}
 	err := Db.NewSelect().
         Model(&review).
         Where("user_id = ?", params.UserID).
-		Where("entity_type = ?", enums.CardEntity).
-		Where("entity_id IN (?)", bun.In(params.Cards)).
-		Where("sub_entity_id IN (?)", bun.In(params.Skins)).
+		Where("entity_type = ?", params.EntityType).
+		Where("entity_id IN (?)", bun.In(params.EntityIDs)).
 		Limit(1).Scan(context.Background())
 
 	if err != nil {
@@ -81,49 +85,59 @@ func (r *ReviewRepositoryImpl) FetchUserReviewBySkins(params UpdateReviewsInput,
 	return review, nil
 }
 
-func (r *ReviewRepositoryImpl) InsertReviews(toInsert models.Reviews) (sql.Result, error) {
-	fmt.Printf("InsertReview-Input: %+v\n", toInsert)
+func (r *ReviewRepositoryImpl) InsertReviews(ctx context.Context,toInsert models.Reviews) (sql.Result, error) {
+	log.Info().Interface("toInsert", toInsert.Reviews).Msg("InsertReviews")
 	reviews := toInsert.Reviews
-
+	if reviews == nil || len(toInsert.Reviews) == 0 {
+		return  nil,fmt.Errorf("failed to insert review: invalid input")
+	} 
+	
+	if Db == nil {
+		log.Info().Msg("InsertReviews-error-dbNotInstantiated")
+		return nil,fmt.Errorf("DBNotInstantiated")
+	}
+	
 	if err := dto.Validate.Struct(toInsert); err != nil {
-		fmt.Printf("InsertReview-Input: %+v\n", err)
 		return nil , err
 	}
-
-    res, err := Db.NewInsert().Model(&reviews).Exec(context.Background())
-	fmt.Printf("InsertReview-Debug: %+v\n", res)
-    if err != nil {
-        return nil, fmt.Errorf("failed to insert review: %w", err)
+    res, err := Db.NewInsert().Model(&reviews).Exec(ctx)
+	if res == nil {
+		return nil, fmt.Errorf("Item not inserted")
+	}
+	
+	if err != nil {
+        return nil,err
     }
-	fmt.Printf("InsertReview-Debug: %+v\n", res)
+	
+	rowsAffected, err := res.RowsAffected()
+    if err != nil {
+        return nil,err
+    }
+
+    if rowsAffected == 0 {
+		return nil,err
+    }
+
     return res, nil
 }
 
 // can be more generic , pass models.EntityType
-func (r *ReviewRepositoryImpl) FetchTodayCardReviews(userID int64, entityType string) ([]models.ReviewEntitiesID, error) {
+func (r *ReviewRepositoryImpl) FetchTodayReviews(userID int64, entityType string) ([]models.Review, error) {
+	log.Info().Msg("FetchTodayReviews")
 	reviews :=  make([]models.Review, 4) 
-	reviewsEntities :=  make([]models.ReviewEntitiesID, 4) 
 	today := time.Now().Format("2006-01-02")
-	log.Print("FetchTodayCardReviews-debug", reviews, today)
-
+	 
 	err := Db.NewSelect().Model(&reviews).
-		Column("entity_id", "sub_entity_id").
 		Where("user_id = ?", userID).
 		Where("entity_type = ?", entityType).
 		Where("? = ANY(review_dates)", today).
 		Scan(context.Background())
 
 	if err != nil {
+		log.Error().Err(err).Msg("FetchTodayReviews-Err")
 		return nil, fmt.Errorf("failed to insert todo: %w", err)
 	}
-
-	for _, review := range reviews{
-		entitiesID := models.ReviewEntitiesID{
-			EntityID:review.EntityID, 
-			SubEntityID: review.SubEntityID,
-		}
-		reviewsEntities = append(reviewsEntities,entitiesID)
-	}
-
-    return reviewsEntities, nil
+	
+	log.Info().Interface("reviews", reviews).Msg("FetchTodayReviews-output")
+    return reviews, nil
 }

@@ -11,7 +11,7 @@ import "io"
 import "bytes"
 
 import (
-	"go_fullstack/views/components"
+	"go_fullstack/views/components/base"
 )
 
 func Index(images []string, currentReview templ.Component) templ.Component {
@@ -31,11 +31,11 @@ func Index(images []string, currentReview templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Header().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = base.Header().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Body(images, currentReview).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = base.Body(images, currentReview).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

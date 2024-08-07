@@ -1,14 +1,18 @@
 package infra
 
 type UpdateReviewsInput struct {
-	UserID   int64   `validate:"gt=0"`
-	Cards    []int64 `validate:"required,gt=0,dive,gt=0"`
-	NextDate string  `validate:"required,datetime=2006-01-02"`
-	Skins    []int64 `validate:"required,gt=0,dive,gt=0"`
+	EntityType   string `validate:"required,oneof=skins missions"`
+	UserID       int64   `validate:"required,gt=0"`
+	NextDate     string  
+	EntityIDs    []int64 `validate:"required,gt=0,dive,gt=0"`
 }
 
 
+
 type Repositories struct {
-	Card   CardRepository
-	Review ReviewRepository
+	Card     CardRepository
+	Review   ReviewRepository
+	Session  SessionRepository
+	Mission  MissionRepository
+	User     UserRepository
 }

@@ -14,20 +14,15 @@ import (
 	 
 	
 	"go_fullstack/internals/models"
-	"github.com/redis/go-redis/v9"
 )
 
  
 
 var Db *bun.DB
-var Redis *redis.Client
- 
-func InitRedis(url string) {
-	Redis = redis.NewClient(&redis.Options{
-		Addr: url,
-	})
-    
-}
+
+
+
+
 func SetupDB(dsn string) *bun.DB {
 	// password just for test purposes
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
@@ -49,10 +44,12 @@ func InitDB(dsn string) (*bun.DB) {
 	ctx := context.Background()
 	err := Db.ResetModel(ctx, 
 		(*models.Review)(nil), 
-		(*models.Review)(nil),
+		(*models.Reward)(nil),
 		(*models.Quotes)(nil),
 		(*models.Skins)(nil),
 		(*models.UserCards)(nil),
+		(*models.UserMission)(nil),
+		(*models.Mission)(nil),
 		(*models.Session)(nil),
 		(*models.Todo)(nil),
 		(*models.User)(nil),
@@ -65,7 +62,8 @@ func InitDB(dsn string) (*bun.DB) {
 	// for test Purposes
 	insertCard()
 	insertReview()
-	insertUserCards()
+	insertUserCardsAndMission()
+	InsertMissionAndReward()
 	
     return Db
 }

@@ -14,7 +14,8 @@ const (
 
 	
 	// Sessions
-	UnableToInsertReviews               = "Unable to insert reviews."
+	UnableToInsertReviews               = "Unable to insert reviews:"
+	UnableToUpdateEntities              = "Unable to update entities:"
 	UnableToFetchUserCards              = "Unable to fetch user cards."
 	UnableToUpdateReviewsWithNextDate   = "Unable to update reviews with the next review date."
 	UnableToUnmarshal                   = "Unable to unmarshal handler data"

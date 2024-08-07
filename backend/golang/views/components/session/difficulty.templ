@@ -1,13 +1,12 @@
-package components
+package session
 
 type Difficulties struct {
         Name string
         Background string
 }
-
+// to fix
 templ Difficulty(difficulties []Difficulties) {
          <div class="box-border min-h-28 carousel px-4 h-1/5" id="endSession"
-               hx-get="/session" hx-trigger="endSession from:body"
           >
                 <span>How difficult was it? </span>
                 <div class="carousel-inner flex space-x-4">

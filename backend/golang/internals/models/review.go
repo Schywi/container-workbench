@@ -2,12 +2,15 @@ package models
 
 import (
 	"time"
-	"log"
-
+	 
 	"github.com/uptrace/bun"
     
     "go_fullstack/internals/enums"
 )
+
+type ReviewSubEntityID struct {
+    SubEntityID int64
+}
 
 
 type ReviewEntitiesID struct {
@@ -29,9 +32,9 @@ type Review struct {
     UserID            int64        `bun:"user_id,notnull"                    validate:"required"`
     EntityID          int64        `bun:"entity_id"                          validate:"required"`
     // Entities=  "cards" or "missions"
-    EntityType        string       `bun:"entity_type"                        validate:"required,oneof=cards missions"`
+    EntityType        string       `bun:"entity_type"                        validate:"required,oneof=skins missions"`
     // Subentity "skins" or tasks
-    SubEntityID       int64        `bun:"sub_entity_id"                      validate:"required"`                     
+   // SubEntityID       int64        `bun:"sub_entity_id"                      validate:"required"`                     
    
     // EloGroup type
     EloGroup          int          `bun:"elo_group"                          validate:"required,oneof=1 2 3 4 5,lte=5"`
@@ -52,12 +55,10 @@ type Reviews struct {
 
 
 // need to add ChallengeAttempts and IncorrectAnswers
-func InstantiateReviewStruct(userID, entityID int64, entityType string, subEntityID int64, eloGroup int, elo string, division string , reviewDates []string) Review {
-    log.Print("InstantiateReviewStruct-input", userID)
+func InstantiateReviewStruct(userID int64, entityType string, entityID int64, eloGroup int, elo string, division string , reviewDates []string) Review {
     return Review{
         UserID:     userID,
-        EntityID:   entityID,
-        SubEntityID: subEntityID,
+        EntityID: entityID,
         EntityType: entityType,
         EloGroup:   eloGroup, // Replace with your logic to determine EloGroup
         Elo:  elo, // Replace with your logic to determine default Elo
@@ -70,20 +71,19 @@ func InstantiateReviewStruct(userID, entityID int64, entityType string, subEntit
 
 
 
-func CreateReviewsFromEntityIfNotExist(userID int64, entityType string, data []ReviewEntitiesID) []Review {
-    log.Print("CreateReviewsFromEntityIfNotExist-input", userID, entityType , data)
+
+func CreateReviewsFromEntityIfNotExist(userID int64, entityType string, data []int64) []Review {
     reviews :=  make([]Review,0, len(data))
     today := []string{time.Now().Format("2006-01-02")}
     for _, item := range data {
         review := InstantiateReviewStruct(
-            userID, item.EntityID, entityType, 
-            item.SubEntityID, enums.EloGroupBronze,
+            userID, entityType, 
+            item, enums.EloGroupBronze,
             enums.EloBronze , enums.DivisionIV,
             today,
         )
         reviews = append(reviews, review)
     }
-    log.Print("CreateReviewsFromEntityIfNotExist-output", reviews)
     return reviews
 }
 

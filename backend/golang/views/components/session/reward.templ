@@ -1,0 +1,50 @@
+ 
+package session
+import (
+  "go_fullstack/internals/models"
+)
+
+// refactor
+// Trigger endSession from:body?
+templ CarouselReward(currentReview templ.Component) {
+        <div  class="box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col" >
+            <main class="box-border px-4 h-4/5 ">
+                <div class="w-full h-4/5" hx-get="/session/reward" hx-target="this"  hx-trigger="every 30s">
+                    @currentReview
+                </div>
+            </main>
+		</div>
+}
+
+// add textWriter effect to the span
+templ VisualNovelReward(quote models.Quotes) {
+    <div class="relative flex min-h-screen flex-col justify-center overflow-hidden  py-6 sm:py-12   bg-center bg-cover bg-no-repeat  bg-[url('https://wallpapercave.com/wp/wp10487933.jpg')]">
+      <div>
+     // Need to create and save the PNG manually.
+     // Once done, create a property called ImageLinkPng on the Skins field table.
+     // Save the image in a bucket inside Kubernetes,aws or gcp.
+    // <img src="https://e7.pngegg.com/pngimages/10/627/png-clipart-ashe-lol-illustration-league-of-legends-champions-korea-screen-protectors-samsung-galaxy-sbenu-sonicboom-league-of-legends-computer-wallpaper-video-game.png" alt="" class="absolute bottom-0" width="1308" />
+      <img src="./skin1.png" alt="" class="absolute bottom-0" width="1308" />
+     
+      </div>
+      <div class="absolute bottom-5 p-5 w-full text-3xl bg-black/[0.90] font-medium text-white">
+        <span>{quote.Sentence}</span>
+      </div>
+
+    
+      <div> 
+        <audio autoplay class="ext-audiobutton" data-volume="0.7" preload="none">
+          <source src={string(templ.URL(quote.Audio))} type="application/ogg">
+        </audio>
+      </div>
+
+    </div>
+}
+
+// card flip animation
+// animation has 3 steps
+// 1- the flip , 
+// 2- then the shadow out reveling the image , 
+// 3- then a scale with border change 
+
+ 

@@ -1,5 +1,27 @@
 package enums
 
+// Rarity
+const (
+	CommonRarity = "Common"
+	RareRarity = "Rare"
+	EpicRarity = "Epic"
+	LegendaryRarity = "Legendary"
+	MythicRarity = "Mythic"
+)
+
+const (
+    CardEntity           = "cards"
+    ReviewEntity         = "reviews"
+    QuotesEntity         = "quotes"
+    SkinsEntity          = "skins"
+    MissionEntity        = "missions"
+    RewardEntity         = "rewards"
+    SessionEntity        = "sessions"
+    UserEntity           = "users"
+    UserCardsEntity      = "user_cards"
+)
+
+
 type Grade = int
 const (
     GradeEasy   Grade = 1
@@ -48,14 +70,3 @@ const (
     EloGroupDiamond   = 5
 )
 
-const (
-    CardEntity           = "cards"
-    ReviewEntity         = "reviews"
-    QuotesEntity         = "quotes"
-    SkinsEntity          = "skins"
-    MissionEntity        = "missions"
-    RewardEntity         = "rewards"
-    SessionEntity        = "sessions"
-    UserEntity           = "users"
-    UserCardsEntity      = "user_cards"
-)

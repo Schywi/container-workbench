@@ -1,10 +1,65 @@
 package models
 
 import (
-    "time"
-	
+	"fmt"
+	"time"
+
+	"github.com/rs/zerolog/log"
+
 	"github.com/uptrace/bun"
 )
+
+type SkinIDs struct {
+    IDs []int64
+    Exists map[int64]bool
+	New []int64
+	Images []string
+}
+
+func Initialize() *SkinIDs {
+	return &SkinIDs{
+		Exists: make(map[int64]bool),
+		IDs:    make([]int64, 0),
+		New:  make([]int64, 0),
+	}
+}
+
+
+
+func (s *SkinIDs) AddID(id int64) {
+	log.Info().Interface("exist", !s.Exists[id]).Msg("AddID")
+	if !s.Exists[id] {
+		s.IDs = append(s.IDs, id)
+		s.Exists[id] = true
+	}
+}
+
+func AddSkinIfNotExist[T any](holder *SkinIDs, entities []T, getID func(T) int64) error {
+	log.Info().Interface("holder", holder).Interface("entities", entities).Msg("AddSkinIfNotExist")
+	if(holder ==nil) {
+		return fmt.Errorf("Unable to populate SkinIDs struct")
+	}
+
+	for _, entity := range entities {
+		id := getID(entity)
+		switch any(entity).(type) {
+		case UserMission:
+			log.Info().Msg("AddSkinIfNotExist:case-> usermission")
+			holder.AddID(id)
+			holder.New = append(holder.New, id)
+		case UserCards:
+			log.Info().Msg("AddSkinIfNotExist:case-> usercards")
+			holder.AddID(id)
+			holder.New = append(holder.New, id)
+		default:
+			log.Info().Interface("holder", holder).Msg("AddSkinIfNotExist:case-> default")
+			holder.AddID(id)
+		}
+	}
+	log.Info().Msg("AddSkinIfNotExist output")
+			
+	return nil
+}
 
 // Skins struct
 type Skins struct {
@@ -17,11 +72,14 @@ type Skins struct {
 	Name   string    `bun:"name"`
     Title  string    `bun:"title"`
 	IsNew  bool      `bun:"is_new"`
+	Rarity string    `bun:"rarity"`
 
 	Card     *Card 	`bun:"rel:belongs-to,join:card_id=id"`
-	Review   []*Review `bun:"rel:has-many,join:id=sub_entity_id,join:card_id=entity_id"`
+	Review   []*Review `bun:"rel:has-many,join:id=entity_id"`
 
 }
+
+
 
 // Quotes struct
 type Quotes struct {

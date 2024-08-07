@@ -11,26 +11,18 @@ import (
 
 	"go_fullstack/internals/enums"
 	"go_fullstack/internals/infra"
-	"go_fullstack/internals/services"
+	"go_fullstack/internals/models"
 	"go_fullstack/views"
 
 	//"go_fullstack/internals/models"
 	"go_fullstack/views/components/carousel"
 )
 
-
-func fakeGetCards() []string{
-	return []string{
-		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
-		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_2.jpg",
-		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_6.jpg",
-	}
-}
-
-
 const (
-	listKey = "imageList"
-	varKey  = "currentImageIndex"
+	listKey = "imageList:"
+	varKey  = "currentImageIndex:"
+	rewardKey  = "currentImageIndex:reward"
+	reviewKey  = "currentImageIndex:review"
 	defaultIndex = 0
 )
 
@@ -47,45 +39,58 @@ type CarouselResult struct {
 	Error        error
 }
 
+// CarouselService defines a general interface for carousel-related services
+type CarouselService interface {
+	GetCarouselItems(ctx context.Context, userID int64, repos infra.Repositories) (*models.SkinIDs, error)
+}
+
 // initializeCarousel initializes the carousel with images fetched from database if they are not already present in Redis.
 //
 // It saves the images to Redis and returns the first element of the array to htmx.
-func initializeCarousel(ctx context.Context, userID int64, repos infra.Repositories) CarouselResult {
-	listLength, err := infra.Redis.LLen(ctx, listKey).Result()
+// key is a string associated to an entity can be "reviews" , "rewards" , "missions"
+func initializeCarousel(ctx context.Context, userID int64, repos infra.Repositories, carouselService CarouselService, key string) CarouselResult {
+	listLength, err := infra.Redis.LLen(ctx, listKey+key).Result()
+	log.Info().Int64("listLength",listLength).Msg("initializeCarousel")
 	if err != nil {
 		log.Error().Err(err).Msg("Could not check list length")
 		return CarouselResult{Error: err}
 	}
 
 	if listLength == defaultIndex {
-		images,err := services.GetCardsForTodayReviewService(ctx,userID ,repos)
+		log.Info().Msg("initializeCarousel:listLength not exist")
+		skins,err := carouselService.GetCarouselItems(ctx,userID ,repos)
 		if err != nil {
 			return CarouselResult{Error: err}
 		}
 
-		for _, image := range images {
-			if err := infra.Redis.RPush(ctx, listKey, image).Err(); err != nil {
+		for _, image := range skins.Images {
+			if err := infra.Redis.RPush(ctx, listKey+key, image).Err(); err != nil {
 				log.Error().Err(err).Msg("Could not save image")
 				return CarouselResult{Error: err}
 			}
 		}
-		backgroundUrl := fmt.Sprintf(`bg-[url('%s')]`, images[defaultIndex] )
+
+		backgroundUrl := fmt.Sprintf(`bg-[url('%s')]`, skins.Images[defaultIndex] )
 		return CarouselResult{
 			ListLength: listLength, 
-			Images: images , 
-			Component:carousel.CurrentReview(backgroundUrl) }
+			Images: skins.Images, 
+			Component: carousel.CurrentReview(backgroundUrl) }
 		
 	}
 	return CarouselResult{ListLength: listLength }
 }
 
+
+ 
 // getCurrentImageIndex gets the current image index from Redis or initializes it if not present.
-func getCurrentImageIndex(ctx context.Context) (int64, error) {
-	val, err := infra.Redis.Get(ctx, varKey).Result()
+func getCurrentImageIndex(ctx context.Context, key string) (int64, error) {
+	val, err := infra.Redis.Get(ctx, varKey+key).Result()
+	log.Info().Interface("val", val).Msg("getCurrentImageIndex")
 	if err != nil {
+		log.Error().Err(err).Msg("getCurrentImageIndex")
 		defaultIndex := 0
 		currentImageIndex := strconv.Itoa(defaultIndex)
-		if _, err := infra.Redis.Set(ctx, varKey, currentImageIndex, 0).Result(); err != nil {
+		if _, err := infra.Redis.Set(ctx, varKey+key, currentImageIndex, 0).Result(); err != nil {
 			return 0, err
 		}
 		return int64(defaultIndex), nil
@@ -95,8 +100,9 @@ func getCurrentImageIndex(ctx context.Context) (int64, error) {
 }
 
 // handleLastImage handles the case when the last image is reached.
-func handleLastImage(ctx context.Context, url string) (enums.HandlerStatus[templ.Component], error) {
-	if err := infra.Redis.Del(ctx, listKey, varKey).Err(); err != nil {
+func handleLastImage(ctx context.Context, url string, key string) (enums.HandlerStatus[templ.Component], error) {
+	log.Info().Msg("handleLastImage")
+	if err := infra.Redis.Del(ctx, listKey+key, varKey).Err(); err != nil {
 		log.Error().Err(err).Msg("Could not delete keys")
 	}
 
@@ -108,10 +114,10 @@ func handleLastImage(ctx context.Context, url string) (enums.HandlerStatus[templ
 }
 
 // Initialize redis with proper data and create main htmx page
-func HandleIndexPage(repos infra.Repositories)(templ.Component, error) {
+func HandleIndexPage(repos infra.Repositories, service CarouselService , key string)(templ.Component, error) {
 	ctx := context.Background()
 	var userID int64 = 1
-	initialized := initializeCarousel(ctx, userID, repos)
+	initialized := initializeCarousel(ctx, userID, repos,service,key)
 	
 	if initialized.Component == nil {
 		return  nil, fmt.Errorf(enums.UnableToInitializeCarouselComponent)
@@ -120,7 +126,7 @@ func HandleIndexPage(repos infra.Repositories)(templ.Component, error) {
 		return nil, initialized.Error
 	}
 
-	_, err := getCurrentImageIndex(ctx)
+	_, err := getCurrentImageIndex(ctx,key)
 	if err != nil {
 		return nil,err
 	}
@@ -151,23 +157,23 @@ func HandleIndexPage(repos infra.Repositories)(templ.Component, error) {
 // Context:
 // - ctx: The context for managing cancellation and deadlines. If the context is cancelled, 
 //   this function may return an error or incomplete results.
-func HandleCarouselTransition(repos infra.Repositories) (enums.HandlerStatus[templ.Component], error) {
+func HandleCarouselTransition(repos infra.Repositories, service CarouselService , key string) (enums.HandlerStatus[templ.Component], error) {
 	ctx := context.Background()
 	var userID int64 = 1
 
-	initialized := initializeCarousel(ctx, userID, repos)
+	initialized := initializeCarousel(ctx, userID, repos,service,key)
 	
 	if initialized.Error != nil {
 		return emptyHandlerStatus, initialized.Error
 	}
    
-	currentIndex , err := getCurrentImageIndex(ctx)
+	currentIndex , err := getCurrentImageIndex(ctx,key)
 	currentIndex++
 	if err != nil {
 		return emptyHandlerStatus,err
 	}
 	
-	currentImage, err := infra.Redis.LIndex(ctx, listKey, currentIndex).Result()
+	currentImage, err := infra.Redis.LIndex(ctx, listKey+key, currentIndex).Result()
     if err != nil {
 		return emptyHandlerStatus,err
 	}
@@ -179,7 +185,7 @@ func HandleCarouselTransition(repos infra.Repositories) (enums.HandlerStatus[tem
 	// add one since array starts from position 0
 	currentIndex++
 	if initialized.ListLength == currentIndex {
-		return handleLastImage(ctx , backgroundUrl)
+		return handleLastImage(ctx , backgroundUrl,key)
 	}
 
 	return enums.HandlerStatus[templ.Component]{

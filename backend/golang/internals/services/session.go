@@ -62,19 +62,19 @@ func NewSessionServiceImpl(repos infra.Repositories, cardService CardService, us
 func (s *SessionServiceImpl) GetCarouselItems(ctx context.Context, userID int64, repos infra.Repositories) (*models.SkinIDs, error) {
 	log.Info().Msg("GetCarouselItems-input")
 	toCache := models.Initialize()
-	session,err := repos.Session.GetTodaySession(ctx,userID)
+	session,err := repos.Session.GetTodaySessionRewards(ctx,userID)
 	log.Info().Interface("session",session).Msg("GetCarouselItems")
 	if err != nil {
 		return nil, err
 	}
 	
-	toCache.Images = extractImageLinks(session.Rewards)
+	toCache.Images = extractImageLinks(session)
 	
 	return toCache, nil
 }
 
  // can be more generic
-func extractImageLinks(skins []*models.SessionRewards) []string {
+func extractImageLinks(skins []models.SessionRewards) []string {
 	images := make([]string, 0, len(skins))
 	for _, skin := range skins {
 		images = append(images, skin.Url)
@@ -98,30 +98,41 @@ func (s *SessionServiceImpl) ProcessUserSessionData(ctx context.Context, session
 	s.updateCacheParams(ctx,params)
 
 	nextDate, _ := NextDateReviewAlgorithm()
-    toInsert := models.InstantiateSessionStruct(session)
-	entities,erros := s.processEntityAsync(ctx,nextDate,params)
+    
+	erros := s.processEntityAsync(ctx,nextDate,params)
 	if len(erros) > 0 {
 		for _,e := range erros {
 			return e
 		}
 	}
-	toInsert.Entities = entities
-	rewards, err := GenerateRewards(ctx, s.repos)
-	log.Info().Interface("rewards", rewards)
+	
+	err := s.distributeRewardsAndSaveSession(ctx, session)
 	if err != nil {
-		return err
-	}
-
-	toInsert.Rewards = rewards
-	log.Info().Interface("toInsert", toInsert).Msg("ProcessUserSessionData-output")
-	if err := s.repos.Session.InsertSession(ctx, toInsert); err != nil {
 		log.Info().Err(err).Msg("InsertSession-Error")
 		return err
 	}
-	log.Info().Interface("toInsert", toInsert).Msg("ProcessUserSessionData-output")
 	return nil
 }
 
+func (s* SessionServiceImpl) distributeRewardsAndSaveSession(ctx context.Context ,session dto.Session) error {
+	log.Info().Msg("distributeRewardsAndSaveSession")
+	toInsert := models.InstantiateSessionStruct(session)
+	sessionID, err := s.repos.Session.InsertSession(ctx, toInsert)
+	 
+	if err != nil {
+		return err
+	}
+	rewards, err := GenerateRewards(ctx, s.repos,s.userID , sessionID)
+	if err != nil {
+		return err
+	}
+	
+	err = s.repos.Session.InsertSessionRewards(ctx,rewards)
+	if err != nil {
+		return err
+	}
+   return nil
+}
 func (s *SessionServiceImpl) updateCacheParams(ctx context.Context,params []cacheParams) []error {
 	log.Info().Interface("params", params).Msg("updateCacheParams-input")
 	for i := range params {
@@ -142,23 +153,18 @@ return nil
 
 
  // Process each param and create or update resources
-func (s *SessionServiceImpl) processEntityAsync(ctx context.Context, nextDate string, params []cacheParams) ([]*models.SessionEntities,[]error) {
+func (s *SessionServiceImpl) processEntityAsync(ctx context.Context, nextDate string, params []cacheParams) ([]error) {
 	log.Info().Msg("processEntityAsync")
-	entities :=  make([]*models.SessionEntities,0,2)
 	
 	defer ctx.Done()
 	for i := range params {
 		p := &params[i] 
 		if p.cached == nil {
 			err := fmt.Errorf("Not able to set cache")
-			return nil,[]error{err}
+			return []error{err}
 		}
 		fmt.Printf("processEntityAsync-type: %+v\n", p.eType)
-		entities = append(entities, 
-			&models.SessionEntities{
-			IDs: append(p.cached.IDs, p.cached.New...),
-			Type: p.eType,
-		})
+		
 
 		log.Info().Str("Type",p.eType).Msg("processEntityAsync")
 
@@ -170,11 +176,11 @@ func (s *SessionServiceImpl) processEntityAsync(ctx context.Context, nextDate st
 		go s.updateUserEntities(ctx,sType ,p.cached.IDs, p.updateRepo)
     }
 	s.wg.Wait()
-	log.Info().Interface("Entities", entities).Msg("processEntityAsync")
+	
 	if len(s.errors) > 0 {
-       return nil, s.errors
+       return  s.errors
     }
-	return entities,nil
+	return nil
 }
 
 func (s *SessionServiceImpl) initializeParams(ctx context.Context, userID int64) []cacheParams {

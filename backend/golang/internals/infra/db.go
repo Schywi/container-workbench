@@ -51,19 +51,26 @@ func InitDB(dsn string) (*bun.DB) {
 		(*models.UserMission)(nil),
 		(*models.Mission)(nil),
 		(*models.Session)(nil),
+		(*models.SessionRewards)(nil),
 		(*models.Todo)(nil),
 		(*models.User)(nil),
 		(*models.Card)(nil),
 	)
-	Db.RegisterModel((*models.UserCards)(nil))
+	
+
+if err != nil {
+	panic(err)
+}
+
+	
 	if err != nil {
 		log.Printf("Error creating tables: %v", err)
 	} 
 	// for test Purposes
-	insertCard()
-	insertReview()
-	insertUserCardsAndMission()
-	InsertMissionAndReward()
+	 insertCard()
+	 insertReview()
+	 insertUserCardsAndMission()
+	 insertMissionAndReward()
 	
     return Db
 }

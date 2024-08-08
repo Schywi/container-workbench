@@ -2,60 +2,81 @@ package infra
 
 import (
 	"context"
-	"time"
+	 
 	"fmt"
+	"time"
 
 	"github.com/rs/zerolog/log"
 
-	//"go_fullstack/internals/dto"
+	"go_fullstack/internals/dto"
 	"go_fullstack/internals/enums"
 	"go_fullstack/internals/models"
 )
 
 type SessionRepository interface {
-	InsertSession(ctx context.Context, toInsert models.Session) (error)
-	GetTodaySession(ctx context.Context, UserID int64) (models.Session, error)
+	InsertSession(ctx context.Context, toInsert models.Session) (int64,error)
+	InsertSessionRewards(ctx context.Context, toInsert []models.SessionRewards) (error)
+	GetTodaySessionRewards(ctx context.Context, UserID int64) ([]models.SessionRewards, error)
+
 }
 
 type SessionRepositoryImpl struct {}
 
 
-func (s *SessionRepositoryImpl) GetTodaySession(ctx context.Context, UserID int64) (models.Session, error) {
+func (s *SessionRepositoryImpl) GetTodaySessionRewards(ctx context.Context, UserID int64) ([]models.SessionRewards, error) {
 	log.Info().Msg("GetTodaySession")
-	session := make([]models.Session,1)
-	today := time.Now().Format("2006-01-02")
-
+	sRewards := make([]models.SessionRewards,1)
+	today :=  time.Now().UTC().Format("2006-01-02")
+	
 	err := Db.NewSelect().
-		Model(&session).
-		Where("user_id = ?", UserID).
-		Where("DATE(creation_date) = ?", today).
-		Limit(1).
+		Model(&sRewards).
+		Join("LEFT JOIN sessions AS s").JoinOn("s.id = sr.session_id").
+		Where("sr.user_id = s.user_id AND sr.user_id = ?", UserID).
+		Where("sr.entity_type = ?", enums.SkinsEntity).
+		Where("s.created_at::date = ?", today).
 		Scan(ctx)
 
 	if err != nil {
-		log.Error().Err(err).Msg("GetTodaySession-Err")
-		return models.Session{}, err
+		return nil, err
 	}
-	
-	sCurrent := session[0]
-	rdFiltered := []*models.SessionRewards{}
-	for _, reward := range sCurrent.Rewards {
-		if reward.EntityType == enums.SkinsEntity {
-			rdFiltered = append(rdFiltered, reward)
-		}
+	if len(sRewards) == 0 {
+		return nil,fmt.Errorf(enums.UnableToFetchSessionRewards)
 	}
-	sCurrent.Rewards = rdFiltered
-	return sCurrent, nil
+	log.Info().Interface("sRewards",sRewards).Msg("GetTodaySession")
+	return sRewards, nil
 }
 
 
-func (s *SessionRepositoryImpl) InsertSession(ctx context.Context, toInsert models.Session) (error) {
+func (s *SessionRepositoryImpl) InsertSession(ctx context.Context, toInsert models.Session) (int64,error) {
 	log.Info().Msg("InsertSession")
 	
-	/*if err := dto.Validate.Struct(toInsert); err != nil {
-		return err
-	}*/
+	if err := dto.Validate.Struct(toInsert); err != nil {
+		return 0,err
+	}
+	var lastInsertId int64
+    err := Db.NewInsert().Model(&toInsert).Returning("id").Scan(ctx, &lastInsertId)
+	log.Info().Interface("lastInsertId",lastInsertId).Msg("InsertSession")
+    if err != nil {
+        return 0,fmt.Errorf("failed to insert review: %w", err)
+    }
 
+	if lastInsertId == 0 { 
+		return 0,err
+	}
+    return lastInsertId,nil
+}
+
+ 
+
+func (s *SessionRepositoryImpl) InsertSessionRewards(ctx context.Context, toInsert []models.SessionRewards) (error) {
+	log.Info().Interface("toInsert", toInsert).Msg("InsertSessionRewards")
+	for _,validate := range toInsert {
+		if err := dto.Validate.Struct(validate); err != nil {
+			log.Error().Err(err).Msg("InsertSessionRewards")
+			return err
+		}
+	}
+	
     res, err := Db.NewInsert().Model(&toInsert).Exec(ctx)
     if err != nil {
         return fmt.Errorf("failed to insert review: %w", err)

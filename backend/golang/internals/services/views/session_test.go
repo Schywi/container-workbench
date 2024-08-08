@@ -21,7 +21,6 @@ import (
 func TestHelperFunctions(t *testing.T) {
 
 	t.Run("InitializeCarousel", func(t *testing.T) {
-		t.Skip()
 		ctx := context.Background()
 		var userID int64 = 1
 
@@ -42,9 +41,21 @@ func TestHelperFunctions(t *testing.T) {
 
 		// will not work because of SessionEntities and SessionRewards 
 		// Should be saved on different tables.
-		t.Run("should initialize and populate initialize CarouselResult struct if carousel array is not cached", func(t *testing.T) {
+		t.Run("should initialize and populate initialize CarouselResult struct if carousel array is not cached based on sessionService", func(t *testing.T) {
 			t.Skip()
+			key:= enums.RewardEntity
 			result := initializeCarousel(ctx, userID, repos, sessionService, key)
+
+			assert.Nil(t, result.Error)
+			assert.Equal(t, 0, int(result.ListLength))
+			assert.NotNil(t, result.Images)
+			assert.NotEmpty(t, result.Images)
+			assert.NotNil(t, result.Component)
+		})
+		t.Run("should initialize and populate initialize CarouselResult struct if carousel array is not cached based on cardService", func(t *testing.T) {
+			t.Skip()
+			key:= enums.ReviewEntity
+			result := initializeCarousel(ctx, userID, repos, cardService, key)
 
 			assert.Nil(t, result.Error)
 			assert.Equal(t, 0, int(result.ListLength))
@@ -127,7 +138,6 @@ func TestHelperFunctions(t *testing.T) {
 
 // Do not work since it need to fetch data from GetCard
 func TestHandleIndexPage(t *testing.T) {
-	t.Skip()
 	ctx := context.Background()
 	var userId int64 = 1
 	reviewRepo := &infra.ReviewRepositoryImpl{} // Instantiate the actual implementation
@@ -141,18 +151,18 @@ func TestHandleIndexPage(t *testing.T) {
 			User: userRepo,
 		}
 	cardService := services.NewCardServiceImpl(repos,userId)
+  
 
-	key := "test"
-
-	t.Run("should initialize and return index page component", func(t *testing.T) {
-		t.Skip()
-		keys := []string{varKey+key}
+	t.Run("should initialize and return index page component based on cardService", func(t *testing.T) {
+		key:= enums.ReviewEntity
+		keys := []string{listKey+key}
 		infra.ClearCache(ctx, keys)
 		component, err := HandleIndexPage(repos, cardService, key)
 
 		assert.NoError(t, err)
 		assert.NotNil(t, component)
 	})
+	
 }
 
 // OK

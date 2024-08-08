@@ -2,8 +2,9 @@ package infra
 
 import (
 	"context"
-	"fmt"
 	"time"
+
+	"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/models"
 	"go_fullstack/internals/enums"
@@ -12,19 +13,24 @@ import (
 func insertCard() error {
 	// Card data
 	var cardID int64 = 1
-	card := models.Card{
-		Name:       "Ashe",
-		Title:      "The Frost Archer",
+	card := []models.Card{
+		{
+		Name:       "Diana",
+		Title:      "The Frost Shurima",
 		Categories: []string{"ADC", "Freljord", "Drawing Eyes"},
 		CreatedAt:  time.Date(2022, 10, 30, 12, 34, 56, 0, time.UTC),
+		},
+		{
+			Name:       "Ashe",
+			Title:      "The Frost Archer",
+			Categories: []string{"ADC", "Freljord", "Drawing Eyes"},
+			CreatedAt:  time.Date(2022, 10, 30, 12, 34, 56, 0, time.UTC),
+		},
 	}
 
 	// Insert the card
 	cardRes, err := Db.NewInsert().Model(&card).Exec(context.Background())
-	if err != nil {
-		fmt.Println("insertCard:card-output", err)
-		return fmt.Errorf("error inserting card: %w", err)
-	}
+	log.Info().Err(err).Interface("cardRes", cardRes).Msg("insertCard")
 
 	// Skins data
 	skins := []models.Skins{
@@ -44,10 +50,7 @@ func insertCard() error {
 
 	// Insert the skins
 	skinRes, err := Db.NewInsert().Model(&skins).Exec(context.Background())
-		if err != nil {
-			fmt.Println("insertCard:skinLoop-output", err)
-			return fmt.Errorf("error inserting skin: %w", err)
-		}
+	log.Info().Err(err).Interface("skinRes", skinRes).Msg("insertCard")
 
 	// Quotes data
 	quotes := []models.Quotes{
@@ -62,17 +65,13 @@ func insertCard() error {
 
 	// Insert the quotes
 	quoteRes, err := Db.NewInsert().Model(&quotes).Exec(context.Background())
-	if err != nil {
-		fmt.Println("insertCard:quoteLoop-output", err)
-		return fmt.Errorf("error inserting quote: %w", err)
-	}
-	
-	fmt.Println("insertCard-output:res", cardRes,skinRes , quoteRes )
+	log.Info().Err(err).Interface("quoteRes", quoteRes).Msg("insertCard")
+	 
 	return nil
 }
 
 
-func InsertMissionAndReward() error {
+func insertMissionAndReward() error {
 	// Create example rewards
 	rewards := []models.Reward{
 		{
@@ -89,10 +88,9 @@ func InsertMissionAndReward() error {
 		},
 	}
 
-	_, err := Db.NewInsert().Model(&rewards).Exec(context.Background())
-		if err != nil {
-			return err
-		}
+	rewardRes, err := Db.NewInsert().Model(&rewards).Exec(context.Background())
+	log.Info().Err(err).Interface("rewardRes", rewardRes).Msg("InsertMissionAndReward")
+		 
 
 	// Create example missions
 	missions := []models.Mission{
@@ -100,20 +98,20 @@ func InsertMissionAndReward() error {
 			VideoUrl:  "https://www.youtube.com/watch?v=zmUMhMs5vFE",
 			Name:      "Mastering Shapes",
 			CreatedAt: time.Now(),
-			Rewards:   []int64{rewards[0].ID, rewards[1].ID},
+			Rewards:   []int64{1, 2},
 		},
 		{
 			VideoUrl:  "https://www.youtube.com/watch?v=-dqGkHWC5IU&list=PLtG4P3lq8RHHMa7hUnmJipeymnfltckIj",
 			Name:      "Mastering Shades",
 			CreatedAt: time.Now(),
-			Rewards:   []int64{rewards[1].ID},
+			Rewards:   []int64{1},
 		},
 	}
 
-	_, err = Db.NewInsert().Model(&missions).Exec(context.Background())
-	if err != nil {
-		return err
-	}
+	mRes, err := Db.NewInsert().Model(&missions).Exec(context.Background())
+	log.Info().Err(err).Interface("mRes", mRes).Msg("InsertMissionAndReward")
+		 
+	 
 	return nil
 }
 
@@ -153,11 +151,9 @@ func insertReview() error {
 
 }
 
-	res, err := Db.NewInsert().Model(&review).Exec(context.Background())
-	if err != nil {
-		fmt.Println("inserReview-output:err", err)
-	}
-	fmt.Println("inserReview-output:res", res)
+	reviewRes, err := Db.NewInsert().Model(&review).Exec(context.Background())
+	log.Info().Err(err).Interface("reviewRes", reviewRes).Msg("insertReview")
+	 
 	return err
 }
 
@@ -194,20 +190,27 @@ func insertUserCardsAndMission() error{
 	session := models.Session{
 		UserID: 1,
 		Difficulty: "Hard",
-		//Entities: []*models.SessionEntities{{IDs: []int64{1}, Type: "skins"}},
-		//Rewards: []*models.SessionRewards{{RewardID: 1,EntityID: 1, EntityType:"skins" }},
 	}
-	_, err := Db.NewInsert().Model(&session).Exec(context.Background())
-	if err != nil {
-		fmt.Println("inserSession-output:err", err)
+	sRewads := models.SessionRewards{
+		SessionID: 1,
+		RewardID: 1,
+		EntityID: 1,
+		EntityType: "skins" ,
+        UserID: 1,
+		Url: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
 	}
-	cards, err := Db.NewInsert().Model(&userCards).Exec(context.Background())
-	missions, err := Db.NewInsert().Model(&userMission).Exec(context.Background())
-	if err != nil {
-		fmt.Println("inserReview-output:err", err)
-	}
-	fmt.Println("inserReview-output:cards", cards)
-	fmt.Println("inserReview-output:missions", missions)
+
+	sessionRes, err := Db.NewInsert().Model(&session).Exec(context.Background())
+	sRewardsRes, err := Db.NewInsert().Model(&sRewads).Exec(context.Background())
+	log.Info().Err(err).Interface("sessionRes", sessionRes).Msg("insertUserCardsAndMission")
+	log.Info().Err(err).Interface("sRewardsRes", sRewardsRes).Msg("insertUserCardsAndMission")
+	 
+	
+	usercardsRes, err := Db.NewInsert().Model(&userCards).Exec(context.Background())
+	log.Info().Err(err).Interface("usercardsRes", usercardsRes).Msg("insertUserCardsAndMission")
+	 
+	userMissionRes, err := Db.NewInsert().Model(&userMission).Exec(context.Background())
+	log.Info().Err(err).Interface("userMissionRes", userMissionRes).Msg("insertUserCardsAndMission")
 	return err
 }
 

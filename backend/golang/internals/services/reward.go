@@ -22,7 +22,7 @@ const (
 // Due to cache validation, it needs to return models.SkinIDs.
 //  - This function is used in the session service's ProcessUserSessionData.
 // If the return structure for ProcessUserSessionData needs to be different, refactor accordingly.
-func GenerateRewards(ctx context.Context,repos infra.Repositories) ([]*models.SessionRewards, error){
+func GenerateRewards(ctx context.Context,repos infra.Repositories, userID int64, sessionID int64) ([]models.SessionRewards, error){
   log.Info().Msg("GenerateRewards")
   rdCached,err := infra.GetCache[[]models.Reward](ctx,rdKey)
   if err != nil {
@@ -33,7 +33,7 @@ func GenerateRewards(ctx context.Context,repos infra.Repositories) ([]*models.Se
   limit := len(rdCached)
   rarities := make([]string, 0,limit)
   rdMap := make(map[string]int64)
-  rewards := make([]*models.SessionRewards,0,limit)
+  rewards := make([]models.SessionRewards,0,limit)
 
  
   
@@ -44,7 +44,7 @@ func GenerateRewards(ctx context.Context,repos infra.Repositories) ([]*models.Se
       rdMap[cached.Rarity] = cached.ID
     }
 	}
-  log.Info().Interface("rarities", rarities).Msg("GenerateRewards")
+  log.Info().Interface("rdMap", rdMap).Msg("GenerateRewards")
   skins,err := repos.Card.FetchSkinsByRarity(limit,rarities)
   log.Info().Interface("skins", skins).Msg("GenerateRewards")
   if err != nil {
@@ -56,9 +56,9 @@ func GenerateRewards(ctx context.Context,repos infra.Repositories) ([]*models.Se
   }
 
   for _ ,skin := range skins {
-    rarity := rdMap[skin.Rarity]
-    fmt.Printf("InsertReview-Input: %+v\n", rarity)
-    reward := models.NewSessionRewardsStruct(rarity,skin.ID ,enums.SkinsEntity, skin.ImageLink)
+    rewardID := rdMap[skin.Rarity]
+    log.Info().Interface("rewardID", rewardID).Msg("GenerateRewards-Loop")
+    reward := models.NewSessionRewardsStruct(rewardID,skin.ID ,enums.SkinsEntity, skin.ImageLink, userID,sessionID)
     rewards = append(rewards, reward)
   }
   log.Info().Interface("rewards", rewards).Msg("GenerateRewards")

@@ -101,11 +101,11 @@ type Card struct {
     Name       string    `bun:"name"`
     Title      string    `bun:"title"`
     Categories []string  `bun:"categories,array"`
-    CreatedAt  time.Time `bun:",nullzero,notnull,default:current_timestamp"`
+    CreatedAt  time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
 
     Quotes     []*Quotes  `bun:"rel:has-many,join:id=card_id"`
     Skins      []*Skins   `bun:"rel:has-many,join:id=card_id"`
-	Review     []*Review `bun:"rel:has-many,join:id=entity_id,join:type=entity_type,polymorphic"`
+	//Review     []*Review `bun:"rel:has-many,join:id=entity_id,join:type=entity_type,polymorphic"`
 }
 
 

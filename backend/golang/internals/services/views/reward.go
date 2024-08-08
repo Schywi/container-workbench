@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/enums"
 	"go_fullstack/internals/infra"
@@ -45,6 +46,7 @@ func (r *RewardViewImpl) GenerateUserRewardCarousel(ctx context.Context) (enums.
 	}
 
 	if response.Code == 286 {
+		log.Info().Msg("GenerateUserRewardCarousel-code 286")
 		return r.handleEndSession(ctx)
 	}
 
@@ -63,17 +65,21 @@ func (r *RewardViewImpl) handleEndSession(ctx context.Context) (enums.HandlerSta
 		return enums.HandlerStatus[templ.Component]{}, err
 	}
 	
-	mrSkin:= r.getMostRareSkin( skins)
+	mrSkin:= r.getMostRareSkin(skins)
 	if mrSkin == nil {
 		return enums.HandlerStatus[templ.Component]{
 			Message: enums.CardsFetchedSuccessfully,
 			Code:    enums.HTTPStatusStopHtmxPolling,
 		}, nil
 	}
-
+	log.Info().Interface("Skins", skins).Msg("handleEndSession")
 	card, err := r.Services.Card.GetCardQuotes(ctx, r.Repositories, mrSkin.CardID)
-	
+	log.Info().Interface("card", card).Msg("handleEndSession")
+	if err != nil {
+		return enums.HandlerStatus[templ.Component]{}, err
+	}
 
+	
 	return enums.HandlerStatus[templ.Component]{
 		Message: enums.CardsFetchedSuccessfully,
 		Code:    enums.HTTPStatusStopHtmxPolling,

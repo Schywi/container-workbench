@@ -14,6 +14,7 @@ const (
 
 	
 	// Sessions
+	UnableToFetchSessionRewards         = "Unable to fetch session rewards"
 	UnableToInsertReviews               = "Unable to insert reviews:"
 	UnableToUpdateEntities              = "Unable to update entities:"
 	UnableToFetchUserCards              = "Unable to fetch user cards."

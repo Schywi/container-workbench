@@ -67,7 +67,6 @@ func (c *CardRepositoryImpl) FetchSkinsByRarity(limit int, ratities []string) ([
 	}
 	err := Db.NewSelect().
 		Model(&skins).
-		Column("card_id","image_link", "id", "name").
 		Where("rarity IN (?)", bun.In(ratities)).
 		Limit(limit).
 		Scan(context.Background())
@@ -102,18 +101,17 @@ func (c *CardRepositoryImpl) FetchSkins(limit int, entityIDs []int64) ([]models.
 
 
 func (c *CardRepositoryImpl) FetchQuotes(limit int, cardID int64) (models.Quotes, error) {
-	quotes := models.Quotes{}
+	log.Info().Int64("cardID", cardID).Msg("FetchQuotes")
+	quotes := []models.Quotes{}
 	err := Db.NewSelect().
 		Model(&quotes).
-		Where("card_id IN (?)", bun.In(cardID)).
-		Limit(limit).
+		Where("q.card_id = ?", cardID).
 		Scan(context.Background())
-
+	log.Info().Err(err).Interface("quotes", quotes).Msg("FetchQuotes-output")
 	if err != nil {
-		log.Error().Err(err).Int("limit", limit).Msg("FetchCardsBasedOnReviews")
-		return models.Quotes{}, fmt.Errorf("failed to insert todo: %w", err)
+		return models.Quotes{}, fmt.Errorf("failed to Fetch Quotes : %w", err)
 	}
-	log.Info().Int("limit", limit).Interface("skins", quotes).Msg("FetchCardsBasedOnReviews-output")
-	return quotes, nil
+	
+	return models.Quotes{}, nil
 }
 

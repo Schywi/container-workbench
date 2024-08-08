@@ -87,7 +87,6 @@ func getCurrentImageIndex(ctx context.Context, key string) (int64, error) {
 	val, err := infra.Redis.Get(ctx, varKey+key).Result()
 	log.Info().Interface("val", val).Msg("getCurrentImageIndex")
 	if err != nil {
-		log.Error().Err(err).Msg("getCurrentImageIndex")
 		defaultIndex := 0
 		currentImageIndex := strconv.Itoa(defaultIndex)
 		if _, err := infra.Redis.Set(ctx, varKey+key, currentImageIndex, 0).Result(); err != nil {

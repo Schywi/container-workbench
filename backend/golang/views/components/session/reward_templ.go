@@ -30,7 +30,7 @@ func CarouselReward(currentReview templ.Component) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><div class=\"w-full h-4/5\" hx-get=\"/session/reward\" hx-target=\"this\" hx-trigger=\"every 30s\">")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div data-testid=\"carouselRewardTemplate\" class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><div class=\"w-full h-4/5\" hx-get=\"/session/reward\" hx-target=\"this\" hx-trigger=\"every 30s\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

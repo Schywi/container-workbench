@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/a-h/templ"
+
 	"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/enums"
@@ -39,10 +39,10 @@ const (
 // If status code 286 is not returned, it should call the CarouselReward component and build the carousel.
 // Based on the return of 286, it should display the VisualNovel component if there are any cards with rarity greater than rare (to be implemented later).
 //   - The VisualNovelComponent needs to have data about the quote associated with the rewarded card.
-func (r *RewardViewImpl) GenerateUserRewardCarousel(ctx context.Context) (enums.HandlerStatus[templ.Component], error) {
+func (r *RewardViewImpl) GenerateUserRewardCarousel(ctx context.Context) (enums.HandlerStatus, error) {
 	response, err := HandleCarouselTransition(r.Repositories, r.Services.Session, vrdKey)
 	if err != nil {
-		return enums.HandlerStatus[templ.Component]{}, err
+		return enums.HandlerStatus{}, err
 	}
 
 	if response.Code == 286 {
@@ -50,7 +50,7 @@ func (r *RewardViewImpl) GenerateUserRewardCarousel(ctx context.Context) (enums.
 		return r.handleEndSession(ctx)
 	}
 
-	return enums.HandlerStatus[templ.Component]{
+	return enums.HandlerStatus{
 		Message: enums.CardsFetchedSuccessfully,
 		Code:    http.StatusOK,
 		Data:    session.CarouselReward(response.Data),
@@ -59,15 +59,15 @@ func (r *RewardViewImpl) GenerateUserRewardCarousel(ctx context.Context) (enums.
 
 // HandleEndSession processes the end of the carousel session.
 // The cache key is the same as the key used in the GenerateRewards function of the reward service.
-func (r *RewardViewImpl) handleEndSession(ctx context.Context) (enums.HandlerStatus[templ.Component], error) {
+func (r *RewardViewImpl) handleEndSession(ctx context.Context) (enums.HandlerStatus, error) {
 	skins, err := infra.GetCache[[]models.Skins](ctx, vrdKey)
 	if err != nil {
-		return enums.HandlerStatus[templ.Component]{}, err
+		return enums.HandlerStatus{}, err
 	}
 	
 	mrSkin:= r.getMostRareSkin(skins)
 	if mrSkin == nil {
-		return enums.HandlerStatus[templ.Component]{
+		return enums.HandlerStatus{
 			Message: enums.CardsFetchedSuccessfully,
 			Code:    enums.HTTPStatusStopHtmxPolling,
 		}, nil
@@ -76,11 +76,11 @@ func (r *RewardViewImpl) handleEndSession(ctx context.Context) (enums.HandlerSta
 	card, err := r.Services.Card.GetCardQuotes(ctx, r.Repositories, mrSkin.CardID)
 	log.Info().Interface("card", card).Msg("handleEndSession")
 	if err != nil {
-		return enums.HandlerStatus[templ.Component]{}, err
+		return enums.HandlerStatus{}, err
 	}
 
 	
-	return enums.HandlerStatus[templ.Component]{
+	return enums.HandlerStatus{
 		Message: enums.CardsFetchedSuccessfully,
 		Code:    enums.HTTPStatusStopHtmxPolling,
 		Data:    session.VisualNovelReward(card),

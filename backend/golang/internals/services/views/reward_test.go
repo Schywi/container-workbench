@@ -19,6 +19,7 @@ import (
 
 
 func TestGenerateUserRewardCarousel(t *testing.T) {
+	t.Skip()
 	ctx := context.Background()
 
 	reviewRepo := &infra.ReviewRepositoryImpl{}

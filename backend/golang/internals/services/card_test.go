@@ -14,7 +14,6 @@ import (
 )
 
 func TestGetCardsForTodayReviewService(t *testing.T) {
-	t.Skip()
 	ctx := context.Background()
 	var userId int64 = 1
 
@@ -34,7 +33,6 @@ func TestGetCardsForTodayReviewService(t *testing.T) {
 	
 	
 	t.Run("it should fetch cards based on today reviews", func(t *testing.T) {
-		t.Skip()
 		var expectedType *models.SkinIDs
 		assert.IsType(t,expectedType,skins)
 		assert.Nil(t, err)

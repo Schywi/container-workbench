@@ -1,7 +1,7 @@
 package carousel
 
 templ Carousel(urls []string , currentReview templ.Component) {
-        <div  class="box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col" >
+        <div data-testid="carouselTemplate"class="box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col" >
             <main class="box-border px-4 h-4/5 ">
                 <header class="text-3xl my-7 text-white-600/[0.56] font-bold text-white">Current Review</header>
                 <div class="w-full h-4/5" hx-get="/update-carousel" hx-target="this"  hx-trigger="every 30s">

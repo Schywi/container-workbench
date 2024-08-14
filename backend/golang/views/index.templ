@@ -7,7 +7,7 @@ import (
 
 templ Index(images []string, currentReview templ.Component) {
 	<!DOCTYPE html>
-	<html lang="en">
+	<html lang="en" data-testid="indexTemplate">
 	    @base.Header()
 		@base.Body(images,currentReview)
 	</html>

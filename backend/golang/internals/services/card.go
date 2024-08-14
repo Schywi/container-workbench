@@ -38,12 +38,13 @@ func NewCardServiceImpl(repos infra.Repositories, userID int64) *CardServiceImpl
 	}
 }
 func (c *CardServiceImpl) GetCarouselItems(ctx context.Context, userID int64, repos infra.Repositories) (*models.SkinIDs, error) {
+	log.Info().Msg("GetCarouselItems")
 	skins , err:= c.GetCardsForTodayReviewService(ctx)
 	if skins == nil || err != nil {
 		return nil , fmt.Errorf(enums.UnableToFetchCards + "<- %w", err)
 	}
 	 
-	if len(skins.Images) == 0 {
+	if len(skins.Images) <= 1 {
 		return nil, fmt.Errorf(enums.UnableToFetchCards)
 	}
 	return skins,nil

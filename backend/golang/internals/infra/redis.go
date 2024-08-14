@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/rs/zerolog/log"
+
 	"github.com/redis/go-redis/v9"
 )
 
@@ -24,6 +26,7 @@ type RedisRepositoryImpl struct {}
 var Redis *redis.Client
  
 func InitRedis(url string) {
+	log.Info().Str("url",url).Msg("InitRedis-url")
 	Redis = redis.NewClient(&redis.Options{
 		Addr: url,
 	})

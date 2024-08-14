@@ -46,6 +46,12 @@ func insertCard() error {
 			ImageLink:  "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_9.jpg",
 			FlavorText: "Ashe Championship",
 		},
+		{	
+			Rarity: enums.CommonRarity,
+			CardID:     cardID,
+			ImageLink:  "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_7.jpg",
+			FlavorText: "Ashe Lunar Festival",
+		},
 	}
 
 	// Insert the skins
@@ -111,7 +117,6 @@ func insertMissionAndReward() error {
 	mRes, err := Db.NewInsert().Model(&missions).Exec(context.Background())
 	log.Info().Err(err).Interface("mRes", mRes).Msg("InsertMissionAndReward")
 		 
-	 
 	return nil
 }
 
@@ -144,8 +149,20 @@ func insertReview() error {
 		ReviewDates:     []string {time.Now().Format("2006-01-02")},
 		ChallengeAttempts: 0,
 		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
-		EntityID:        1,
+		EntityID:        2,
 		EntityType:      string(enums.MissionEntity),
+		UserID:          1,
+	},
+	{
+		EloGroup:        int(enums.EloGroupBronze),
+		Elo:             string(enums.EloBronze),
+		Division:        string(enums.DivisionIII),
+		IncorrectAnswers: 0,
+		ReviewDates:     []string {time.Now().Format("2006-01-02")},
+		ChallengeAttempts: 0,
+		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
+		EntityID:        2,
+		EntityType:      string(enums.SkinsEntity),
 		UserID:          1,
 	},
 

@@ -1,9 +1,12 @@
 package enums
 
-type HandlerStatus[T any] struct {
-	Message string
-	Data   T
-	Code  int
+import (
+	"github.com/a-h/templ"
+)
+type HandlerStatus struct {
+	Message string                   `validate:"required,min=1"`
+	Data    templ.Component          `validate:"required"`
+	Code    int                      `validate:"required,gt=0"`
 }
 
 type HTTPStatusCode int

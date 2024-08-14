@@ -23,7 +23,7 @@ func Carousel(urls []string, currentReview templ.Component) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><header class=\"text-3xl my-7 text-white-600/[0.56] font-bold text-white\">Current Review</header><div class=\"w-full h-4/5\" hx-get=\"/update-carousel\" hx-target=\"this\" hx-trigger=\"every 30s\">")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div data-testid=\"carouselTemplate\" class=\"box-border w-3/5 bg-[#fffff] h-screen min-w-screen-sm flex flex-col\"><main class=\"box-border px-4 h-4/5 \"><header class=\"text-3xl my-7 text-white-600/[0.56] font-bold text-white\">Current Review</header><div class=\"w-full h-4/5\" hx-get=\"/update-carousel\" hx-target=\"this\" hx-trigger=\"every 30s\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

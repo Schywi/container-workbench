@@ -60,14 +60,17 @@ func NewSessionServiceImpl(repos infra.Repositories, cardService CardService, us
 	}
 }
 func (s *SessionServiceImpl) GetCarouselItems(ctx context.Context, userID int64, repos infra.Repositories) (*models.SkinIDs, error) {
-	log.Info().Msg("GetCarouselItems-input")
+	log.Info().Msg("GetCarouselItems-session")
 	toCache := models.Initialize()
 	session,err := repos.Session.GetTodaySessionRewards(ctx,userID)
 	log.Info().Interface("session",session).Msg("GetCarouselItems")
 	if err != nil {
 		return nil, err
 	}
-	
+	 
+	if len(session) <= 1 {
+		return nil, fmt.Errorf(enums.UnableToFetchSessionRewards)
+	}
 	toCache.Images = extractImageLinks(session)
 	
 	return toCache, nil

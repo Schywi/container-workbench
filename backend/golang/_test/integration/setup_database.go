@@ -33,15 +33,16 @@ func SetupDatabaseRedis() (string, testcontainers.Container){
         ContainerRequest: req,
         Started:          true,
     })
+    log.Info().Msg("SetupDatabaseRedis-redisC")
     if err != nil {
         log.Fatal().Err(err).Msg("Could not start redis")
     }
-    //redisC
+     
     endpoint, err := redisC.Endpoint(ctx , "")
     if err != nil {
         log.Fatal().Err(err).Msg("Could not get endpoint")
     }
-
+    log.Info().Msg("SetupDatabaseRedis-output")
     return endpoint,redisC
 }
 

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"time"
 	"fmt"
 	"database/sql"
 	"context"
@@ -67,10 +68,6 @@ func (s *SessionServiceImpl) GetCarouselItems(ctx context.Context, userID int64,
 	if err != nil {
 		return nil, err
 	}
-	 
-	if len(session) <= 1 {
-		return nil, fmt.Errorf(enums.UnableToFetchSessionRewards)
-	}
 	toCache.Images = extractImageLinks(session)
 	
 	return toCache, nil
@@ -98,11 +95,15 @@ func (s *SessionServiceImpl) ProcessUserSessionData(ctx context.Context, session
 	ctx, cancel := context.WithCancel(ctx)
     defer cancel()
     params := s.initializeParams(ctx,session.UserID)
-	s.updateCacheParams(ctx,params)
-
+	erros := s.updateCacheParams(ctx,params)
+	if len(erros) > 0 {
+		for _,e := range erros {
+			return e
+		}
+	}
 	nextDate, _ := NextDateReviewAlgorithm()
     
-	erros := s.processEntityAsync(ctx,nextDate,params)
+	erros = s.processEntityAsync(ctx,nextDate,params)
 	if len(erros) > 0 {
 		for _,e := range erros {
 			return e
@@ -136,13 +137,19 @@ func (s* SessionServiceImpl) distributeRewardsAndSaveSession(ctx context.Context
 	}
    return nil
 }
+// Need to add a context timeout 
 func (s *SessionServiceImpl) updateCacheParams(ctx context.Context,params []cacheParams) []error {
 	log.Info().Interface("params", params).Msg("updateCacheParams-input")
+	timeoutCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
 	for i := range params {
 		p := &params[i] 
 		log.Info().Interface("updateCacheParams-p", p)
         s.wg.Add(1)
-		go s.fetchCacheAsync(ctx, p)
+		go s.fetchCacheAsync(timeoutCtx, p)
+		if len(s.errors) > 0 {
+			return s.errors
+		}
     }
 
 	log.Info().Interface("params", params).Msg("updateCacheParams-debug")
@@ -226,15 +233,26 @@ func (s *SessionServiceImpl) initializeParams(ctx context.Context, userID int64)
 func (s *SessionServiceImpl) fetchCacheAsync(ctx context.Context, p *cacheParams) {
 	log.Info().Msg("fetchCacheAsync")
 	defer s.wg.Done()
-	s.mu.Lock()
-	cache, err := s.getCacheOrFetch(ctx, p.key, p.setFunc)
-	if err != nil {
-		s.SetError(ctx, err)
-		return
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	select {
+		case <-ctx.Done():
+		 fmt.Println("Hey! Shantanu. Thanks for stopping my goroutine :)")
+		 return
+		default:
+		 fmt.Println("My Goroutine is running :(")
+		 s.mu.Lock()
+		 defer s.mu.Unlock()
+		 cache, err := s.getCacheOrFetch(ctx, p.key, p.setFunc)
+	 	 if err != nil {
+			s.SetError(ctx, err)
+			cancel()
+			return 
+		}
+		p.cached = cache
 	}
-	p.cached = cache
-	defer s.mu.Unlock()
-	defer ctx.Done()
+
+	return 
 }
 
 func (s *SessionServiceImpl) SetError(ctx context.Context, erros error) {

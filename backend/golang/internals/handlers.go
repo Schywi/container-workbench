@@ -58,6 +58,43 @@ func (app *Config) indexPageHandler() gin.HandlerFunc {
 		render(ctx, http.StatusOK, component)
 	}
 }
+
+func (app *Config) getMissionPageHandler() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		_, cancel := context.WithTimeout(context.Background(), appTimeout)
+		defer cancel()
+
+		reviewRepo := &infra.ReviewRepositoryImpl{} // Instantiate the actual implementation
+		cardRepo := &infra.CardRepositoryImpl{}     // Instantiate the actual implementation
+		sessionRepo := &infra.SessionRepositoryImpl{}
+		userRepo := &infra.UserRepositoryImpl{}
+		missionRepo :=  &infra.MissionRepositoryImpl{}
+		repos := infra.Repositories{
+			Card:    cardRepo,
+			Review:  reviewRepo,
+			Session: sessionRepo,
+			User:    userRepo,
+			Mission: missionRepo, 
+		}
+
+		var userId int64 = 1
+		
+
+		services := services.NewMissionServiceImpl(repos, userId)
+		mission , err := services.GetMissionsForToday(ctx)
+		fmt.Println("GetMissionsForToday:mission", mission)
+		if err != nil  || mission == nil{
+			ctx.JSON(http.StatusInternalServerError, gin.H{
+				"message": enums.UnableToFetchTodayCardReviews,
+				"data": err,
+			})
+			return 
+		}
+		component := sComponent.Mission(mission)
+		fmt.Println("GetMissionsForToday:component", component)
+		render(ctx, http.StatusOK, component)
+	}
+}
 func (app *Config) currentReviewPageHandler() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		_, cancel := context.WithTimeout(context.Background(), appTimeout)
@@ -74,20 +111,19 @@ func (app *Config) currentReviewPageHandler() gin.HandlerFunc {
 			Session: sessionRepo,
 			User:    userRepo,
 		}
-		var userId int64 = 1
-		service := services.NewCardServiceImpl(repos,userId)
-
-
-		response,err := services_views.HandleCarouselTransition(repos,service,enums.ReviewEntity)
+		
+		response,err := services_views.HandleCarouselTransition(repos,enums.ReviewEntity)
 		if err != nil  || response == nil{
 			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"message": enums.UnableToUpdateCarousel,
 				"data": err,
 			})
+			return
 		}
 
 		if response.Code == 286 {
 			ctx.Header("HX-Trigger", "endSession")
+			
 		}
 		log.Info().Interface("template",response).Msg("currentReviewPageHandler")
 		render(ctx, response.Code, response.Data)
@@ -101,9 +137,9 @@ func (app *Config) getDifficultyPageHandler() gin.HandlerFunc {
 		fmt.Println("getDifficultyHandler:Input")
 		background := "bg-[url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg')]"
 		difficulties := []sComponent.Difficulties{
-			{Name: "Easy"   , Background: background },
-			{Name: "Medium" , Background: background},
-			{Name: "Hard"   , Background: background},
+			{Name: "easy"   , Background: background },
+			{Name: "medium" , Background: background},
+			{Name: "hard"   , Background: background},
 		}
 		response := sComponent.Difficulty(difficulties)
 		render(ctx, http.StatusAccepted, response)
@@ -133,20 +169,17 @@ func (app *Config) currentRewardPageHandler() gin.HandlerFunc {
 			Card: cardService,
 			Session: sessionService,
 		}
-		view := services_views.InstantiateRewardView(repos,service)
+		var userID int64 = 1
+		view := services_views.InstantiateRewardView(repos,service,userID)
 		
 		response,err := view.GenerateUserRewardCarousel(ctx)
-		if err := dto.Validate.Struct(response); err != nil {
-			log.Info().Err(err).Msg("GenerateUserRewardCarousel")
-            ctx.JSON(http.StatusBadRequest, gin.H{"message": enums.UnableToUpdateCarousel})
-            return
-        }
-
-		if err != nil {
+		log.Info().Interface("response", response).Msg("GenerateUserRewardCarousel-handler")
+		if err != nil || response == nil {
 			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"message": enums.UnableToUpdateCarousel,
 				"data": err,
 			})
+			return
 		}
 		
 		
@@ -191,6 +224,7 @@ func (app *Config) createSessionHandler() gin.HandlerFunc {
 	
 		if err != nil {
             ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
         }
 
 		// send the Reward component instead of an event 

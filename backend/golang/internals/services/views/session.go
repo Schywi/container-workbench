@@ -47,29 +47,29 @@ type CarouselService interface {
 //
 // It saves the images to Redis and returns the first element of the array to htmx.
 // key is a string associated to an entity can be "reviews" , "rewards" , "missions"
-func initializeCarousel(ctx context.Context, userID int64, repos infra.Repositories, carouselService CarouselService, key string) CarouselResult {
-	log.Info().Msg("initializeCarousel:listLength not exist")
+func initializeCarousel(ctx context.Context, userID int64, repos infra.Repositories, carouselService CarouselService, key string) (*CarouselResult , error) {
+	log.Info().Msg("initializeCarousel")
 	skins,err := carouselService.GetCarouselItems(ctx,userID ,repos)
 	log.Info().Interface("skins",skins).Msg("initializeCarousel:GetCarouselItems")
 	if err != nil {
 			log.Info().Err(err).Msg("GetCarouselItems:err")
-			return CarouselResult{Error: err}
+			return nil , err
 	}
 
 	for _, image := range skins.Images {
 			if err := infra.Redis.RPush(ctx, listKey+key, image).Err(); err != nil {
 				log.Error().Err(err).Msg("Could not save image")
-				return CarouselResult{Error: err}
+				return nil , err
 			}
 	}
 
 	backgroundUrl := fmt.Sprintf(`bg-[url('%s')]`, skins.Images[defaultIndex] )
 	log.Info().Interface("skins",skins).Err(err).Msg("initializeCarousel:GetCarouselItems")
 		
-	return CarouselResult{ 
+	return &CarouselResult{ 
 		Images: skins.Images, 
-		Component: carousel.CurrentReview(backgroundUrl),
-	}
+		Component: carousel.CurrentReview(backgroundUrl, defaultIndex, key),
+	}, nil
 	
 }
 
@@ -103,7 +103,7 @@ func getCurrentImageIndex(ctx context.Context, key string) (int64, error) {
 }
 
 // handleLastImage handles the case when the last image is reached.
-func handleLastImage(ctx context.Context, url string, key string) (*enums.HandlerStatus, error) {
+func handleLastImage(ctx context.Context, url string, key string , index int64) (*enums.HandlerStatus, error) {
 	log.Info().Msg("handleLastImage")
 	if err := infra.Redis.Del(ctx, listKey+key, varKey).Err(); err != nil {
 		log.Error().Err(err).Msg("Could not delete keys")
@@ -113,28 +113,36 @@ func handleLastImage(ctx context.Context, url string, key string) (*enums.Handle
 	 res := &enums.HandlerStatus{
 		Message: enums.CardsFetchedSuccessfully,
 		Code:    enums.HTTPStatusStopHtmxPolling,
-		Data:    carousel.CurrentReview(url), 
+		Data:    carousel.CurrentReview(url,index,key), 
 	}
 	log.Info().Interface("res",res).Msg("handleLastImage")
 	return res , nil
 }
 
+func initializeCarouselComponent(ctx context.Context, userID int64, repos infra.Repositories, service CarouselService, key string) (*CarouselResult, error) {
+	log.Info().Msg("initializeCarouselComponent")
+	initialized,err := initializeCarousel(ctx, userID, repos, service, key)
+	log.Info().Interface("initialized",initialized).Msg("initializeCarouselComponent")
+	if err != nil || initialized == nil {
+		return nil, fmt.Errorf(enums.UnableToInitializeCarouselComponent + "%w ", err)
+	}
+
+	_, err = getCurrentImageIndex(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+
+	return initialized, nil
+}
+
+
 // Initialize redis with proper data and create main htmx page
 func HandleIndexPage(repos infra.Repositories, service CarouselService , key string)(templ.Component, error) {
 	ctx := context.Background()
 	var userID int64 = 1
-	initialized := initializeCarousel(ctx, userID, repos,service,key)
-	
-	if initialized.Component == nil {
-		return  nil, fmt.Errorf(enums.UnableToInitializeCarouselComponent)
-	}
-	if initialized.Error != nil {
-		return nil, initialized.Error
-	}
-
-	_, err := getCurrentImageIndex(ctx,key)
+	initialized, err := initializeCarouselComponent(ctx, userID, repos, service, key)
 	if err != nil {
-		return nil,err
+		return nil, err
 	}
 	return 	views.Index(initialized.Images,initialized.Component),nil
 }
@@ -163,12 +171,12 @@ func HandleIndexPage(repos infra.Repositories, service CarouselService , key str
 // Context:
 // - ctx: The context for managing cancellation and deadlines. If the context is cancelled, 
 //   this function may return an error or incomplete results.
-func HandleCarouselTransition(repos infra.Repositories, service CarouselService , key string) (*enums.HandlerStatus, error) {
+func HandleCarouselTransition(repos infra.Repositories , key string) (*enums.HandlerStatus, error) {
 	ctx := context.Background()
  
 	length,err := getCarouselLenght(ctx,key)
 	if length == 0 {
-		return nil, fmt.Errorf("Carousel not instantiated")
+		return nil, fmt.Errorf(enums.CarouselNotInstantiated)
 	}
    
 	currentIndex , err := getCurrentImageIndex(ctx,key)
@@ -187,18 +195,18 @@ func HandleCarouselTransition(repos infra.Repositories, service CarouselService 
 	}
 
 	backgroundUrl := fmt.Sprintf(`bg-[url('%s')]`, currentImage)
-	if err := infra.Redis.Incr(ctx,varKey).Err(); err != nil {
+	if err := infra.Redis.Incr(ctx,varKey+key).Err(); err != nil {
 		return nil,err 
 	}
 	
 	if (length-1) == currentIndex {
-		return handleLastImage(ctx , backgroundUrl,key)
+		return handleLastImage(ctx , backgroundUrl,key , currentIndex)
 	}
 
 	 res := &enums.HandlerStatus{
 		Message: enums.CardsFetchedSuccessfully,
 		Code:    http.StatusOK,
-		Data:    carousel.CurrentReview(backgroundUrl),
+		Data:    carousel.CurrentReview(backgroundUrl, currentIndex, key),
 	}
 	fmt.Print("HandleCarouselOutput ",res)
 	 

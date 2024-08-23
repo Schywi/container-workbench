@@ -10,7 +10,12 @@ import "context"
 import "io"
 import "bytes"
 
-func Mission() templ.Component {
+import (
+	"go_fullstack/internals/models"
+)
+
+// TODO: fetch the rewards and show them
+func Mission(mission *models.Mission) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, templ_7745c5c3_W io.Writer) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templ_7745c5c3_W.(*bytes.Buffer)
 		if !templ_7745c5c3_IsBuffer {
@@ -23,15 +28,33 @@ func Mission() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"box-border w-2/5  h-screen max-w-80 flex flex-col\">")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div data-testid=\"missionTemplate\" class=\"box-border w-2/5  h-screen max-w-80 flex flex-col\"><section class=\"box-border mission-section bg-[#181B29] p-4 rounded-lg \"><header class=\"text-xl font-bold text-white mb-2\">Mission</header><div class=\"mission-content\"><p class=\"mt-2 text-white\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = MissionNav().Render(ctx, templ_7745c5c3_Buffer)
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(mission.Name)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/components/session/mission.templ`, Line: 12, Col: 60}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<section class=\"box-border mission-section bg-[#181B29] p-4 rounded-lg \"><header class=\"text-xl font-bold text-white mb-2\">Mission</header><div class=\"mission-content\"><p class=\"mt-2 text-white\">Lorem ipsum dolor sit amet</p><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-72 h-40 rounded-lg\" alt=\"Reward 1\"></div></section><section class=\"mission-rewards bg-[#181B29] p-4 rounded-lg mt-4\"><header class=\"text-xl font-bold text-white mb-2\">Mission Rewards</header><ul class=\"space-y-2\"><li class=\"flex items-center bg-[#21353E] p-4 mb-2 text-sky-400/25\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 1\"> <span class=\"text-white\">Reward 1 Description</span></li><li class=\"flex items-center bg-[#21353E] p-4 mb-2\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 2\"> <span class=\"text-white\">Reward 2 Description</span></li><li class=\"flex items-center bg-[#21353E] p-4 mb-2\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 3\"> <span class=\"text-white\">Reward 3 Description</span></li><!-- Add more rewards as needed --></ul></section></div>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</p><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-72 h-40 rounded-lg\" alt=\"Reward 1\"><video autoplay controls><source src=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(string(templ.URL(mission.VideoUrl)))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/components/session/mission.templ`, Line: 15, Col: 72}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("\" type=\"application/ogg\"></video></div></section><section class=\"mission-rewards bg-[#181B29] p-4 rounded-lg mt-4\"><header class=\"text-xl font-bold text-white mb-2\">Mission Rewards</header><ul class=\"space-y-2\"><li class=\"flex items-center bg-[#21353E] p-4 mb-2 text-sky-400/25\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 1\"> <span class=\"text-white\">Reward 1 Description</span></li><li class=\"flex items-center bg-[#21353E] p-4 mb-2\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 2\"> <span class=\"text-white\">Reward 2 Description</span></li><li class=\"flex items-center bg-[#21353E] p-4 mb-2\"><img src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT98TDAKOmIlM_3HUe_nyIjIZjP60ix9kG1HA&amp;s\" class=\"w-6 h-6 mr-2\" alt=\"Reward 3\"> <span class=\"text-white\">Reward 3 Description</span></li><!-- Add more rewards as needed --></ul></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

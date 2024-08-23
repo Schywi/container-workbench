@@ -11,30 +11,42 @@ import (
 )
 
 type MissionRepository interface {
-	FetchMission(ctx context.Context,limit int, entityIDs []int64) ([]models.Mission, error)
+	FetchMission(ctx context.Context,limit int, entityIDs []int64) (*models.Mission, error)
 }
 
 type MissionRepositoryImpl struct {}
 
 
-func (c *MissionRepositoryImpl) FetchMission(ctx context.Context,limit int, entityIDs []int64) ([]models.Mission, error) {
-	log.Debug().Int("limit", limit).Interface("entityID", entityIDs).Msg("FetchCardsBasedOnReviews-input")
+// Could fetch multiple missions
+func (c *MissionRepositoryImpl) FetchMission(ctx context.Context,limit int, entityIDs []int64) (*models.Mission, error) {
+	log.Debug().Int("limit", limit).Interface("entityID", entityIDs).Msg("FetchMission-input")
 
-	uMission := make([]models.Mission, limit)
+
+	uMission := make([]*models.Mission, limit)
+	mRewards :=  make([]*models.MissionReward, limit)
 	err := Db.NewSelect().
 		Model(&uMission).
-		Join("JOIN rewards r ON r.id = ANY(m.rewards)").
 		Where("m.id IN (?)", bun.In(entityIDs)).
-		Group("m.id").
 		Limit(limit).
 		Scan(ctx)
-
-	if err != nil {
-		log.Error().Err(err).Int("limit", limit).Msg("FetchCardsBasedOnReviews")
-		return nil, fmt.Errorf("failed to insert todo: %w", err)
+	if err != nil  || len(uMission) == 0{
+			log.Error().Err(err).Int("limit", limit).Msg("FetchMission")
+			return nil, fmt.Errorf("failed to fetch mission : %w", err)
 	}
-	 
-	return uMission, nil
+
+	err1 := Db.NewSelect().Model(&mRewards).Relation("Reward"). Where("mr.mission_id IN (?)", bun.In(entityIDs)).
+			Limit(limit).Scan(ctx)
+		
+	if err != nil  || len(mRewards) == 0 { 
+			log.Error().Err(err).Int("limit", limit).Msg("FetchMission")
+			return nil, fmt.Errorf("failed to fetch mission : %w", err)
+	}
+	log.Info().Interface("testMissionReward",mRewards).Err(err1).Int("limit", limit).Msg("FetchMission")
+	log.Info().Interface("uMission", uMission)
+	
+	mission := uMission[0]
+	mission.Rewards = mRewards
+	return mission, nil
 }
 
 // Could be separated in the Rewards file

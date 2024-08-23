@@ -63,7 +63,7 @@ func VisualNovelReward(quote models.Quotes) templ.Component {
 			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"relative flex min-h-screen flex-col justify-center overflow-hidden  py-6 sm:py-12   bg-center bg-cover bg-no-repeat  bg-[url(&#39;https://wallpapercave.com/wp/wp10487933.jpg&#39;)]\"><div><img src=\"./skin1.png\" alt=\"\" class=\"absolute bottom-0\" width=\"1308\"></div><div class=\"absolute bottom-5 p-5 w-full text-3xl bg-black/[0.90] font-medium text-white\"><span>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div data-testid=\"visualNovelRewardTemplate\" class=\"relative flex min-h-screen flex-col justify-center overflow-hidden  py-6 sm:py-12   bg-center bg-cover bg-no-repeat  bg-[url(&#39;https://wallpapercave.com/wp/wp10487933.jpg&#39;)]\"><div><img src=\"./skin1.png\" alt=\"\" class=\"absolute bottom-0\" width=\"1308\"></div><div class=\"absolute bottom-5 p-5 w-full text-3xl bg-black/[0.90] font-medium text-white\"><span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

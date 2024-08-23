@@ -29,12 +29,12 @@ type SessionRewards struct {
     bun.BaseModel `bun:"table:session_rewards,alias:sr"`
 
 	ID         int64  `bun:"id,pk,autoincrement"`          // Primary key with auto-increment
-	SessionID  int64  `bun:"session_id,notnull" validate:"required"`  
-	RewardID   int64  `bun:"reward_id,notnull" validate:"required"`  
+	SessionID  int64  `bun:"session_id,pk" validate:"required"`  
+	RewardID   int64  `bun:"reward_id,pk" validate:"required"`  
 	EntityID   int64  `bun:"entity_id,notnull" validate:"required"`   
 	EntityType string `bun:"entity_type,notnull" validate:"required,oneof=skins quotes musics"` // Entity type, must be one of the specified values
 	Url        string `bun:"url,notnull" validate:"required"` // URL of the reward, not null
-    UserID      int64     `bun:"user_id" validate:"required"`
+    UserID      int64     `bun:"user_id,pk" validate:"required"`
 
     Session        *Session     `bun:"rel:belongs-to,join:session_id=id"`
     Reward         *Reward     `bun:"rel:belongs-to,join:reward_id=id"`

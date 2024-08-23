@@ -11,6 +11,11 @@ templ Body(urls []string , currentReview templ.Component) {
            <div hx-get="/session/reward" hx-trigger="showReward from:body"> </div>
            @SideBar()
            @carousel.Carousel(urls,currentReview)
-           @session.Mission()
+          // @session.Mission()
+          <div id="showMission">
+             @session.MissionNav()
+          </div>
+          
+
         </body>
 }

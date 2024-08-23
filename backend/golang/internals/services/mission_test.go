@@ -14,7 +14,6 @@ import (
 )
 
 func TestGetMissionsForToday(t *testing.T) {
-	t.Skip()
 	ctx := context.Background()
 	var userId int64 = 1
 
@@ -35,9 +34,8 @@ func TestGetMissionsForToday(t *testing.T) {
 	
 	
 	t.Run("it should fetch missions based on today reviews", func(t *testing.T) {
-		t.Skip()
 		missions, err := cardService.GetMissionsForToday(ctx)
-		var expectedType models.Mission
+		var expectedType *models.Mission
 		assert.IsType(t,expectedType,missions)
 		assert.Nil(t, err)
 		assert.NotNil(t, missions)

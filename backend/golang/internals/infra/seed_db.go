@@ -90,7 +90,13 @@ func insertMissionAndReward() error {
 			Type:     enums.SkinsEntity,
 			Rarity:   enums.EpicRarity,
 			Quantity: 10,
-			ImageUrl: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
+			ImageUrl: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_6.jpg",
+		},
+		{
+			Type:     enums.SkinsEntity,
+			Rarity:   enums.RareRarity,
+			Quantity: 1,
+			ImageUrl: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_7.jpg",
 		},
 	}
 
@@ -104,18 +110,36 @@ func insertMissionAndReward() error {
 			VideoUrl:  "https://www.youtube.com/watch?v=zmUMhMs5vFE",
 			Name:      "Mastering Shapes",
 			CreatedAt: time.Now(),
-			Rewards:   []int64{1, 2},
+			//Rewards:   []*models.Reward{{ID: 1}, {ID: 2}},
 		},
 		{
 			VideoUrl:  "https://www.youtube.com/watch?v=-dqGkHWC5IU&list=PLtG4P3lq8RHHMa7hUnmJipeymnfltckIj",
 			Name:      "Mastering Shades",
 			CreatedAt: time.Now(),
-			Rewards:   []int64{1},
+			//Rewards:   []*models.Reward{{ID: 1}, {ID: 2}},
+		},
+		{
+			VideoUrl:  "https://www.youtube.com/watch?v=-dqGkHWC5IU&list=PLtG4P3lq8RHHMa7hUnmJipeymnfltckIj",
+			Name:      "Mastering Shades",
+			CreatedAt: time.Now(),
+			//Rewards:   []*models.Reward{{ID: 1}, {ID: 2}},
 		},
 	}
-
+	missionRewards := []models.MissionReward{
+		{
+			MissionID: 1,
+			RewardID: 1,
+		},
+		{
+			MissionID: 2,
+			RewardID: 1,
+		},
+	}
+		
+	mrRes, err := Db.NewInsert().Model(&missionRewards).Exec(context.Background())
+	log.Info().Err(err).Interface("mrRes", mrRes).Msg("InsertMissionAndReward")
 	mRes, err := Db.NewInsert().Model(&missions).Exec(context.Background())
-	log.Info().Err(err).Interface("mRes", mRes).Msg("InsertMissionAndReward")
+	log.Info().Err(err).Interface("mRes", mRes).Msg("InsertMission")
 		 
 	return nil
 }
@@ -165,6 +189,18 @@ func insertReview() error {
 		EntityType:      string(enums.SkinsEntity),
 		UserID:          1,
 	},
+	{
+		EloGroup:        int(enums.EloGroupBronze),
+		Elo:             string(enums.EloBronze),
+		Division:        string(enums.DivisionIII),
+		IncorrectAnswers: 0,
+		ReviewDates:     []string {time.Now().Format("2006-01-02")},
+		ChallengeAttempts: 0,
+		CreatedAt:       time.Date(2023, 6, 20, 0, 40, 38, 923000000, time.UTC),
+		EntityID:        3,
+		EntityType:      string(enums.SkinsEntity),
+		UserID:          1,
+	},
 
 }
 
@@ -208,14 +244,23 @@ func insertUserCardsAndMission() error{
 		UserID: 1,
 		Difficulty: "Hard",
 	}
-	sRewads := models.SessionRewards{
+	sRewads := []models.SessionRewards{{
 		SessionID: 1,
 		RewardID: 1,
 		EntityID: 1,
 		EntityType: "skins" ,
         UserID: 1,
 		Url: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
-	}
+	},
+	{
+		SessionID: 1,
+		RewardID: 2,
+		EntityID: 2,
+		EntityType: "skins" ,
+        UserID: 1,
+		Url: "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_7.jpg",
+	},
+}
 
 	sessionRes, err := Db.NewInsert().Model(&session).Exec(context.Background())
 	sRewardsRes, err := Db.NewInsert().Model(&sRewads).Exec(context.Background())

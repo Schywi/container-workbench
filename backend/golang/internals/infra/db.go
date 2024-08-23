@@ -50,6 +50,7 @@ func InitDB(dsn string) (*bun.DB) {
 		(*models.UserCards)(nil),
 		(*models.UserMission)(nil),
 		(*models.Mission)(nil),
+		(*models.MissionReward)(nil),
 		(*models.Session)(nil),
 		(*models.SessionRewards)(nil),
 		(*models.Todo)(nil),
@@ -58,9 +59,10 @@ func InitDB(dsn string) (*bun.DB) {
 	)
 	
 
-if err != nil {
-	panic(err)
-}
+	//Db.RegisterModel((*models.MissionReward)(nil))
+	if err != nil {
+		panic(err)
+	}
 
 	
 	if err != nil {

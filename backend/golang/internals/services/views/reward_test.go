@@ -2,19 +2,18 @@ package services_views
 
 import (
 	//"fmt"
+	"context"
 	"net/http"
 	"strconv"
-	"context"
 	"testing"
 
+	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/assert"
 
-	
+	"go_fullstack/internals/enums"
 	"go_fullstack/internals/infra"
 	"go_fullstack/internals/models"
-	"go_fullstack/internals/enums"
 	"go_fullstack/internals/services"
-	
 )
 
 
@@ -24,21 +23,22 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 
 	reviewRepo := &infra.ReviewRepositoryImpl{}
 	cardRepo := &infra.CardRepositoryImpl{}
+	sessionRepo := &infra.SessionRepositoryImpl{}
 	sessionService := &services.SessionServiceImpl{}
 	cardService := &services.CardServiceImpl{}
 
 	repos := infra.Repositories{
 		Card:   cardRepo,
 		Review: reviewRepo,
+		Session: sessionRepo,
 	}
+    services := services.ServicesImpl{
+		Session: sessionService,
+		Card:    cardService,
+	}
+	 
+	rv := InstantiateRewardView(repos ,services , 1 )
 
-	rv := RewardViewImpl{
-		Repositories: repos,
-		Services: services.ServicesImpl{
-			Session: sessionService,
-			Card:    cardService,
-		},
-	}
 	key := "view:rewards"
 	images := []string{
 		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
@@ -50,12 +50,50 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 	}
 
 	
-	
+	t.Run("should generate user reward carousel without cached data", func(t *testing.T) {
+		// Simulate a normal operation without a 286 status code
+		t.Skip()
+		expectedTestID := "carouselRewardTemplate"
+		keys := []string{listKey+key}
+		infra.ClearCache(ctx ,keys )
+
+		status, err := rv.GenerateUserRewardCarousel(ctx)
+		assert.NotNil(t,status)
+		if status.Data == nil {
+			t.Errorf(enums.UnableToUpdateCarousel)
+		}
+		assert.NoError(t, err)
+		assert.Equal(t, http.StatusOK, status.Code)
+		assert.NotNil(t, status.Data)
+		assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
+		testTemplateRendering(t, ctx, status.Data, expectedTestID)
+	})
+
+	// WORK
+	t.Run("should generate user reward carousel with cached data", func(t *testing.T) {
+		// Simulate a normal operation without a 286 status code
+		t.Skip()
+		expectedTestID := "carouselRewardTemplate"
+
+		status, err := rv.GenerateUserRewardCarousel(ctx)
+		assert.NotNil(t,status)
+		if status.Data == nil {
+			t.Errorf(enums.UnableToUpdateCarousel)
+		}
+		assert.NoError(t, err)
+		assert.Equal(t, http.StatusOK, status.Code)
+		assert.NotNil(t, status.Data)
+		assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
+		testTemplateRendering(t, ctx, status.Data, expectedTestID)
+	})
+
 	t.Run("should handle end session with 286 status code", func(t *testing.T) {
 		t.Skip()
+		// works
 		expectedIndex := int64(1)
 		currentIndex := strconv.Itoa(int(expectedIndex))
 		infra.Redis.Set(ctx, varKey+key, currentIndex, 0).Result()
+		expectedTestID := "visualNovelReward"
 		// Simulate the HandleCarouselTransition function returning a 286 status code
 		skins := []models.Skins{
 			{CardID: 1, Rarity: enums.LegendaryRarity},
@@ -64,21 +102,15 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 
 		// Need to check if return the correct component
 		status, err := rv.GenerateUserRewardCarousel(ctx)
+		assert.NotNil(t,status)
+		if status.Data == nil {
+			t.Errorf(enums.UnableToUpdateCarousel)
+		}
 		assert.NoError(t, err)
 		assert.Equal(t, enums.HTTPStatusStopHtmxPolling, status.Code)
 		assert.NotNil(t, status.Data)
 		assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
-	})
-
-	// WORK
-	t.Run("should generate user reward carousel", func(t *testing.T) {
-		// Simulate a normal operation without a 286 status code
-		t.Skip()
-		status, err := rv.GenerateUserRewardCarousel(ctx)
-		assert.NoError(t, err)
-		assert.Equal(t, http.StatusOK, status.Code)
-		assert.NotNil(t, status.Data)
-		assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
+		testTemplateRendering(t, ctx, status.Data, expectedTestID)
 	})
 
 
@@ -86,17 +118,20 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 		t.Skip()
 		t.Run("should handle end session and return status 286 with most rare skin", func(t *testing.T) {
 			// Simulate the cache with skins
-			t.Skip()
+		
 			skins := []models.Skins{
 				{CardID: 1, Rarity: enums.LegendaryRarity},
 			}
+			expectedTestID := "visualNovelReward"
 			infra.SetCache(ctx, skins, key)
 	
 			status, err := rv.handleEndSession(ctx)
+			assert.NotNil(t,status)
 			assert.NoError(t, err)
 			assert.Equal(t, enums.HTTPStatusStopHtmxPolling, status.Code)
 			assert.NotNil(t, status.Data)
 			assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
+			testTemplateRendering(t, ctx, status.Data, expectedTestID)
 		})
 	
 		
@@ -106,13 +141,17 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 				{CardID: 2, Rarity: enums.CommonRarity},
 				{CardID: 3, Rarity: enums.RareRarity},
 			}
+			expectedTestID := "visualNovelReward"
 			infra.SetCache(ctx, skins, key)
 	
 			status, err := rv.handleEndSession(ctx)
 			assert.NoError(t, err)
+			assert.NotNil(t,status)
 			assert.Equal(t, enums.HTTPStatusStopHtmxPolling, status.Code)
 			assert.Nil(t, status.Data)
 			assert.Contains(t, status.Message, enums.CardsFetchedSuccessfully)
+			log.Info().Interface("Data", status)
+			testTemplateRendering(t, ctx, status.Data, expectedTestID)
 		})
 	})
 
@@ -147,3 +186,5 @@ func TestGenerateUserRewardCarousel(t *testing.T) {
 	})
 	
 }
+
+

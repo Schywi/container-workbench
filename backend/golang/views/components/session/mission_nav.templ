@@ -3,7 +3,8 @@ package session
 templ MissionNav() {
     <nav class="w-full my-7 py-2 bg-[#151524] text-white flex items-center justify-center">
         <div class="box-border icon flex items-center justify-center">
-            <button type="button" class="text-center inline-flex items-center text-gray-900 hover:text-white border border-gray-800 hover:bg-gray-900 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-1.5 text-center me-2  dark:border-gray-600 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-800">
+            <button data-testid="missionButtonTemplate"  hx-get="/mission" hx-trigger="click"  hx-swap="innerHTML show:top"
+                    hx-target="#showMission" type="button" class="text-center inline-flex items-center text-gray-900 hover:text-white border border-gray-800 hover:bg-gray-900 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-1.5 text-center me-2  dark:border-gray-600 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-800">
               Mission
             </button>
          </div>

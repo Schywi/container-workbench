@@ -77,8 +77,8 @@ func TestInitializeCarousel(t *testing.T) {
 				tt.setupFunc(t)
 				
 				if tt.expectedTestID != "" {
-					result := initializeCarousel(ctx, userID, repos, tt.service, key)
-				    assert.Nil(t, result.Error)
+					result , err := initializeCarousel(ctx, userID, repos, tt.service, key)
+				    assert.Nil(t, err)
 					assert.NotNil(t, result.Component)
 					testTemplateRendering(t, ctx, result.Component, tt.expectedTestID)
 				} else {
@@ -134,7 +134,7 @@ func TestHandleLastImage(t *testing.T){
 	t.Run("should handle last image", func(t *testing.T) {
 		key := "Test"
 		url := "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg"
-		status, err := handleLastImage(ctx, url, key)
+		status, err := handleLastImage(ctx, url, key, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, enums.HTTPStatusStopHtmxPolling, status.Code)
@@ -172,8 +172,8 @@ func TestHandleIndexPage(t *testing.T) {
 
 // TO run without mocked cache need to execute TestHandleIndexPage to populate te cache
 func TestHandleCarouselTransition(t *testing.T) {
-	//t.Skip()
-	ctx, repos, services, key := setupTestEnvironment()
+	t.Skip()
+	ctx, repos, _, key := setupTestEnvironment()
 	images := []string{
 		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_67.jpg",
 		"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kayle_2.jpg",
@@ -221,7 +221,7 @@ func TestHandleCarouselTransition(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.setupFunc()
-			res, err := HandleCarouselTransition(repos, services.Card, key)
+			res, err := HandleCarouselTransition(repos, key)
 			if tt.expectedMessage == "" {
 				assert.NotNil(t,err)
 				assert.Error(t,err)

@@ -36,45 +36,64 @@ const (
 // Fetch if there is any missions to be reviewed today
 // If there is not fetch from UserMission based on HasReview as false
 // Based on review EntityID or usermission MissionID fetch the mission data
-func (m *MissionServiceImpl) GetMissionsForToday(ctx context.Context) (models.Mission, error){
+func (m *MissionServiceImpl) GetMissionsForToday(ctx context.Context) (*models.Mission, error){
 	log.Info().Msg("GetMissionsForToday")
 	toCache := models.Initialize()
 	log.Info().Interface("InitializedToCache", toCache).Msg("GetMissionsForToday")
 	entityType := enums.MissionEntity
 	userID := m.userID
-	mEmpty := models.Mission{}
+	 
 
 	reviews, err := m.repos.Review.FetchTodayReviews(userID, entityType)
 	log.Info().Interface("FetchTodayReviews",reviews)
 	if err != nil {
-		return mEmpty,fmt.Errorf(enums.UnableToFetchTodayCardReviews + "%w", err)
+		return nil,fmt.Errorf(enums.UnableToFetchTodayCardReviews + "%w", err)
 	}
 	getReviewID := func(review models.Review) int64 {
 		return review.EntityID
 	}
 	err = models.AddSkinIfNotExist(toCache,reviews, getReviewID)
 	if err != nil {
-		return mEmpty,err
+		return nil,err
 	}
 	err = m.fetchAndProcessNewMissions(len(reviews), toCache)
 	if err != nil {
-		return mEmpty,err
+		return nil,err
 	}
 	
     infra.SetCache(ctx, toCache, mKey)
 	log.Info().Interface("FetchMission",toCache.IDs)
 	// really need to be an  array?
-	missions, err := m.repos.Mission.FetchMission(ctx,mLimit,toCache.IDs)
-	 
-	if err != nil || len(missions) == 0 {
-		return mEmpty, fmt.Errorf(enums.UnableToFetchSkinsBasedOnReviews + "%w", err)
+	mission, err := m.repos.Mission.FetchMission(ctx,mLimit,toCache.IDs)
+	
+	if err != nil || mission == nil{
+		return nil, fmt.Errorf(enums.UnableToFetchMission + "%w", err)
 	}
-	mission := missions[0]
-	// wrong data it's returning int instead of Rewards
-	infra.SetCache(ctx, mission.Rewards, rdKey)
+
+	rewards , err := AppendRewardsFromMission(mission)
+	if err != nil {
+		return nil, fmt.Errorf(enums.UnableToAppendMissionRewards + "%w", err)
+	}
+	log.Info().Interface("rewards",rewards).Msg("AppendRewardsFromMission-output")
+	infra.SetCache(ctx, rewards, rdKey)
 	log.Info().Interface("mission",mission).Msg("GetMissionsForToday-output")
 	 
 	return mission,nil
+}
+
+func AppendRewardsFromMission(mission *models.Mission) ([]*models.Reward, error){
+	rewards := make([]*models.Reward, 0, len(mission.Rewards))
+	log.Info().Interface("mission",mission).Msg("AppendRewardsFromMission-input")
+	for _, missionReward := range mission.Rewards {
+		if missionReward.Reward != nil {
+			rewards = append(rewards, missionReward.Reward)
+		}
+	}
+	log.Info().Interface("rewards",rewards).Msg("AppendRewardsFromMission-rewards")
+	if len(rewards) == 0 {
+		return nil , fmt.Errorf("Not able to extract reward array")
+	}
+	return rewards,nil
 }
 
 // Need to check if the toCache is populated/updated

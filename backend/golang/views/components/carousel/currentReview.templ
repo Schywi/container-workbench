@@ -1,8 +1,10 @@
 package carousel
+import (
+    "strconv"
+)
 
-
-templ CurrentReview(background string) {
-         <div data-testid="currentReviewTemplate" class={ " relative w-full h-full bg-center bg-cover bg-no-repeat rounded-lg " + background}>
+templ CurrentReview(background string, index int64, itemType string) {
+         <div data-testid={"current_"+itemType+"_template:"+ strconv.FormatInt(index, 10)} class={ " relative w-full h-full bg-center bg-cover bg-no-repeat rounded-lg " + background}>
              <p class="absolute bottom-0 w-full text-white font-bold p-4 bg-[#171A1F]/[0.56]">Ashe conquistadora</p>
          </div>
 }

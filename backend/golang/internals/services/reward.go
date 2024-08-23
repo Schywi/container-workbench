@@ -24,10 +24,9 @@ const (
 // If the return structure for ProcessUserSessionData needs to be different, refactor accordingly.
 func GenerateRewards(ctx context.Context,repos infra.Repositories, userID int64, sessionID int64) ([]models.SessionRewards, error){
   log.Info().Msg("GenerateRewards")
-  rdCached,err := infra.GetCache[[]models.Reward](ctx,rdKey)
+  rdCached,err := infra.GetCache[[]*models.Reward](ctx,rdKey)
   if err != nil {
-    fmt.Errorf("failed to get reward cache: %w", err)
-    return nil,err
+    return nil, fmt.Errorf("failed to get reward cache: %w", err)
  }
   log.Info().Interface("rdCached", rdCached).Msg("GenerateRewards")
   limit := len(rdCached)
@@ -35,8 +34,6 @@ func GenerateRewards(ctx context.Context,repos infra.Repositories, userID int64,
   rdMap := make(map[string]int64)
   rewards := make([]models.SessionRewards,0,limit)
 
- 
-  
 
   for _, cached := range rdCached {
     if(cached.Type == enums.SkinsEntity){

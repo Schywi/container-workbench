@@ -1,177 +1,184 @@
 package e2e
 
 import (
-    "bytes"
+    "fmt"
+	
 	"context"
-	"fmt"
+    "io"
 	"os"
-    "os/exec"
-	"path/filepath"
-	"testing"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kwait "k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/kubernetes"
-	"k8s.io/client-go/tools/clientcmd"
+	"path/filepath"
+	"testing"
 
-	"github.com/gruntwork-io/terratest/modules/helm"
-	"github.com/testcontainers/testcontainers-go"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go/modules/k3s"
-	"github.com/testcontainers/testcontainers-go/wait"
+    metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+    "k8s.io/client-go/tools/clientcmd"
 )
 
-// need to install manually helm and kubeconform
-const (
-   k3sManifests = "/var/lib/rancher/k3s/server/manifests/"
-   namespaceName = "backend"
-)
+type k3sContainer struct{
+    container  *k3s.K3sContainer
+    ctx        context.Context
+}
+var k *k3sContainer
+func TestRunCommand(t *testing.T) {
+    t.Skip()
+	t.Run("Successful Command", func(t *testing.T) {
+        // TODO : FIX
+        // echo only works on linux
+        helmChartPath, err := filepath.Abs("../../infra/helm_charts/charts/backend")
+		output, err := runCommand("helm", []string{"template", helmChartPath}, nil)
+        t.Logf("helm output:\v%v ", output)
+		require.NoError(t, err)
+	})
 
+	t.Run("Command with Error", func(t *testing.T) {
+		_, err := runCommand("false", []string{}, nil)
+		require.Error(t, err, "Expected command to fail")
+	})
+	
+}
+
+func TestLintAndBuildHelmChart(t *testing.T) {
+    t.Skip()
+	t.Run("Build Helm Chart", func(t *testing.T) {
+		helmChartPath, err := filepath.Abs("../../infra/helm_charts/charts/backend")
+		require.NoError(t, err)
+
+		output,err := lintAndBuildHelmChart(t, helmChartPath)
+        require.NoError(t, err)
+		assert.NotEmpty(t, output.String(), "Output should not be empty")
+	})
+
+
+}
+
+// works
+func TestRenderHelmTemplate(t *testing.T) {
+    t.Skip()
+    t.Run("Successful Render", func(t *testing.T) {
+		path, dir := renderHelmTemplate(t)
+		defer os.RemoveAll(dir)
+
+		assert.FileExists(t, path, "Rendered Helm template file should exist")
+        assert.Contains(t, path, dir, "Rendered path should be within the temp directory")
+	})
+}
+
+// initialize k3scontainer struct
+func TestInitK3sContainer(t *testing.T) {
+    ctx := context.Background()
+  //  ctx, k3sContainer,err := initK3sContainer()
+  //  defer k3sContainer.Terminate(ctx)
+   // assert.NoError(t, err, "K3s container should not fail")
+  //  k.container = k3sContainer
+   // k.ctx = ctx
+
+	t.Run("Initialize K3s Container Successfully", func(t *testing.T) {
+		// Assert that the container is running
+        assert.NotNil(t,k.container)
+		state, err := k.container.State(ctx)
+		require.NoError(t, err)
+		assert.True(t, state.Running, "K3s container should be running")
+	})
+
+	t.Run("Timeout During K3s Initialization", func(t *testing.T) {
+        t.Skip()
+		// Test a short timeout scenario to simulate timeout failure
+		ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(1*time.Second))
+		defer cancel()
+
+		_, err := k3s.Run(ctx, dockerURL)
+		assert.Error(t, err, "Expected error due to timeout during K3s initialization")
+	})
+}
+
+
+
+
+
+
+
+
+func TestInitK8sClient(t *testing.T) {
+    ctx := context.Background()
+	t.Run("Initialize Kubernetes Client Successfully", func(t *testing.T) {
+		k8sClient := initK8sClient(t, ctx, k.container)
+
+		// Check if client can list namespaces, ensuring connectivity
+		nsList, err := k8sClient.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+		require.NoError(t, err)
+		assert.NotEmpty(t, nsList.Items, "Expected to find namespaces in the cluster")
+	})
+
+	t.Run("Invalid KubeConfig Data", func(t *testing.T) {
+		kubeConfigYaml := []byte("invalid-config")
+		_, err := clientcmd.RESTConfigFromKubeConfig(kubeConfigYaml)
+		require.Error(t, err, "Expected an error due to invalid kubeconfig")
+	})
+}
+
+
+func TestCreateNamespace(t *testing.T) {
+    ctx := context.Background()
+	t.Run("Create New Namespace", func(t *testing.T) {
+		k8sClient := initK8sClient(t, ctx, k.container)
+		createNamespace(ctx, k8sClient)
+
+		// Verify namespace creation
+		ns, err := k8sClient.CoreV1().Namespaces().Get(ctx, namespaceName, metav1.GetOptions{})
+		require.NoError(t, err, "Expected to find created namespace")
+		assert.Equal(t, namespaceName, ns.Name, "Namespace name should match")
+	})
+
+	t.Run("Namespace Already Exists", func(t *testing.T) {
+		k8sClient := initK8sClient(t, ctx, k.container)
+		// Attempt to create it again and expect errors
+		err := createNamespace(ctx, k8sClient)
+        assert.NotNil(t, err)
+        assert.Error(t,err)
+	})
+}
+
+
+
+
+func normalizePath(path string) string {
+	// Normalize the path to use forward slashes for comparison
+	return filepath.ToSlash(path)
+}
+
+// TODO:
+// Add Opentelimetry
+// Try to reach or ping containers created
+// Check for status of containers or resources created
+// Add Invalid helm chart to see if it get caught
+// Add redis and postgress helm charts
+// Create configmap and secret to connect Backend chart with redis and postgress
+// Create argoCD chart to deploy backend
+// After database are already working inside the cluster - add e2e of session page to test the container back and frontend
+// Change backend code to allow using the secret envs.
 func TestWithHelmManifest(t *testing.T) {
-    ctx , container := initK3sContainer(t)
-    k8s := initK8sClient(t,ctx,container)
-    createNamespaces(t,ctx,k8s)
-  
-    manifestPath := withManifest(t,ctx,container)
+    ctx := context.Background()
+    path := withManifest(t,ctx,k.container)
+    t.Run("WithManifest", func(t *testing.T) {
+        assert.Contains(t, normalizePath(path),  normalizePath(k3sManifests+"backend.yaml"), "Target manifest path should contain k3sManifests path")
+	})
+
     // do not work if required namespaces not exist
-    count,data, err := container.Exec(ctx, []string{"kubectl", "apply", "-f", manifestPath})
-    fmt.Print("ContainerExec","Count", count , "Data", data)
-    if err != nil {
-        t.Fatal(err)
-    }
-
-    // Clean up the container
-    defer func() {
-        if err := container.Terminate(ctx); err != nil {
-            t.Fatal(err)
-        }
-    }()
-}
-
-func createNamespaces(t *testing.T, ctx context.Context , k8s *kubernetes.Clientset ){
-    namespace := &corev1.Namespace{
-        ObjectMeta: metav1.ObjectMeta{
-            Name: namespaceName,
-        },
-    }
+    count,data, err := k.container.Exec(ctx, []string{"kubectl", "apply", "-f", path})
     
-    _, err := k8s.CoreV1().Namespaces().Create(ctx, namespace, metav1.CreateOptions{})
-    if err != nil {
-        t.Fatalf("failed to create namespace: %v", err)
-    }
-    nCreated, err = k8s.CoreV1().Namespaces().Get(ctx, namespaceName, metav1.GetOptions{})
+    if b, err := io.ReadAll(data); err == nil {
+        t.Logf("kubectl apply output: %s", string(b))
+        fmt.Print("ContainerExec","Count", count , "Data", string(b))
+    } 
 
-    
-}
-func initK3sContainer(t *testing.T) (ctx context.Context , container *k3s.K3sContainer ){
-    ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(3*time.Minute))
-    defer cancel()
-
-    k3sContainer, err := k3s.Run(ctx, "docker.io/rancher/k3s:v1.27.1-k3s1")
     if err != nil {
         t.Fatal(err)
     }
-    
-
-    // Clean up the container
-    defer func() {
-        if err := k3sContainer.Terminate(ctx); err != nil {
-            t.Fatal(err)
-        }
-    }()
-    return  ctx, k3sContainer
-}
-
-func initK8sClient(t *testing.T, ctx context.Context , container *k3s.K3sContainer) (*kubernetes.Clientset) {
-    kubeConfigYaml, err := container.GetKubeConfig(ctx)
-    if err != nil {
-        t.Fatal(err)
-    }
-
-    restcfg, err := clientcmd.RESTConfigFromKubeConfig(kubeConfigYaml)
-    if err != nil {
-        t.Fatal(err)
-    }
-
-    k8s, err := kubernetes.NewForConfig(restcfg)
-    if err != nil {
-        t.Fatal(err)
-    }
-    return k8s
-
 }
 
 
-// Copy temp files to a container
-// only works for one chart "backend"
-func withManifest(t *testing.T,ctx context.Context , container *k3s.K3sContainer)string{
-    localPath := renderHelmTemplate(t,ctx,container)
-    targetManifestPath := filepath.Join(k3sManifests, filepath.Base(localPath))
-	err := container.CopyFileToContainer(ctx, localPath, targetManifestPath , int64(os.ModePerm))
-	if err != nil {
-		t.Fatal(err)
-	}
-    return targetManifestPath
-}
-
-// RunCommand executes a command and returns its output and any error encountered
-func runCommand(command string, args []string, input *bytes.Buffer) (bytes.Buffer, error) {
-	cmd := exec.Command(command, args...)
-	if input != nil {
-		cmd.Stdin = input
-	}
-	var output bytes.Buffer
-	cmd.Stdout = &output
-	cmd.Stderr = &output
-	err := cmd.Run()
-	return output, err
-}
-
-// The Helm commands below are running in the current terminal and not inside the cluster or container."
-func validateAndBuildHelmChart(t *testing.T, path string) bytes.Buffer{
-    // This could be removed; you could use the lint package from helm instead.
-    lintCmd := exec.Command("helm", "lint", path)
-    lintOutput, err := lintCmd.CombinedOutput()
-    t.Logf("helm lint output:\n%s", lintOutput)
-    if err != nil {
-        t.Fatalf("helm lint failed: %s\nOutput: %s", err, lintOutput)
-    }
-   
-    // Run helm template command
-	helmOutput, err := runCommand("helm", []string{"template", path}, nil)
-	if err != nil {
-		t.Fatalf("Failed to run helm template: %v\nOutput: %s", err, helmOutput.String())
-	}
-
-	// Run kubeconform command with helm template output
-    // This could be removed; you could use the kubeconfig validator package instead.
-	kubeconformOutput, err := runCommand("kubeconform", []string{"-strict"}, &helmOutput)
-	if err != nil {
-		t.Fatalf("Failed to run kubeconform: %v\nOutput: %s", err, kubeconformOutput.String())
-	}
-    return helmOutput
-}
-// Create a temporary directory and file to store the generated valid Helm template
-func renderHelmTemplate(t *testing.T,ctx context.Context , container *k3s.K3sContainer) string {
-      helmChartPath, err :=  filepath.Abs("../../infra/helm_charts/charts/backend")
-      if err != nil {
-          t.Fatal(err)
-      }
-      dir, err := os.MkdirTemp("","helm-manifests")
-      defer os.RemoveAll(dir)
-
-      fmt.Println("Temp dir name:", dir)
-      if err != nil {
-          fmt.Println("Temp dir name err", err)
-          //t.Fatal(err)
-      }
-      path := filepath.Join(dir, "backend.yaml")
-      output := validateAndBuildHelmChart(t, helmChartPath)
-      err = os.WriteFile(path, output.Bytes(), os.ModeTemporary)
-      if err != nil {
-          t.Fatal(err)
-      }
-      return path
-}
 

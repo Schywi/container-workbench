@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"testing"
+	"os"
 
 	"github.com/playwright-community/playwright-go"
 	 
@@ -34,5 +35,17 @@ var setup = func() func(t *testing.T) G {
 	}
 }()
 
+func TestMain(m *testing.M) {
+    ctx, kContainer,err := initK3sContainer()
+	if(err != nil) {
+		panic(err)
+	}
+    defer kContainer.Terminate(ctx)
+
+	k = &k3sContainer{container: kContainer , ctx: ctx}
+  
+    code := m.Run()
+    os.Exit(code)
+}
 
 

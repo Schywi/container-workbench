@@ -1,9 +1,9 @@
 dependencies:
+- name: argo-cd
+  repository: https://argoproj.github.io/argo-helm
+  version: 7.4.5
 - name: backend
   repository: file://../backend
   version: 0.1.0
-- name: frontend
-  repository: file://../frontend
-  version: 0.1.0
-digest: sha256:d71e562a3fcb252269fb861a825d814ca4cf8c1ae08d218f30b5ea7d0d4011b1
-generated: "2024-06-12T18:08:38.081013782Z"
+digest: sha256:46567b60fa47aefcf86775506b13deb4bf0e50a2037f5b35166d240ed7b357ae
+generated: "2024-08-26T15:55:59.8044991-03:00"

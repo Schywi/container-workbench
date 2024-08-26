@@ -23,7 +23,7 @@ import (
 // need to install manually helm and kubeconform
 const (
    k3sManifests = "/var/lib/rancher/k3s/server/manifests/"
-   namespaceName = "backend"
+   namespaceName = "argocd"
    dockerURL = "docker.io/rancher/k3s:v1.27.1-k3s1"
 )
 
@@ -76,8 +76,8 @@ func initK8sClient(t *testing.T, ctx context.Context , container *k3s.K3sContain
 
 // Copy temp files to a container
 // only works for one chart "backend"
-func withManifest(t *testing.T,ctx context.Context , container *k3s.K3sContainer) string{
-    pFile,pDir := renderHelmTemplate(t)
+func withManifest(t *testing.T,ctx context.Context , container *k3s.K3sContainer, name string) string{
+    pFile,pDir := renderHelmTemplate(t, name)
     targetManifestPath := filepath.Join(k3sManifests, filepath.Base(pFile))
 	err := container.CopyFileToContainer(ctx, pFile, targetManifestPath , int64(os.ModePerm))
 	if err != nil {
@@ -145,8 +145,12 @@ func validateHelmChart(filepath string) error{
 
 
 // Create a temporary directory and file to store the generated valid Helm template
-func renderHelmTemplate(t *testing.T) (string,string) {
-      helmChartPath, err :=  filepath.Abs("../../infra/helm_charts/charts/backend")
+func renderHelmTemplate(t *testing.T, name string) (string,string) {
+      if name == ""{
+        // the string should be checked what if it's a wrong one?
+        t.Fatal("Invalir manifest name") 
+      }
+      helmChartPath, err :=  filepath.Abs("../../infra/helm_charts/charts/" + name)
       if err != nil {
           t.Fatal(err)
       }
@@ -158,7 +162,7 @@ func renderHelmTemplate(t *testing.T) (string,string) {
           fmt.Println("Temp dir name err", err)
           //t.Fatal(err)
       }
-      path := filepath.Join(dir, "backend.yaml")
+      path := filepath.Join(dir, name+".yaml")
       fmt.Println("Temp dir name:", path)
       output,err := lintAndBuildHelmChart(t, helmChartPath)
       if err != nil {

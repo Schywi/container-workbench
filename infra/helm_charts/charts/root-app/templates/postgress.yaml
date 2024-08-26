@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudnative-pg
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/cloudnative-pg/charts
+    targetRevision: 1.23
+    chart: cloudnative-pg
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true ## delete all k8s resources
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

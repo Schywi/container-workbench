@@ -160,11 +160,45 @@ func normalizePath(path string) string {
 // Create argoCD chart to deploy backend
 // After database are already working inside the cluster - add e2e of session page to test the container back and frontend
 // Change backend code to allow using the secret envs.
+// CHECK https://www.arthurkoziel.com/setting-up-argocd-with-helm/ 
+// CHECK https://medium.com/@qdrddr/argocd-app-with-helm-from-oci-repo-e52066647d99
+// Create webhook to update the argocd when github triggers the action - https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
+// Add Github Authentication to argoCd https://argo-cd.readthedocs.io/en/stable/user-guide/private-repositories/
+func installArgoCD(t *testing.T,ctx context.Context , container *k3s.K3sContainer){
+	// Whenever argoCD dependencys change 
+	// run  helm repo add argo-cd https://argoproj.github.io/argo-helm
+    // helm dep update charts/argo-cd/
+
+	// helm template root-app/ | kubectl apply -f -
+	// need to install argocd chart first
+	// then install the root-app 
+	manifestName := "root-app"
+	path := withManifest(t,ctx,k.container,manifestName)
+	count,data, err := k.container.Exec(ctx, []string{"kubectl", "apply", "-f", path})
+	if err != nil {
+        t.Fatal(err)
+    }
+    if b, err := io.ReadAll(data); err == nil {
+        t.Logf("kubectl apply output: %s", string(b))
+        fmt.Print("ContainerExec","Count", count , "Data", string(b))
+    } 
+
+	// Should check for the status of the applications argo-CD and root-app 
+	// after it should delete the secrets created by helm
+    _,data, err = k.container.Exec(ctx, []string{"kubectl", "delete", "secret", "-l", "owner=helm,name=argo-cd"})
+	if b, err := io.ReadAll(data); err == nil {
+        fmt.Print("ContainerExec","Delete", string(b))
+    } 
+}
+
+
+
 func TestWithHelmManifest(t *testing.T) {
     ctx := context.Background()
-    path := withManifest(t,ctx,k.container)
+	manifestName := "argocd"
+    path := withManifest(t,ctx,k.container,manifestName)
     t.Run("WithManifest", func(t *testing.T) {
-        assert.Contains(t, normalizePath(path),  normalizePath(k3sManifests+"backend.yaml"), "Target manifest path should contain k3sManifests path")
+        assert.Contains(t, normalizePath(path),  normalizePath(k3sManifests+manifestName+".yaml"), "Target manifest path should contain k3sManifests path")
 	})
 
     // do not work if required namespaces not exist

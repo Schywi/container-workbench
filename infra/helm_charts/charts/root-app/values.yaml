@@ -1,0 +1,9 @@
+baseRepoUrl: https://github.com/arthurk/argocd-example-install.git
+## Check how to allow private repositories
+applications:
+  - name: root-app
+  - name: argo-cd ## let argocd manage itself
+  - name: backend
+    
+
+     

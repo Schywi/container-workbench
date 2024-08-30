@@ -1,6 +1,6 @@
 appName: backend
  
-namespace: backend
+namespace: default
 replicas: 1
 
 # ingress
@@ -8,14 +8,10 @@ ingressPodLabel: frontend
 egressPodLabel: database
 
 # Secret env
-envName: "CONNECTION_STRING"
-
-# secretName: backend_postgress
-configmap:
-  name: backend
-  data:
-    FRONT_END_URL: 'This app was deployed with helm!'
-
+secretNames:
+  - secret1-app
+  - secret2-redis
+ 
 service:
   port: 80
 

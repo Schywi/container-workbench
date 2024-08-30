@@ -47,7 +47,7 @@ func TestLintAndBuildHelmChart(t *testing.T) {
 		helmChartPath, err := filepath.Abs("../../infra/helm_charts/charts/backend")
 		require.NoError(t, err)
 
-		output,err := lintAndBuildHelmChart(t, helmChartPath)
+		output,err := lintAndBuildHelmChart(t, helmChartPath , "")
         require.NoError(t, err)
 		assert.NotEmpty(t, output.String(), "Output should not be empty")
 	})
@@ -59,7 +59,8 @@ func TestLintAndBuildHelmChart(t *testing.T) {
 func TestRenderHelmTemplate(t *testing.T) {
     t.Skip()
     t.Run("Successful Render", func(t *testing.T) {
-		path, dir := renderHelmTemplate(t)
+		name := "argo"
+		path, dir := renderHelmTemplate(t,name)
 		defer os.RemoveAll(dir)
 
 		assert.FileExists(t, path, "Rendered Helm template file should exist")
@@ -150,20 +151,6 @@ func normalizePath(path string) string {
 	return filepath.ToSlash(path)
 }
 
-// TODO:
-// Add Opentelimetry
-// Try to reach or ping containers created
-// Check for status of containers or resources created
-// Add Invalid helm chart to see if it get caught
-// Add redis and postgress helm charts
-// Create configmap and secret to connect Backend chart with redis and postgress
-// Create argoCD chart to deploy backend
-// After database are already working inside the cluster - add e2e of session page to test the container back and frontend
-// Change backend code to allow using the secret envs.
-// CHECK https://www.arthurkoziel.com/setting-up-argocd-with-helm/ 
-// CHECK https://medium.com/@qdrddr/argocd-app-with-helm-from-oci-repo-e52066647d99
-// Create webhook to update the argocd when github triggers the action - https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
-// Add Github Authentication to argoCd https://argo-cd.readthedocs.io/en/stable/user-guide/private-repositories/
 func installArgoCD(t *testing.T,ctx context.Context , container *k3s.K3sContainer){
 	// Whenever argoCD dependencys change 
 	// run  helm repo add argo-cd https://argoproj.github.io/argo-helm

@@ -42,6 +42,8 @@ spec:
         ports:
         - containerPort: {{ .port }}
         envFrom:
-        - configMapRef:
-            name: {{ $.Values.configmap.name }}-configmap
+        {{- range $.Values.secretNames }}
+          - secretRef:
+              name: {{ . }}
+        {{- end }}
 {{- end }}

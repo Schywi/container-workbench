@@ -3,18 +3,18 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: {{ $.Values.name }}
+  name: {{ .name }}
   finalizers:
   - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: {{ .Values.baseRepoUrl }}
-    path:  charts/{{ $.Values.name }}
-    targetRevision: HEAD
+    repoURL: {{ required "baseRepoUrl is required" $.Values.baseRepoUrl }}
+    path:  {{$.Values.baseDir}}/{{ .name }}
+    targetRevision: prismaIntegration
   destination:
     server: https://kubernetes.default.svc
-    namespace: default
+    namespace: {{$.Values.namespace}}
   syncPolicy:
     automated:
       selfHeal: true

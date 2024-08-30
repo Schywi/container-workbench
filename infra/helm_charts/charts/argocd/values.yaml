@@ -1,3 +1,8 @@
+env:
+      GITHUB_URL: ""
+      GITHUB_TOKEN: ""
+      GITHUB_USERNAME: ""
+namespace: default
 argo-cd:
   dex:
     enabled: false

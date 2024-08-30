@@ -1,0 +1,11 @@
+baseRepoUrl: "https://github.com/Schywi/artisy"
+## Check how to allow private repositories
+baseDir: infra/helm_charts/charts
+namespace: default
+applications:
+  - name: rootapp
+  - name: argocd ## let argocd manage itself
+  - name: backend
+    
+
+     

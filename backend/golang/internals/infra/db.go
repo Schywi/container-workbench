@@ -36,6 +36,21 @@ func SetupDB(dsn string) *bun.DB {
 	Db.AddQueryHook(bunotel.NewQueryHook(bunotel.WithDBName("mydb")))
 	return Db
 }
+func BuildDSN(){
+	username := os.Getenv("PG_USERNAME") // From the secret
+	password := os.Getenv("PG_PASSWORD") // From the secret
+	host := os.Getenv("DATABASE_SERVICE_HOST") // From your service
+	port := os.Getenv("PG_PORT") // From the secret
+	dbname := os.Getenv("PG_DATABASE") // From the secret
+	sslmode := "disable" // This could be set as an env variable if needed
+
+	if redisHost == "" || redisPassword == "" || redisURL == "" {
+		fmt.Println("One or more required environment variables are not set")
+		return
+	}
+	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s",
+	
+}
 func InitDB(dsn string) (*bun.DB) {
 	
 	//dsn := "postgres://postgres:@localhost:5432/test?sslmode=disable"

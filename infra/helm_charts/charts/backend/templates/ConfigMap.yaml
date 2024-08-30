@@ -1,8 +1,0 @@
-kind: ConfigMap 
-apiVersion: v1 
-metadata:
-  name: {{ .Values.configmap.name }}-configmap
-  namespace: {{ .Values.namespace }}
-data:
-  FRONT_END_URL: {{ .Values.configmap.data.FRONT_END_URL }}
-  

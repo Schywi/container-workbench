@@ -21,8 +21,8 @@ microservices:
     image:
       name: schwyi/backend-golang
       tag: latest
-  - name: backend-nodejs
-    port: 3000
-    image:
-      name: schwyi/backend-nodejs
-      tag: latest
+  #- name: backend-nodejs
+    #port: 3000
+    #image:
+    #  name: schwyi/backend-nodejs
+   #   tag: latest

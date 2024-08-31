@@ -4,6 +4,7 @@ import (
 	"testing"
 	"os"
 
+
 	"github.com/playwright-community/playwright-go"
 	 
 )
@@ -40,6 +41,8 @@ func TestMain(m *testing.M) {
 	if(err != nil) {
 		panic(err)
 	}
+	 
+   
     defer kContainer.Terminate(ctx)
 
 	k = &k3sContainer{container: kContainer , ctx: ctx}

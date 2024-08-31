@@ -9,8 +9,8 @@ egressPodLabel: database
 
 # Secret env
 secretNames:
-  - secret1-app
-  - secret2-redis
+  - postgresql
+  - redis
  
 service:
   port: 80

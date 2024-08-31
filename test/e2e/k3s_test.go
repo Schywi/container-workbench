@@ -4,6 +4,7 @@ import (
     "fmt"
 	
 	"context"
+	"strings"
     "io"
 	"os"
 	"time"
@@ -41,15 +42,16 @@ func TestRunCommand(t *testing.T) {
 	
 }
 
+// rewrite since code changed
 func TestLintAndBuildHelmChart(t *testing.T) {
     t.Skip()
 	t.Run("Build Helm Chart", func(t *testing.T) {
-		helmChartPath, err := filepath.Abs("../../infra/helm_charts/charts/backend")
-		require.NoError(t, err)
+		//helmChartPath, err := filepath.Abs("../../infra/helm_charts/charts/backend")
+		//require.NoError(t, err)
 
-		output,err := lintAndBuildHelmChart(t, helmChartPath , "")
-        require.NoError(t, err)
-		assert.NotEmpty(t, output.String(), "Output should not be empty")
+		//output,err := lintAndBuildHelmChart(t, helmChartPath, "")
+       // require.NoError(t, err)
+		//assert.NotEmpty(t, output.String(), "Output should not be empty")
 	})
 
 
@@ -180,25 +182,116 @@ func installArgoCD(t *testing.T,ctx context.Context , container *k3s.K3sContaine
 
 
 
+
+
+func TestInsertHelmValues(t *testing.T) {
+	tests := []struct {
+		name           string
+		templateStr    string
+		envs           map[string]string
+		expectedContent string
+		expectedError  bool
+	}{
+		{ // works
+			name:           "Success",
+			templateStr:    `key: {{ .key }}`,
+			envs:           map[string]string{"key": "value"},
+			expectedContent: "key: value",
+			expectedError:  false,
+		},
+		/*{
+			name:           "Invalid Template",
+			templateStr:    `key: {{ .key`, // Missing closing brace
+			envs:           map[string]string{"key": "value"},
+			expectedContent: "",
+			expectedError:  true,
+		},
+		{
+			name:           "Error Creating File",
+			templateStr:    `key: {{ .key }}`,
+			envs:           map[string]string{"key": "value"},
+			expectedContent: "",
+			expectedError:  true,
+		},
+	{
+			name:           "Error Executing Template",
+			templateStr:    `key: {{ .undefinedKey }}`,
+			envs:           map[string]string{}, // Undefined variable
+			expectedContent: "",
+			expectedError:  true,
+		},*/
+	}
+
+	// need to rewrite 
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.expectedError {
+				// Temporarily change tempPath to an invalid path
+				path, err := insertHelmValues(tt.templateStr, tt.envs, "/invalid/path")
+				assert.Equal(t,"",path)
+				assert.Error(t, err)
+				assert.Empty(t, path)
+				} else {
+				tempDir := t.TempDir()
+				path, err := insertHelmValues(tt.templateStr, tt.envs, tempDir)
+				assert.NotEqual(t,"",path)
+				assert.NoError(t, err)
+				data, readErr := os.ReadFile(path)
+				require.NoError(t, readErr)
+				assert.Equal(t, tt.expectedContent, strings.TrimSpace(string(data)))
+			}
+		})
+	}
+}
+
+func execCommandAndValidateOutput(t *testing.T, ctx context.Context, k *k3s.K3sContainer, args []string) {
+	count, data, err := k.Exec(ctx, args)
+    if err != nil {
+        t.Fatalf("Failed to execute command: %v", err)
+    }
+	output, err := io.ReadAll(data)
+	if err != nil {
+        t.Fatalf("Failed to read command output: %v", err)
+    }
+	result := string(output)
+	t.Logf("Command result %s",output)
+	if strings.Contains(result, "error") || strings.Contains(result, "invalid") {
+            t.Errorf("Error found in kubectl apply result")
+    }
+   
+    t.Logf("Executed command: %v\nOutput count: %d\nOutput: %s\n", args, count, result)
+}
+// Need to apply argocd and root-app at least one time to make argocd manage itself
 func TestWithHelmManifest(t *testing.T) {
-    ctx := context.Background()
-	manifestName := "argocd"
+	 
+    t.Logf("TestWithHElm")
+	ctx := context.Background()
+	// manifestName := "argocd"
+    manifestName := "argocd"
     path := withManifest(t,ctx,k.container,manifestName)
     t.Run("WithManifest", func(t *testing.T) {
         assert.Contains(t, normalizePath(path),  normalizePath(k3sManifests+manifestName+".yaml"), "Target manifest path should contain k3sManifests path")
 	})
+	t.Logf("BeforeApply")
+	 
+	cApply := []string{"kubectl", "apply", "-f", path}
+	execCommandAndValidateOutput(t,ctx,k.container,cApply)
+	t.Logf("BeforeSecrets")
+	
+	time.Sleep(240*time.Second)
+	manifestName = "rootapp"
+    path = withManifest(t,ctx,k.container,manifestName)
+    t.Run("WithManifest", func(t *testing.T) {
+        assert.Contains(t, normalizePath(path),  normalizePath(k3sManifests+manifestName+".yaml"), "Target manifest path should contain k3sManifests path")
+	})
+	root:= []string{"kubectl", "apply", "-f", path}
+	execCommandAndValidateOutput(t,ctx,k.container,root)
+	fmt.Print("BeforeSecrets")
 
-    // do not work if required namespaces not exist
-    count,data, err := k.container.Exec(ctx, []string{"kubectl", "apply", "-f", path})
-    
-    if b, err := io.ReadAll(data); err == nil {
-        t.Logf("kubectl apply output: %s", string(b))
-        fmt.Print("ContainerExec","Count", count , "Data", string(b))
-    } 
-
-    if err != nil {
-        t.Fatal(err)
-    }
+	time.Sleep(1200*time.Second)
+	cGetall := []string{"kubectl", "get", "applications"}
+	execCommandAndValidateOutput(t,ctx,k.container,cGetall)
+	assert.True(t,false)
 }
 
 

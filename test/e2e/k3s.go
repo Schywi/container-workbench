@@ -1,27 +1,27 @@
 package e2e
 
 import (
-    "bytes"
+	"bytes"
 	"context"
 	"fmt"
 	"os"
-    "os/exec"
+	//"strings"
+
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"text/template"
 	"time"
-    "text/template"
-    
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
 
-    "github.com/joho/godotenv"
+	"github.com/joho/godotenv"
 
 	"github.com/testcontainers/testcontainers-go/modules/k3s"
-    "github.com/yannh/kubeconform/pkg/validator"
-
+	"github.com/yannh/kubeconform/pkg/validator"
 )
 
 // need to install manually helm and kubeconform
@@ -53,6 +53,7 @@ func initK3sContainer() (ctx context.Context , container *k3s.K3sContainer, err 
     defer cancel()
 
     k3sContainer, err := k3s.Run(ctx, dockerURL)
+
     if err != nil {
        return nil,nil,err
     }
@@ -106,27 +107,6 @@ func runCommand(command string, args []string, input *bytes.Buffer) (bytes.Buffe
 	return output, err
 }
 
-// The Helm commands below are running in the current terminal and not inside the cluster or container."
-func lintAndBuildHelmChart(t *testing.T, chartPath string, valuesPath string) (bytes.Buffer,error){
-   
-    // This could be removed; you could use the lint package from helm instead.
-    lintCmd := exec.Command("helm", "lint", chartPath)
-    lintOutput, err := lintCmd.CombinedOutput()
-    t.Logf("helm lint output:\n%s", lintOutput)
-    if err != nil {
-        return bytes.Buffer{},fmt.Errorf("helm lint failed: %s\nOutput: %s", err, lintOutput)
-    }
-   
-    // Run helm template command
-    // Argocd chart need to have the env values updated first
-	helmOutput, err := runCommand("helm", []string{"template", chartPath, "-f", valuesPath}, nil)
-	if err != nil {
-		return bytes.Buffer{},fmt.Errorf("Failed to run helm template: %v\nOutput: %s", err, helmOutput.String())
-
-	}
-
-    return helmOutput, nil
-}
 
 // work with only one file
 func validateHelmChart(filepath string) error{
@@ -152,41 +132,90 @@ func validateHelmChart(filepath string) error{
 }
 
 
-// Create a temporary directory and file to store the generated valid Helm template
-func renderHelmTemplate(t *testing.T, name string) (string,string) {
-   // the string should be checked what if it's a wrong one?
-      if name == ""{
-        t.Fatal("Invalir manifest name") 
-      }
-      helmChartPath, err :=  filepath.Abs(baseChartPath + name)
-      if err != nil {
-          t.Fatal(err)
-      }
-      dir, err := os.MkdirTemp("","helm-manifests")
-      if err != nil {
-          fmt.Println("Temp dir name err", err)
-      }
-      path := filepath.Join(dir, name+".yaml")
-   
-      values := createTemplate()
-      envs := getEnvs()
-      valuesPath,err := insertHelmValues(values, envs,dir)
-      if err != nil {t.Fatal(err)}
-
-      output,err := lintAndBuildHelmChart(t, helmChartPath , valuesPath)
-      if err != nil {t.Fatal(err)}
-      err = os.WriteFile(path, output.Bytes(), os.ModeTemporary)
-      if err != nil {t.Fatal(err)}
-
-      err = validateHelmChart(path)
-      if err != nil {t.Fatal(err)}
-     
-      return path, dir
+// Creates a temporary directory and returns its path
+func createTempDir(t *testing.T) string {
+    dir, err := os.MkdirTemp("", "helm-manifests")
+    t.Logf("createTempDir: %s", dir)
+    checkError(t, err, "Failed to create temporary directory")
+    return dir
 }
+
+// Renders Helm values if required by the chart
+func renderHelmValuesIfNeeded(t *testing.T, chartName, tempDir string) string {
+    if chartName == "argocd" {
+        values := createTemplate()
+        envs := getEnvs()
+        valuesPath, err := insertHelmValues(values, envs, tempDir)
+        if valuesPath == "" {
+            checkError(t, err, "Failed to insert Helm values")
+        }
+        return valuesPath
+    }
+    return ""
+}
+
+// Constructs the Helm chart path
+func getHelmChartPath(t *testing.T, chartName string) string {
+    helmChartPath, err := filepath.Abs(baseChartPath + chartName)
+    t.Logf("getHelmChartPath: %s", helmChartPath)
+    checkError(t, err, "Failed to resolve Helm chart path")
+    return helmChartPath
+}
+
+// Writes Helm output to a file in the specified directory
+func writeHelmOutputToFile(t *testing.T, output bytes.Buffer, dir, fileName string) string {
+    path := filepath.Join(dir, fileName+".yaml")
+    err := os.WriteFile(path, output.Bytes(), os.ModeTemporary)
+    t.Logf("writeHelmOutputToFile: %s", path)
+    checkError(t, err, "Failed to write Helm output to file")
+    return path
+}
+
+// Lints and builds the Helm chart with optional values
+func lintAndBuildHelmChart(t *testing.T, chartPath string, valuesPath string) bytes.Buffer {
+    t.Log("lintAndBuildHelmChart input: ", chartPath )
+    lintCmd := exec.Command("helm", "lint", chartPath)
+    lintOutput, err := lintCmd.CombinedOutput()
+    t.Log("helm lint output: ", string(lintOutput))
+    
+    checkError(t, err, "Helm lint failed")
+
+    args := []string{"template", chartPath, "--include-crds"}
+    if valuesPath != "" {
+        args = append(args, "-f", valuesPath)
+    }
+
+    helmOutput, err := runCommand("helm", args, nil)
+    checkError(t, err, "Failed to run helm template")
+
+    return helmOutput
+}
+
+// Main function that orchestrates the Helm template rendering
+func renderHelmTemplate(t *testing.T, chartName string) (string, string) {
+    tempDir := createTempDir(t)
+    t.Log("renderHelmTemplate-tempDir: ", tempDir)
+    valuesPath := renderHelmValuesIfNeeded(t, chartName, tempDir)
+    t.Log("renderHelmTemplate-valuesPath: ", valuesPath)
+    helmChartPath := getHelmChartPath(t, chartName)
+    t.Log("renderHelmTemplate-helmChartPath:", helmChartPath)
+    helmOutput := lintAndBuildHelmChart(t, helmChartPath, valuesPath)
+
+    outputPath := writeHelmOutputToFile(t, helmOutput, tempDir, chartName)
+
+    return outputPath, tempDir
+}
+
+// Error handling is simplified and reused through this function
+func checkError(t *testing.T, err error, message string) {
+    if err != nil {
+        t.Fatalf("%s: %v", message, err)
+    }
+}
+
 
   // Create a temporary directory and file for the YAML output
   // insert helm values to file
-  // Check if it works
 func insertHelmValues(values string , envs map[string]string, tempPath string) (string,error){
     tmpl, err := template.New("values").Parse(values)
 	if err != nil {
@@ -194,7 +223,7 @@ func insertHelmValues(values string , envs map[string]string, tempPath string) (
 	}
   
 	path := filepath.Join(tempPath, "values.yaml")
-	file, err := os.Create(tempPath)
+	file, err := os.Create(path)
 	if err != nil {
 		return "",fmt.Errorf("Error creating YAML file: %v", err)
 	}

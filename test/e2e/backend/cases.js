@@ -42,6 +42,7 @@ function checkElementVisibility(page, testId, description) {
   }
 
 function iterateAndCheckCarouselElements(page, obj) {
+    if (!obj.testIdPrefix)  throw "InvalidObj";
     const {testIdPrefix,numElements, entity , timeToWait , hasStatus} = obj
     describe(`[UI Test] ${testIdPrefix} Verification`, () => {
       for (let i = 0; i < numElements; i++) {
@@ -59,6 +60,7 @@ function iterateAndCheckCarouselElements(page, obj) {
 
 
 async function checkCarouselStatus(page, hasStatus) {
+    if (!hasStatus.url)  throw "InvalidHasStatus";
     const {url, status,header} = hasStatus
     await page.on('request', async (request) => {
     if (request.url() !== url) {

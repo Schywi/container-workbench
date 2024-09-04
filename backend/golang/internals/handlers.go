@@ -28,6 +28,16 @@ func render(ctx *gin.Context, status int, template templ.Component) error {
 	return template.Render(ctx.Request.Context(), ctx.Writer)
 }
 
+
+func (app *Config) livenessHandler() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ctx.JSON(http.StatusOK, gin.H{
+			"data": "Alive",
+		})
+	}
+}
+
+
 // views
 func (app *Config) indexPageHandler() gin.HandlerFunc {
 	return func(ctx *gin.Context) {

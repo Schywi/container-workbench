@@ -24,6 +24,8 @@ export default async function () {
       await page.close();
     }
   }
+
+
 /*
   export const options = {
     scenarios: {

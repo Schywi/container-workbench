@@ -25,9 +25,12 @@ type RedisRepositoryImpl struct {}
 
 var Redis *redis.Client
  
-func InitRedis(options *redis.Options) {
-	log.Info().Interface("url",&options).Msg("InitRedis-url")
-	Redis = redis.NewClient(options)
+func InitRedis(url string) {
+	option := &redis.Options{
+		Addr: url,
+	}
+	log.Info().Interface("url",option).Msg("InitRedis-url")
+	Redis = redis.NewClient(option)
 }
 
 // do not marshal string to number 

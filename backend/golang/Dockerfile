@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.13.8-alpine3.11 as build
+FROM golang:1.23.0-alpine3.20 as build
 
 WORKDIR /app
 
@@ -13,8 +13,8 @@ RUN go mod download
 COPY . .
 
 # Build the Go app
-RUN CGO_ENABLED=0 go build -o app
-
+RUN  go build -o app
+# CGO_ENABLED=0
 # Final stage
 FROM alpine:3.11.3
 

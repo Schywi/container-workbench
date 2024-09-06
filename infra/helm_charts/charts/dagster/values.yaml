@@ -1,0 +1,31 @@
+dagster-user-deployments:
+  enabled: true
+  deployments:
+    - name: "dagster-deployment"
+      image:
+        repository: "schwyi/dagster"
+        tag: "latest"
+        pullPolicy: Always
+      dagsterApiGrpcArgs:
+        - "--python-file"
+        - "/app/main.py"  # Replace with the path to your Dagster definition
+      port: 3030
+      env: 
+       - name: URL
+         value: $data
+runLauncher:
+    module: dagster_k8s.launcher
+    class: K8sRunLauncher
+    config:
+      k8sRunLauncher:
+        runK8sConfig:
+          containerConfig: # raw config for the pod's main container
+            resources:
+              limits:
+                cpu: 100m
+                memory: 128Mi
+      job_namespace: "dagster"
+      image_pull_policy: "Always"
+      job_image: "schwyi/dagster"
+      annotations:
+         argocd.argoproj.io/hook: PostSync

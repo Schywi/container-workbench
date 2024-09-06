@@ -1,0 +1,17 @@
+# k6-resource-with-extensions.yml
+
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: k6-sample-with-extensions
+spec:
+  parallelism: 4
+  script:
+    args: ##  need to check
+      - run
+      - /path/to/script.js 
+  runner:
+    image: k6-extended:local
+    env:
+      - name: URL
+        value: xk6-influxdb=http://influxdb.somewhere:8086/demo

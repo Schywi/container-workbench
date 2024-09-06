@@ -1,11 +1,7 @@
-FROM python:3.8-slim
-
+# Stage 1: Builder Stage
+FROM python:alpine3.20 
+ 
 WORKDIR /app
-# Install Dagster and other dependencies
-RUN pip install dagster dagster-k8s && pip install python-dotenv
-
-# Copy your Dagster code
 COPY . .
-
-# Set the entrypoint
+RUN pip install  -r requirements.txt --no-compile --no-cache-dir
 ENTRYPOINT ["dagster", "api", "grpc"]

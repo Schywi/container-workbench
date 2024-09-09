@@ -1,0 +1,20 @@
+    - name: Install ArgoCD
+      ansible.builtin.command:
+        cmd: "helm install argocd {{ ARGO_DIR }}"
+
+    - name: Wait for 4 min
+      ansible.builtin.pause:
+        seconds: 240
+
+    - name: Install Root App
+      ansible.builtin.command:
+        cmd: "helm install rootapp {{ROOTAPP_DIR}}"
+
+    - name: Check Kubernetes applications
+      ansible.builtin.command:
+        cmd: kubectl get applications
+      register: kubectl_output
+
+    - name: Display kubectl output
+      ansible.builtin.debug:
+        msg: "{{ kubectl_output.stdout }}"

@@ -1,0 +1,12 @@
+
+    - name: Configure Helm to use kubeconfig
+      ansible.builtin.command:
+        cmd: helm init && helm status
+
+    - name: Lint Helm charts
+      ansible.builtin.command:
+        cmd: "helm lint {{ HELM_CHARTS_DIR }}"
+
+    - name: Validate Helm charts with Kubeconform
+      ansible.builtin.command:
+        cmd: "kubeconform -schema-location default -schema-location {{ CRD_SCHEMA }} -summary -output json {{ HELM_CHARTS_DIR }}"

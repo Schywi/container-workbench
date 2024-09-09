@@ -1,0 +1,24 @@
+    - name: Set k6 environment variables
+      set_fact:
+          CRD_SCHEMA: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          HELM_CHARTS_DIR: infra/helm_charts/charts/
+          ARGO_DIR: "{{HELM_CHARTS_DIR}}/argocd"
+          ROOTAPP_DIR: "{{HELM_CHARTS_DIR}}/rootapp"
+
+    - name: Install k3s in a container
+      include_tasks: ./tasks/install_k3s.yaml
+
+    - name: Install Helm and Kubeconform
+      include_tasks: ./tasks/install_tools.yaml
+
+    - name: Configure Helm
+      include_tasks: ./tasks/configure_helm.yaml
+      vars:
+        HELM_CHARTS_DIR: "{{ HELM_CHARTS_DIR }}"
+        CRD_SCHEMA: "{{ CRD_SCHEMA }}"
+
+    - name: Deploy Helm Charts
+      include_tasks: ./tasks/deploy_charts.yaml
+      vars:
+        ARGO_DIR: "{{ ARGO_DIR }}"
+        ROOTAPP_DIR: "{{ ROOTAPP_DIR }}"

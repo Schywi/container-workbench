@@ -1,0 +1,29 @@
+
+    - name: Pull k3s container image
+      community.docker.docker_image:
+        name: rancher/k3s
+        source: pull
+
+    - name: Run k3s container
+      community.docker.docker_container:
+        name: k3s
+        image: rancher/k3s
+        state: started
+        ports:
+          - "6443:6443"  # Expose k3s API server port
+        command: /usr/local/bin/k3s server
+        detach: true
+
+    - name: Install kubectl if not present
+      ansible.builtin.yum:
+        name: kubectl
+        state: present
+      when: ansible_facts.packages['kubectl'] is not defined
+
+    - name: Set up kubeconfig for kubectl
+      ansible.builtin.template:
+        src: kubeconfig.template
+        dest: ~/.kube/config
+      vars:
+        kubeconfig_path: "/var/lib/rancher/k3s/server/cred/kubeconfig"
+      become: true

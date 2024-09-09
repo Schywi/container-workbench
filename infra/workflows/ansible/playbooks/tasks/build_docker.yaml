@@ -1,0 +1,16 @@
+    - name: Build Docker Image
+      docker_image:
+        name: ${{ context }}-${{ dir }}
+        build:
+          path:  ./${{ context }}/${{ dir }}
+          dockerfile: "Dockerfile"
+        tag: "latest"
+        push: yes
+        state: present
+
+    - name: Deploy Docker Image to Registry
+      docker_image:
+        name: ${{ context }}-${{ dir }}
+        tag: "latest"
+        push: yes
+        state: present

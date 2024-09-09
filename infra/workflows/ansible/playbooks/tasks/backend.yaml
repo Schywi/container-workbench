@@ -1,0 +1,43 @@
+
+##- name: Test Golang Code
+  ##hosts: localhost
+  ##tasks:
+    - name: Install Go
+      apt:
+        name: golang
+        state: present
+      become: true
+
+    - name: Include database setup
+      include_tasks: database_setup.yaml
+
+    - name: Populate Data
+      command: go run Seed_go.go
+
+    - name: Run Golang Tests
+      register: test_result
+      command: go test ./{{ context }}/{{ dir }}/...
+      environment:
+        GO_ENV: development
+        PG_URL_STRING: "{{ pg_url_string }}"
+        REDIS_URL_STRING: "{{ redis_url_string }}"
+
+    - name: Build Backend Image
+      include_tasks: build_docker.yaml
+      vars:
+            context: "{{ context }}"
+            dir: "{{ dir }}"
+      when: test_result is succeeded
+
+    - name: |
+         Run Golang server
+         Descriptipon: server should run on localhost:8080
+      command: go run main.go
+      environment:
+        GO_ENV: development
+        PG_URL_STRING: "{{ pg_url_string }}"
+        REDIS_URL_STRING: "{{ redis_url_string }}"
+      args: 
+        chdir: "./{{ context }}/{{ dir }}"
+      when: test_result is succeeded
+

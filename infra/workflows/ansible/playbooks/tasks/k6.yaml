@@ -1,0 +1,48 @@
+- name: Set k6 environment variables
+  set_fact:
+        k6_env_vars:
+          URL: "http://localhost:8080"
+
+- name: |
+         Download Chrome seccomp profile
+         Descriptipon: Following grafana/k6 documentation
+  ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
+        dest: /tmp/chrome.json
+
+- name: Run k6 browser tests in Docker
+  register: k6_test_result
+  community.docker.docker_container:
+    name: k6_test
+    image: grafana/k6:master-with-browser
+    state: started
+    security_opts:
+      - seccomp=/tmp/chrome.json
+    cap_add:
+      - SYS_ADMIN
+    env:
+      URL: http://localhost:8080
+    volumes:
+      - "{{ context }}/{{ dir }}:/scripts"
+    command: run /scripts/script.js
+    autoremove: yes
+
+- name: Debug k6 test output
+  debug:
+      msg: "Docker said: {{ k6_test_result.container.Output | trim }}"
+      var: k6_test_result.stdout
+
+# - name: Assert k6 test success
+  # assert:
+    #   that:
+      #   - "k6_test_result is defined"
+        # - "k6_test_result.rc == 0"
+      # success_msg: "k6 test executed successfully."
+      # fail_msg: "k6 test failed."
+
+- name: Build Backend Image
+  include_tasks: build_docker.yaml
+  vars:
+      context: "{{ context }}"
+      dir: "{{ dir }}"
+  when: test_result is succeeded

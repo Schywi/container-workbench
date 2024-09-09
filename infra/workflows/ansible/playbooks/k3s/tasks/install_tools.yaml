@@ -1,0 +1,23 @@
+
+    - name: Download the Helm installation script
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+        dest: /tmp/get_helm.sh
+        mode: '0700'
+
+    - name: Install Helm
+      ansible.builtin.command:
+        cmd: /tmp/get_helm.sh
+        chdir: /tmp
+        creates: /usr/local/bin/helm
+
+    - name: Clean up the installation script
+      ansible.builtin.file:
+        path: /tmp/get_helm.sh
+        state: absent
+
+    - name: Install Kubeconform
+      ansible.builtin.get_url:
+        url: https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64
+        dest: /usr/local/bin/kubeconform
+        mode: '0755'

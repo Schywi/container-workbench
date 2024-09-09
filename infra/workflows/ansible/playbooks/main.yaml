@@ -1,0 +1,17 @@
+- name: Orchestrate Tasks
+  hosts: localhost
+  vars:
+    DAGSTER_DIR: infra/workflows/dagster
+    BACKEND_DIR: backend
+    E2E_TEST_DIR: test/e2e/backend
+    tasks_to_run:
+      - { context: "{{ BACKEND_DIR }}", dir: "backend", file: "./tasks/backend.yml" }
+      - { context: "{{ E2E_TEST_DIR }}", dir: "k6", file: "./tasks/k6.yaml" }
+      - { context: "{{ DAGSTER_DIR }}", dir: "dagster", file: "./tasks/build_docker.yml" }
+      - { context: "", dir: "k3s", file: "./k3s/k3s.yml" }
+
+  tasks:
+    - name: Run tasks in parallel
+      include_tasks: tasks_parallel.yml
+      vars:
+        tasks_to_run: "{{ tasks_to_run }}"

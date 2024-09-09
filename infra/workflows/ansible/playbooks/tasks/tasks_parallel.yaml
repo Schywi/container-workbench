@@ -1,0 +1,29 @@
+- name: Start async tasks
+  include_tasks: "{{ item.file }}"
+  async: 600
+  poll: 0
+  vars:
+    context: "{{ item.context }}"
+    dir: "{{ item.dir }}"
+  register: result
+  loop: "{{ tasks_to_run }}"
+  loop_control:
+    label: "{{ item.dir }}"
+
+- name: Wait for all tasks to complete
+  block:
+    - name: Wait for task completion
+      async_status:
+        jid: "{{ item.ansible_job_id }}"
+      register: task_status
+      until: task_status.finished
+      delay: 20
+      retries: 10
+      loop: "{{ result.results }}"
+      loop_control:
+        label: "{{ item.item.dir }}"  # Corrected to access the loop item properties
+
+  rescue:
+    - name: Print when errors occur
+      ansible.builtin.debug:
+        msg: 'I caught an error, can do stuff here to fix it, :-)'

@@ -7,5 +7,7 @@ applications:
   - name: argocd ## let argocd manage itself
   - name: backend
     
+dagster:
+  valuesPath: infra/helm_charts/tools_values/dagster
 
      

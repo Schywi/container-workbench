@@ -1,16 +1,21 @@
-    - name: Build Docker Image
-      docker_image:
-        name: ${{ context }}-${{ dir }}
-        build:
-          path:  ./${{ context }}/${{ dir }}
-          dockerfile: "Dockerfile"
+  - name: Set k6 environment variables
+    set_fact:
+        image_name: "{{ context }}-{{ dir }}:latest"
         tag: "latest"
-        push: yes
+
+  - name: Build Docker image
+    community.docker.docker_image:
+        name: "{{ context }}-{{ dir }}"
+        tag: "{{ tag }}"
+        build:
+          path: "./{{ context }}/{{ dir }}"
+          dockerfile: "Dockerfile"
         state: present
 
-    - name: Deploy Docker Image to Registry
-      docker_image:
-        name: ${{ context }}-${{ dir }}
-        tag: "latest"
-        push: yes
-        state: present
+  - name: Tag Docker image
+    command: docker tag {{ image_name }} {{ docker_registry_url }}/{{ image_name }}
+    
+  - name: Push Docker image to registry
+    community.docker.docker_image_push:
+        name: "{{ docker_registry_url }}/{{ image_name }}"
+        tag: "{{ tag }}"

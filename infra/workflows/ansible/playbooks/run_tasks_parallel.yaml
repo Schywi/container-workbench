@@ -1,0 +1,11 @@
+# run_tasks_parallel.yml
+- name: Run tasks in parallel on fake hosts
+  hosts: all
+  gather_facts: no
+  strategy: free
+  tasks:
+    - name: Execute tasks in parallel
+      include_tasks: "{{ ansible_file }}"
+      vars:
+        context: "{{ ansible_context }}"
+        dir: "{{ ansible_dir }}"

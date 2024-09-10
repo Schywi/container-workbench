@@ -18,14 +18,14 @@
     state: started
     security_opts:
       - seccomp=/tmp/chrome.json
-    cap_add:
-      - SYS_ADMIN
+    capabilities:  # Correct parameter for capabilities
+        - [SYS_ADMIN]
     env:
       URL: http://localhost:8080
     volumes:
       - "{{ context }}/{{ dir }}:/scripts"
     command: run /scripts/script.js
-    autoremove: yes
+    auto_remove: yes
 
 - name: Debug k6 test output
   debug:

@@ -1,17 +1,26 @@
-- name: Orchestrate Tasks
+- name: Orchestrate Tasks to run in parallel on fake hosts
   hosts: localhost
+  gather_facts: no
   vars:
-    DAGSTER_DIR: infra/workflows/dagster
-    BACKEND_DIR: backend
-    E2E_TEST_DIR: test/e2e/backend
-    tasks_to_run:
-      - { context: "{{ BACKEND_DIR }}", dir: "backend", file: "./tasks/backend.yml" }
-      - { context: "{{ E2E_TEST_DIR }}", dir: "k6", file: "./tasks/k6.yaml" }
-      - { context: "{{ DAGSTER_DIR }}", dir: "dagster", file: "./tasks/build_docker.yml" }
-      - { context: "", dir: "k3s", file: "./k3s/k3s.yml" }
-
+    docker_registry_url: "registry.example.com:5000"
+    image_name: "repo/image"
+    image_tag: "latest"
+    docker_username: "docker"
+    docker_password: "rekcod"
   tasks:
-    - name: Run tasks in parallel
-      include_tasks: tasks_parallel.yml
-      vars:
-        tasks_to_run: "{{ tasks_to_run }}"
+   # main.yml
+  - name: Prepare fake hosts
+    import_playbook: prepare_fake_hosts.yml
+  
+  # Load envs check https://stackoverflow.com/questions/60209185/ansible-environment-variables-from-env-file
+  - name: Log into DockerHub 
+    community.docker.docker_login:
+        username: "{{ docker_username }}"
+        password: "{{ docker_password }}"
+        state: present
+
+  - name: Run tasks in parallel
+    import_playbook: run_tasks_parallel.yml
+
+
+ 

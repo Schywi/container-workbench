@@ -1,0 +1,22 @@
+# prepare_fake_hosts.yml
+- name: Prepare fake hosts for parallel task execution
+  hosts: localhost
+  gather_facts: no
+  vars:
+    DAGSTER_DIR: infra/workflows/dagster
+    BACKEND_DIR: backend
+    E2E_TEST_DIR: test/e2e/backend
+    tasks_to_run:
+   ##   - { name: "backend", context: "{{ BACKEND_DIR }}", dir: "backend", file: "./tasks/backend.yaml" }
+   ##   - { name: "k6", context: "{{ E2E_TEST_DIR }}", dir: "k6", file: "./tasks/k6.yaml" }
+      - { name: "dagster", context: "{{ DAGSTER_DIR }}", dir: "dagster", file: "./tasks/build_docker.yaml" }
+   ##   - { name: "k3s", context: "", dir: "k3s", file: "./k3s/k3s.yaml" }
+
+  tasks:
+    - name: Add fake hosts for each task
+      add_host:
+        name: "fake-{{ item.name }}"
+        ansible_context: "{{ item.context }}"
+        ansible_dir: "{{ item.dir }}"
+        ansible_file: "{{ item.file }}"
+      loop: "{{ tasks_to_run }}"

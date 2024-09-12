@@ -1,0 +1,16 @@
+- name: Get env file content
+  slurp:
+      src: ./.env
+  register: env_file_result
+
+- name: Debug env_file_result
+  debug:
+      var: env_file_result
+
+- name: Parse environment
+  set_fact:
+      env_vars: "{{ (env_file_result.content | b64decode).split('\n') | map('regex_replace', '^#.*', '') | select | map('regex_replace', '([^=]*)=(.*)', '\\1: \\2') | join('\n') | from_yaml }}"
+    
+- name: Display environment variables
+  debug:
+      var: "{{ env_vars }}"

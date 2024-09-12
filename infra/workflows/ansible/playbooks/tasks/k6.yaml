@@ -45,4 +45,5 @@
   vars:
       context: "{{ context }}"
       dir: "{{ dir }}"
-  when: test_result is succeeded
+      username: "{{ username }}"
+  # when: test_result is succeeded

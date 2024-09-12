@@ -30,6 +30,7 @@
       vars:
             context: "{{ context }}"
             dir: "{{ dir }}"
+            username: "{{username}}"
      # when: test_result is succeeded
 
     - name: |

@@ -13,9 +13,9 @@
         state: present
 
   - name: Tag Docker image
-    command: docker tag {{ image_name }} {{ docker_registry_url }}/{{ image_name }}
+    command: docker tag {{ image_name }} {{ username }}/{{ image_name }}
     
   - name: Push Docker image to registry
     community.docker.docker_image_push:
-        name: "{{ docker_registry_url }}/{{ image_name }}"
+        name: "{{ username }}/{{ image_name }}"
         tag: "{{ tag }}"

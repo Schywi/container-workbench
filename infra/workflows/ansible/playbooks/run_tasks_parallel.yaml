@@ -9,3 +9,4 @@
       vars:
         context: "{{ ansible_context }}"
         dir: "{{ ansible_dir }}"
+        username: "{{ username }}"

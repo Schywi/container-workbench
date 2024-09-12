@@ -1,21 +1,32 @@
-  - name: Set k6 environment variables
+  - name: Set docker environment variables
     set_fact:
-        image_name: "{{ context }}-{{ dir }}:latest"
-        tag: "latest"
+        image_name: "{{ name }}:latest"
+
+#  - name: Logout into DockerHub using CLI 
+  #  command: docker logout
+  #  args:
+   #     executable: /bin/bash
 
   - name: Build Docker image
-    community.docker.docker_image:
-        name: "{{ context }}-{{ dir }}"
-        tag: "{{ tag }}"
-        build:
-          path: "./{{ context }}/{{ dir }}"
-          dockerfile: "Dockerfile"
-        state: present
+    command: docker build -t {{ image_name }} .
+    args:
+      executable: /bin/bash 
+      chdir: "{{dir}}"
 
+      
   - name: Tag Docker image
     command: docker tag {{ image_name }} {{ username }}/{{ image_name }}
-    
-  - name: Push Docker image to registry
-    community.docker.docker_image_push:
-        name: "{{ username }}/{{ image_name }}"
-        tag: "{{ tag }}"
+    args:
+      executable: /bin/bash
+
+  - name: Log in DockerHub using CLI 
+    command: docker login -u "{{ username }}" -p "{{ token }}" docker.io
+       ## echo "{{ token }}" | docker login -u "{{ username }}" --password-stdin
+    args:
+        executable: /bin/bash
+
+  - name: Push image to dockerhub
+    command: >
+       docker push {{ username }}/{{ image_name }}
+    args:
+      executable: /bin/bash

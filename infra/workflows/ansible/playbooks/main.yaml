@@ -1,51 +1,17 @@
 - name: Orchestrate Tasks to run in parallel on fake hosts
   hosts: localhost
   gather_facts: no
-  tasks:
-  - name: Get env file content
-    slurp:
-        src: ./.env
-    register: env_file_result
+  tasks: ## Add Check to see if the daemon is running succecfully and reject if it's not
+    - name: Run dockerd in the background with nohup
+      ansible.builtin.shell: |
+        nohup dockerd > /var/log/dockerd.log 2>&1 &
+      become: true
 
-  - name: Debug env_file_result
-    debug:
-      var: env_file_result
-
-  - name: Parse environment
-    set_fact:
-      env_vars: "{{ (env_file_result.content | b64decode).split('\n') | map('regex_replace', '^#.*', '') | select | map('regex_replace', '([^=]*)=(.*)', '\\1: \\2') | join('\n') | from_yaml }}"
-    
-  - name: Display environment variables
-    debug:
-       var: "{{ env_vars }}"
-
-  - name: Update docker community
-    command: ansible-galaxy collection install community.docker --force
-  - name: Check if Docker is installed
-    command: docker --version
-    register: docker_version
-    ignore_errors: yes
-
-  - name: Install Docker
-    package:
-      name: 
-      - docker-ce
-      - docker-ce-cli 
-      state: present
-    when: docker_version.failed
-
-  - name: Log into DockerHub using CLI - USE module isntead
-    command: >
-     echo "{{ env_vars.DOCKER_TOKEN }}" | docker login -u "{{ env_vars.DOCKER_USERNAME }}" --password-stdin
-    args:
-      executable: /bin/bash
- 
 - import_playbook: fake_hosts.yaml
 
 ## Only will be able to access dockerhub if it's the same HOST
 - import_playbook: run_tasks_parallel.yaml
-  vars:
-    username: "{{ hostvars['localhost']['env_vars']['DOCKER_USERNAME'] }}"
+
  
 
  

@@ -1,35 +1,22 @@
-- name: Run PostgreSQL Container
-  community.docker.docker_container:
-    name: postgres
-    image: postgres:latest
-    state: started
-    published_ports:
-      - "5432:5432"
-    env:
-      POSTGRES_PASSWORD: "password"
 
-- name: Run Redis Container
-  community.docker.docker_container:
-    name: redis
-    image: redis:latest
-    state: started
-    published_ports:
-      - "6379:6379"
+- name: Run Redis Container using Docker CLI
+  command: docker pull postgres:latest
+  register: postgres_pull
 
-- name: Wait for PostgreSQL to be ready
-  wait_for:
-    port: 5432
-    delay: 10
+- name: Run PostgreSQL Container using Docker CLI # 5432:5432
+  command: docker run -d --name postgres --net mynetwork -p 5432:5432 -e POSTGRES_USER  -e POSTGRES_PASSWORD -e POSTGRES_DB postgres:latest
+  environment:
+    POSTGRES_PASSWORD: password
+    POSTGRES_DB: mydb
+    POSTGRES_USER: postgres
+  when: postgres_pull.rc == 0
+  register: postgres_container_result
 
-- name: Wait for Redis to be ready
-  wait_for:
-    port: 6379
-    delay: 10
+- name: Run Redis Container using Docker CLI
+  command: docker pull redis:latest
+  register: redis_pull
 
-- name: Set PG_CONNECTION_STRING
-  set_fact:
-    pg_url_string: "postgres://postgres:password@localhost:5432/mydb"
-
-- name: Set REDIS_CONNECTION_STRING
-  set_fact:
-    redis_url_string: "redis://localhost:6379"
+- name: Run Redis Container using Docker CLI
+  command: docker run -d --name redis  --net mynetwork -p 6379:6379 redis:latest
+  when: redis_pull.rc == 0
+  register: redis_container_result

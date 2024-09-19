@@ -1,45 +1,46 @@
 # prepare_fake_hosts.yml
 - name: Prepare fake hosts for parallel task execution
   hosts: localhost
-  gather_facts: no
+  gather_facts: false
   vars:
     BASE_DIR:  workspace
     DAGSTER_DIR: infra/workflows/dagster
     BACKEND_DIR: backend/golang
     E2E_TEST_DIR: test/e2e/backend
     tasks_to_run:
-   ##   - { name: "backend", dir: "/{{BASE_DIR}}/{{ BACKEND_DIR }}", name: "backend-golang", file: "./tasks/backend.yaml" }
-   ##   - { name: "k6", dir: "/{{BASE_DIR}}/{{ E2E_TEST_DIR }}", name: "k6", file: "./tasks/k6.yaml" }
-      - { name: "dagster", dir: "/{{BASE_DIR}}/{{ DAGSTER_DIR }}", name: "dagster", file: "./tasks/build_docker.yaml" }
-   ##   - { name: "k3s", dir: "", name: "k3s", file: "./k3s/k3s.yaml" }
+      - { name: "backend", dir: "/{{BASE_DIR}}/{{ BACKEND_DIR }}", name: "backend-golang", file: "./tasks/backend.yaml" }
+    #  - { name: "k6", dir: "/{{BASE_DIR}}/{{ E2E_TEST_DIR }}", name: "k6", file: "./tasks/k6.yaml" }
+    ## WORKS  - { name: "dagster", dir: "/{{BASE_DIR}}/{{ DAGSTER_DIR }}", name: "dagster", file: "./tasks/build_docker.yaml" }
+    ## Works but need to fix backend , k6 and dagster containers in argocd  - { name: "k3s", dir: "", name: "k3s", file: "./k3s/k3s.yaml" }
 
   tasks:
     - name: Get env file content
+      no_log: true
       slurp:
           src: ./.env
       register: env_file_result
 
-    - name: Debug env_file_result
-      debug:
-        var: env_file_result
-
     - name: Parse environment
+      no_log: true
       set_fact:
         env_vars: "{{ (env_file_result.content | b64decode).split('\n') | map('regex_replace', '^#.*', '') | select | map('regex_replace', '([^=]*)=(.*)', '\\1: \\2') | join('\n') | from_yaml }}"
       
-    - name: Display environment variables
-      debug:
-        var: "{{ env_vars }}"
 
    
 
     - name: Add fake hosts for each task
+      no_log: true
       add_host:
         name: "fake-{{ item.name }}"
         ansible_name: "{{ item.name }}"
         ansible_dir: "{{ item.dir }}"
         ansible_file: "{{ item.file }}"
-        ansible_username: "{{ env_vars.DOCKER_USERNAME }}"
-        ansible_token: "{{ env_vars.DOCKER_TOKEN }}"
+        ansible_github:
+          url: "{{ env_vars.GITHUB_URL }}"
+          token: "{{ env_vars.GITHUB_TOKEN }}"
+          username: "{{ env_vars.GITHUB_USERNAME }}"
+        ansible_docker:
+          username: "{{ env_vars.DOCKER_USERNAME }}"
+          token: "{{ env_vars.DOCKER_TOKEN }}"
         ansible_connection: local
       loop: "{{ tasks_to_run }}"

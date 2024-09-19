@@ -11,9 +11,9 @@ spec:
     path: dagster
     targetRevision: 1.8.3
     chart: dagster
-    helm:
-      values: |
-        {{- include (print .dagster.valuesPath) . | nindent 2 }}
+    helm:    
+      valuesFiles: 
+       -   {{ .dagsterValues }}
   destination:
     server: https://kubernetes.default.svc
     namespace: default

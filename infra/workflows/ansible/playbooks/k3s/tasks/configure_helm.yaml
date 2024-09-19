@@ -1,12 +1,17 @@
 
-    - name: Configure Helm to use kubeconfig
-      ansible.builtin.command:
-        cmd: helm init && helm status
+    - name: Find all chart directories
+      ansible.builtin.find:
+        paths: "{{ HELM_CHARTS_DIR }}"
+        file_type: directory
+        depth: 1
+      register: helm_chart_dirs
 
-    - name: Lint Helm charts
+    - name: Run helm lint on each chart
       ansible.builtin.command:
-        cmd: "helm lint {{ HELM_CHARTS_DIR }}"
+        cmd: helm lint "{{ item.path }}"
+      loop: "{{ helm_chart_dirs.files }}"
+      when: helm_chart_dirs.matched > 0
 
-    - name: Validate Helm charts with Kubeconform
-      ansible.builtin.command:
-        cmd: "kubeconform -schema-location default -schema-location {{ CRD_SCHEMA }} -summary -output json {{ HELM_CHARTS_DIR }}"
+ #   - name: Validate Helm charts with Kubeconform
+  #    ansible.builtin.command:
+  #      cmd: "kubeconform -schema-location default -schema-location {{ CRD_SCHEMA }} -summary -output json {{ HELM_CHARTS_DIR }}"

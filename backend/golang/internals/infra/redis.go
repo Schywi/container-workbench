@@ -3,8 +3,8 @@ package infra
 import (
 	"context"
 	"encoding/json"
+	
 
-	"github.com/rs/zerolog/log"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -29,7 +29,6 @@ func InitRedis(url string) {
 	option := &redis.Options{
 		Addr: url,
 	}
-	log.Info().Interface("url",option).Msg("InitRedis-url")
 	Redis = redis.NewClient(option)
 }
 

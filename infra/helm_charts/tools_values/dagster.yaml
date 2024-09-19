@@ -12,7 +12,7 @@ dagster-user-deployments:
       port: 3030
       env: 
        - name: URL
-         value: $data
+         value: backend-golang-service.default.svc.cluster.local:80
 runLauncher:
     module: dagster_k8s.launcher
     class: K8sRunLauncher

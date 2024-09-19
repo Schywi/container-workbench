@@ -20,7 +20,8 @@
       executable: /bin/bash
 
   - name: Log in DockerHub using CLI 
-    command: docker login -u "{{ username }}" -p "{{ token }}" docker.io
+    no_log: true
+    command: docker login -u "{{ docker.username }}" -p "{{ docker.token }}" docker.io
        ## echo "{{ token }}" | docker login -u "{{ username }}" --password-stdin
     args:
         executable: /bin/bash

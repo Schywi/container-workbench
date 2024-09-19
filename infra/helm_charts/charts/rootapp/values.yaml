@@ -7,7 +7,8 @@ applications:
   - name: argocd ## let argocd manage itself
   - name: backend
     
-dagster:
-  valuesPath: infra/helm_charts/tools_values/dagster
+dagsterValues: infra/helm_charts/tools_values/dagster
+backendService: backend-golang-service
+ 
 
      

@@ -2,14 +2,16 @@ package infra
 
 import (
 	"context"
-	"database/sql"
+	//"database/sql"
 	"log"
 	
 	
 	"github.com/uptrace/bun/extra/bundebug"
 	"github.com/uptrace/bun/extra/bunotel"
 	"github.com/uptrace/bun/dialect/pgdialect"
-	"github.com/uptrace/bun/driver/pgdriver"
+	//"github.com/uptrace/bun/driver/pgdriver"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uptrace/bun"
 	 
 	
@@ -22,12 +24,22 @@ import (
 var Db *bun.DB
 
 
-
-
 func SetupDB(dsn string) *bun.DB {
 	// password just for test purposes
-	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
-
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		panic(err)
+	}
+	//config.PreferSimpleProtocol = true
+	pool, err := pgxpool.NewWithConfig(context.Background(), config)
+	if err != nil {
+		panic(err)
+	}
+	
+	sqldb := stdlib.OpenDBFromPool(pool)
+	sqldb.Ping()
+	//sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
+	sqldb.Query("SELECT * FROM reviews")
     Db = bun.NewDB(sqldb, pgdialect.New())
 	Db.AddQueryHook(bundebug.NewQueryHook(
 		bundebug.WithVerbose(true),

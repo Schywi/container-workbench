@@ -1,13 +1,23 @@
 # run_tasks_parallel.yml
 - name: Run tasks in parallel on fake hosts
   hosts: all
-  gather_facts: no
+  gather_facts: false
   strategy: free
+  environment:
+    KUBECONFIG: ~/.kube/config/k3s.yaml
+    REDIS_URL_STRING: "redis://localhost:6379"
+    PG_URL_STRING: "postgres://postgres:password@127.0.0.1:5432/mydb?sslmode=disable"
+
   tasks:
     - name: Execute tasks in parallel
       include_tasks: "{{ ansible_file }}"
       vars:
         name: "{{ ansible_name }}"
         dir: "{{ ansible_dir }}"
-        username: "{{ ansible_username }}"
-        token: "{{ ansible_token }}"
+        docker: 
+          username: "{{ ansible_docker.username }}"
+          token: "{{ ansible_docker.token }}"
+        github:
+          username: "{{ ansible_github.username }}"
+          token: "{{ ansible_github.token }}"
+          url: "{{ ansible_github.url }}"

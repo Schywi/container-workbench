@@ -1,31 +1,38 @@
 - name: Set k6 environment variables
   set_fact:
-        k6_env_vars:
-          URL: "http://localhost:8080"
-
+        URL: "http://localhost:8080"
+          
 - name: |
          Download Chrome seccomp profile
          Descriptipon: Following grafana/k6 documentation
-  ansible.builtin.get_url:
-        url: https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
-        dest: /tmp/chrome.json
+  ansible.builtin.command:
+      cmd: wget -O /tmp/chrome.json https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
 
-- name: Run k6 browser tests in Docker
+- name: Build Docker image
+  command: docker build -t {{ name }}:latest .
+  args:
+      executable: /bin/bash 
+      chdir: "{{dir}}"
+
+- name: Wait for the k6 tests to complete
+  wait_for:
+    port: 8080
+    host: localhost
+    delay: 120         # Wait 10 seconds before starting the checks
+    timeout: 140   
+  register: k6_wait
+  failed_when: k6_wait.elapsed >= 140
+
+- name: Run k6 browser tests in Docker using Docker CLI
+  command: >
+    docker run --rm --name k6_test
+    --security-opt seccomp=/tmp/chrome.json
+    --cap-add SYS_ADMIN
+    -e URL={{ URL }}
+    -v {{ dir }}:/scripts
+    {{ name }}:latest run /scripts/script.js 
+  when: k6_wait is defined and k6_wait.elapsed <= 140
   register: k6_test_result
-  community.docker.docker_container:
-    name: k6_test
-    image: grafana/k6:master-with-browser
-    state: started
-    security_opts:
-      - seccomp=/tmp/chrome.json
-    capabilities:  # Correct parameter for capabilities
-        - [SYS_ADMIN]
-    env:
-      URL: http://localhost:8080
-    volumes:
-      - "{{ context }}/{{ dir }}:/scripts"
-    command: run /scripts/script.js
-    auto_remove: yes
 
 - name: Debug k6 test output
   debug:
@@ -40,10 +47,10 @@
       # success_msg: "k6 test executed successfully."
       # fail_msg: "k6 test failed."
 
-- name: Build Backend Image
-  include_tasks: build_docker.yaml
-  vars:
-      context: "{{ context }}"
-      dir: "{{ dir }}"
-      username: "{{ username }}"
+#- name: Build Backend Image
+ # include_tasks: build_docker.yaml
+  #vars:
+   #   name: "{{ name }}"
+    #  dir: "{{ dir }}"
+     # username: "{{ username }}"
   # when: test_result is succeeded

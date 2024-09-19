@@ -1,9 +1,9 @@
-# k6-resource-with-extensions.yml
 
 apiVersion: k6.io/v1alpha1
 kind: TestRun
 metadata:
   name: k6-sample-with-extensions
+  namespace: default
 spec:
   parallelism: 4
   script:
@@ -11,7 +11,7 @@ spec:
       - run
       - /path/to/script.js 
   runner:
-    image: k6-extended:local
+    image: schwyi/backend-golang:latest
     env:
-      - name: URL
-        value: xk6-influxdb=http://influxdb.somewhere:8086/demo
+      - name: URL ## default http protocol
+        value: {{ .backendService }}.{{ .namespace }}.svc.cluster.local:80

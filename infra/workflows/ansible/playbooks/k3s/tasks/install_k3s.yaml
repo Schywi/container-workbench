@@ -1,29 +1,15 @@
 
     - name: Pull k3s container image
-      community.docker.docker_image:
-        name: rancher/k3s
-        source: pull
-
+      command: docker pull rancher/k3s:latest
     - name: Run k3s container
-      community.docker.docker_container:
-        name: k3s
-        image: rancher/k3s
-        state: started
-        ports:
-          - "6443:6443"  # Expose k3s API server port
-        command: /usr/local/bin/k3s server
-        detach: true
+      command:  docker run -d --privileged --name k3s -p 6443:6443 rancher/k3s:latest server  --token mygeneratedtoken
 
-    - name: Install kubectl if not present
-      ansible.builtin.yum:
-        name: kubectl
-        state: present
-      when: ansible_facts.packages['kubectl'] is not defined
+    - name: Wait for k3s to start
+      shell: "until docker exec k3s ls /etc/rancher/k3s/k3s.yaml; do sleep 5; done"
 
-    - name: Set up kubeconfig for kubectl
-      ansible.builtin.template:
-        src: kubeconfig.template
-        dest: ~/.kube/config
-      vars:
-        kubeconfig_path: "/var/lib/rancher/k3s/server/cred/kubeconfig"
-      become: true
+    - name: Copy kubeconfig from container to local environment
+      command: mkdir -p ~/.kube && docker cp k3s:/etc/rancher/k3s/k3s.yaml  ~/.kube/config
+    
+    - name: Set kubeconfig  new directory as env  
+      ansible.builtin.command: 
+        cmd: export KUBECONFIG=~/.kube/config/k3s.yaml

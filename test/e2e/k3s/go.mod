@@ -1,4 +1,4 @@
-module go_fullstack/test
+module go_fullstack/e2e/k3s
 
 go 1.22.4
 

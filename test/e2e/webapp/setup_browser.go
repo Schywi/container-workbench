@@ -1,0 +1,49 @@
+package webapp
+
+import (
+	"testing"
+	"github.com/playwright-community/playwright-go"
+)
+
+type G struct {
+	browser playwright.Browser
+}
+
+func SetupBrowser() G {
+	//err := playwright.Install()
+	//if err != nil {
+//panic("could not install Playwright: " + err.Error())
+	//}
+	pw, err := playwright.Run()
+	if err != nil {
+		panic("could not start Playwright: " + err.Error())
+	}
+	browser, err := pw.Chromium.Launch()
+	if err != nil {
+		panic("could not launch browser: " + err.Error())
+	}
+
+	return G{browser: browser}
+}
+
+func (g *G) CreatePage(t *testing.T, url string) playwright.Page {
+	t.Parallel()
+
+	context, err := g.browser.NewContext()
+	if err != nil {
+		t.Fatalf("could not create context: %v", err)
+	}
+	defer context.Close()
+
+	page, err := context.NewPage()
+	if err != nil {
+		t.Fatalf("could not create page: %v", err)
+	}
+
+	_, err = page.Goto(url)
+	if err != nil {
+		t.Fatalf("could not go to URL: %v", err)
+	}
+
+	return page
+}

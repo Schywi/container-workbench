@@ -1,4 +1,4 @@
-package e2e
+package k3s
 
 import (
     "context"

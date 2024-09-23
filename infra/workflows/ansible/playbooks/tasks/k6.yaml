@@ -1,6 +1,7 @@
 - name: Set k6 environment variables
   set_fact:
         URL: "http://localhost:8080"
+        # http://host.docker.internal:8080
           
 - name: |
          Download Chrome seccomp profile

@@ -3,9 +3,10 @@ package infra
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	
 
-
+   // "github.com/go-redis/redis"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -26,10 +27,19 @@ type RedisRepositoryImpl struct {}
 var Redis *redis.Client
  
 func InitRedis(url string) {
-	option := &redis.Options{
-		Addr: url,
+	//option := &redis.Options{
+	//	Addr: url,
+	//}
+	opt, err := redis.ParseURL(url)
+	if err != nil {
+		panic(err)
 	}
-	Redis = redis.NewClient(option)
+	Redis = redis.NewClient(opt)
+
+	// ping Database
+	val , err := Redis.Ping(context.Background()).Result()
+    fmt.Print("Redis Ping", val)
+
 }
 
 // do not marshal string to number 

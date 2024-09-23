@@ -1,4 +1,4 @@
-package e2e
+package k3s
 
 import (
 	"testing"
@@ -10,7 +10,7 @@ import (
 )
 
 
-type G struct {
+type F struct {
 	browser playwright.Browser
 }
 

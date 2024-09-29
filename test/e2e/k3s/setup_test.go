@@ -10,7 +10,7 @@ import (
 )
 
 
-type F struct {
+type G struct {
 	browser playwright.Browser
 }
 
@@ -37,15 +37,15 @@ var setup = func() func(t *testing.T) G {
 }()
 
 func TestMain(m *testing.M) {
-    ctx, kContainer,err := initK3sContainer()
-	if(err != nil) {
-		panic(err)
-	}
+   // ctx, kContainer,err := initK3sContainer()
+	//if(err != nil) {
+//		panic(err)
+//	}
 	 
    
-    defer kContainer.Terminate(ctx)
+ //   defer kContainer.Terminate(ctx)
 
-	k = &k3sContainer{container: kContainer , ctx: ctx}
+//	k = &k3sContainer{container: kContainer , ctx: ctx}
   
     code := m.Run()
     os.Exit(code)

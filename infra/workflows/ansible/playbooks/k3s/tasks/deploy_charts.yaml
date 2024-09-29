@@ -1,22 +1,22 @@
 
- 
-    - name: Install ArgoCD Helm chart with github environment
-      ansible.builtin.command: 
-        cmd: >
-        helm install argocd ./
-        --set env.GITHUB_URL={{ github.url }}
-        --set env.GITHUB_TOKEN={{ github.token }}
-        --set env.GITHUB_USERNAME={{ github.username }}
+    - name: Install ArgoCD Helm chart with GitHub environment
+      ansible.builtin.shell: >
+        helm install argocd ./ --set env.GITHUB_URL=$GITHUB_URL,env.GITHUB_TOKEN=$GITHUB_TOKEN,env.GITHUB_USERNAME=$GITHUB_USERNAME
       args:
-        chdir: "{{HELM_CHARTS_DIR}}{{ ARGO_DIR }}"
+        chdir: "{{ HELM_CHARTS_DIR }}{{ ARGO_DIR }}"
+      environment:
+        GITHUB_URL: "{{ github.url }}"
+        GITHUB_TOKEN: "{{ github.token }}"
+        GITHUB_USERNAME: "{{ github.username }}"
 
     - name: Wait for 4 min
-      ansible.builtin.pause:
-        seconds: 240
+      ansible.builtin.command: sleep 240
 
     - name: Install Root App
       ansible.builtin.command:
-        cmd: "helm install rootapp {{HELM_CHARTS_DIR}}{{ROOTAPP_DIR}}"
+        cmd: "helm install rootapp ./"
+      args:
+        chdir: "{{ HELM_CHARTS_DIR }}{{ ARGO_DIR }}"
 
     - name: Check Kubernetes applications
       ansible.builtin.command:

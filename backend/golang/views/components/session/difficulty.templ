@@ -11,7 +11,7 @@ templ Difficulty(difficulties []Difficulties) {
                 <span>How difficult was it? </span>
                 <div class="carousel-inner flex space-x-4">
                  for _, item := range difficulties {
-                        <div hx-post={"/session?difficulty="+ item.Name} id={item.Name} class={"relative w-full h-full bg-center bg-cover bg-no-repeat rounded-lg)" + item.Background}>
+                        <div data-testid={item.Name + "Template"} hx-post={"/session?difficulty="+ item.Name} id={item.Name} class={"relative w-full h-full bg-center bg-cover bg-no-repeat rounded-lg)" + item.Background}>
                                  <p class="absolute bottom-0 w-full text-white font-bold p-4 bg-[#171A1F]/[0.56]">{item.Name}</p>
                         </div>
                         }

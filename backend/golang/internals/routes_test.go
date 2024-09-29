@@ -113,6 +113,15 @@ func TestRoutes(t *testing.T) {
 				assert.NotNil(t, doc.Find(`[data-testid="carouselRewardTemplate"]`))
 			},
 		},
+		{       // Depends on data from /session cache
+			name:           "Show Rewards",
+			method:         "GET",
+			route:          "/session/reward",
+			expectedStatus: enums.HTTPStatusStopHtmxPolling,
+			expectedBody: func(doc *goquery.Document) {
+				assert.NotNil(t, doc.Find(`[data-testid="carouselRewardTemplate"]`))
+			},
+		},
 */
 	
 		

@@ -12,13 +12,14 @@ type G struct {
 func SetupBrowser() G {
 	//err := playwright.Install()
 	//if err != nil {
-//panic("could not install Playwright: " + err.Error())
+	//	panic("could not install Playwright: " + err.Error())
 	//}
 	pw, err := playwright.Run()
 	if err != nil {
 		panic("could not start Playwright: " + err.Error())
 	}
 	browser, err := pw.Chromium.Launch()
+	
 	if err != nil {
 		panic("could not launch browser: " + err.Error())
 	}
@@ -26,15 +27,15 @@ func SetupBrowser() G {
 	return G{browser: browser}
 }
 
-func (g *G) CreatePage(t *testing.T, url string) playwright.Page {
+func (g *G) CreatePage(t *testing.T, url string) (playwright.Page,  playwright.BrowserContext) {
 	t.Parallel()
 
 	context, err := g.browser.NewContext()
 	if err != nil {
 		t.Fatalf("could not create context: %v", err)
 	}
-	defer context.Close()
-
+	context.SetDefaultTimeout(5000)
+	
 	page, err := context.NewPage()
 	if err != nil {
 		t.Fatalf("could not create page: %v", err)
@@ -45,5 +46,5 @@ func (g *G) CreatePage(t *testing.T, url string) playwright.Page {
 		t.Fatalf("could not go to URL: %v", err)
 	}
 
-	return page
+	return page,context
 }

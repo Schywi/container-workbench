@@ -9,7 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog/log"
+	//"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/dto"
 	"go_fullstack/internals/enums"
@@ -22,7 +22,6 @@ import (
 const appTimeout = time.Second * 10
 
 func render(ctx *gin.Context, status int, template templ.Component) error {
-	log.Info().Interface("template",template).Msg("render")
 	ctx.Status(status)
 	template.Render(ctx.Request.Context(), os.Stdout)
 	return template.Render(ctx.Request.Context(), ctx.Writer)
@@ -92,7 +91,7 @@ func (app *Config) getMissionPageHandler() gin.HandlerFunc {
 
 		services := services.NewMissionServiceImpl(repos, userId)
 		mission , err := services.GetMissionsForToday(ctx)
-		fmt.Println("GetMissionsForToday:mission", mission)
+	//	fmt.Println("GetMissionsForToday:mission", mission)
 		if err != nil  || mission == nil{
 			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"message": enums.UnableToFetchTodayCardReviews,
@@ -101,7 +100,7 @@ func (app *Config) getMissionPageHandler() gin.HandlerFunc {
 			return 
 		}
 		component := sComponent.Mission(mission)
-		fmt.Println("GetMissionsForToday:component", component)
+		//fmt.Println("GetMissionsForToday:component", component)
 		render(ctx, http.StatusOK, component)
 	}
 }
@@ -135,7 +134,7 @@ func (app *Config) currentReviewPageHandler() gin.HandlerFunc {
 			ctx.Header("HX-Trigger", "endSession")
 			
 		}
-		log.Info().Interface("template",response).Msg("currentReviewPageHandler")
+	//	log.Info().Interface("template",response).Msg("currentReviewPageHandler")
 		render(ctx, response.Code, response.Data)
 	}
 }
@@ -183,7 +182,7 @@ func (app *Config) currentRewardPageHandler() gin.HandlerFunc {
 		view := services_views.InstantiateRewardView(repos,service,userID)
 		
 		response,err := view.GenerateUserRewardCarousel(ctx)
-		log.Info().Interface("response", response).Msg("GenerateUserRewardCarousel-handler")
+	//	log.Info().Interface("response", response).Msg("GenerateUserRewardCarousel-handler")
 		if err != nil || response == nil {
 			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"message": enums.UnableToUpdateCarousel,

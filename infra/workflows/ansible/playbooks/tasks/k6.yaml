@@ -1,44 +1,44 @@
-- name: Set k6 environment variables
-  set_fact:
-        URL: "http://localhost:8080"
+#- name: Set k6 environment variables
+ # set_fact:
+  #      URL: "http://host.docker.internal:8080"
         # http://host.docker.internal:8080
           
-- name: |
-         Download Chrome seccomp profile
-         Descriptipon: Following grafana/k6 documentation
-  ansible.builtin.command:
-      cmd: wget -O /tmp/chrome.json https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
+#- name: |
+ #        Download Chrome seccomp profile
+  #       Descriptipon: Following grafana/k6 documentation
+  #ansible.builtin.command:
+     #playwright does not need so much permissions - check https://playwright.dev/docs/docker
+    #  cmd: wget -O /tmp/chrome.json https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
 
-- name: Build Docker image
-  command: docker build -t {{ name }}:latest .
-  args:
-      executable: /bin/bash 
-      chdir: "{{dir}}"
+#- name: Build Docker image
+ # command: docker build -t {{ name }}:latest .
+  #args:
+   #   executable: /bin/bash 
+    #  chdir: "{{dir}}"
 
-- name: Wait for the k6 tests to complete
-  wait_for:
-    port: 8080
-    host: localhost
-    delay: 120         # Wait 10 seconds before starting the checks
-    timeout: 140   
-  register: k6_wait
-  failed_when: k6_wait.elapsed >= 140
+#- name: Wait for the k6 tests to complete
+  #wait_for:
+    #port: 8080
+    #host: localhost
+   # delay: 120         # Wait 10 seconds before starting the checks
+  #  timeout: 140   
+ # register: k6_wait
+ # failed_when: k6_wait.elapsed >= 140
 
-- name: Run k6 browser tests in Docker using Docker CLI
-  command: >
-    docker run --rm --name k6_test
-    --security-opt seccomp=/tmp/chrome.json
-    --cap-add SYS_ADMIN
-    -e URL={{ URL }}
-    -v {{ dir }}:/scripts
-    {{ name }}:latest run /scripts/script.js 
-  when: k6_wait is defined and k6_wait.elapsed <= 140
-  register: k6_test_result
+#- name: Run k6 browser tests in Docker using Docker CLI
+ # command: >
+  #  docker run --rm --name k6_test
+   # -e URL={{ URL }}
+   # {{ name }}:latest 
+  #when: k6_wait is defined and k6_wait.elapsed <= 140
+  #register: k6_test_result
+  #  --security-opt seccomp=/tmp/chrome.json
+  #  --cap-add SYS_ADMIN --ipc=host
 
-- name: Debug k6 test output
-  debug:
-      msg: "Docker said: {{ k6_test_result.container.Output | trim }}"
-      var: k6_test_result.stdout
+#- name: Debug k6 test output
+ # debug:
+  #    msg: "Docker said: {{ k6_test_result.container.Output | trim }}"
+   #   var: k6_test_result.stdout
 
 # - name: Assert k6 test success
   # assert:
@@ -48,10 +48,10 @@
       # success_msg: "k6 test executed successfully."
       # fail_msg: "k6 test failed."
 
-#- name: Build Backend Image
- # include_tasks: build_docker.yaml
-  #vars:
-   #   name: "{{ name }}"
-    #  dir: "{{ dir }}"
-     # username: "{{ username }}"
+- name: Build Backend Image
+  include_tasks: build_docker.yaml
+  vars:
+      name: "{{ name }}"
+      dir: "{{ dir }}"
+      username: "{{ username }}"
   # when: test_result is succeeded

@@ -2,32 +2,27 @@
     set_fact:
         image_name: "{{ name }}:latest"
 
-#  - name: Logout into DockerHub using CLI 
-  #  command: docker logout
-  #  args:
-   #     executable: /bin/bash
+  - name: Check if Docker image exists
+    command: docker images -q {{ image_name }}
+    register: docker_image_exists
+    ignore_errors: true  # Ignore errors if the image does not exist
 
   - name: Build Docker image
     command: docker build -t {{ image_name }} .
     args:
-      executable: /bin/bash 
-      chdir: "{{dir}}"
+      chdir: "{{ dir }}"
+    when: docker_image_exists.stdout == ""  # Only build if the image does not exist
 
       
   - name: Tag Docker image
     command: docker tag {{ image_name }} {{ username }}/{{ image_name }}
-    args:
-      executable: /bin/bash
 
   - name: Log in DockerHub using CLI 
     no_log: true
     command: docker login -u "{{ docker.username }}" -p "{{ docker.token }}" docker.io
        ## echo "{{ token }}" | docker login -u "{{ username }}" --password-stdin
-    args:
-        executable: /bin/bash
 
   - name: Push image to dockerhub
     command: >
        docker push {{ username }}/{{ image_name }}
-    args:
-      executable: /bin/bash
+

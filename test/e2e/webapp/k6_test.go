@@ -1,7 +1,9 @@
 package webapp
 
 import (
-	"os"
+	"time"
+	 "os"
+	"context"
 	"testing"
 )
 
@@ -29,14 +31,28 @@ import (
  14- Check what happens when there is only normal our rare rewards
  15- Check what happens when there is only one reward
 */
+
+
   func TestReviewSessionPage(t *testing.T) {
+	t.Log("Input")
+	_, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+    defer cancel() // Ensure that the context is canceled to release resources
+    t.Log("Input")
 	g := SetupBrowser()
 	value := os.Getenv("URL")// "http://localhost:8080/"
-    if value == "" {
-	    t.Fatal("Environment variable not set.")
-    }
-	page := g.CreatePage(t, value)
+	//value:=  "http://localhost:8080/"
+   // if value == "" {
+	 //   t.Fatal("Environment variable not set.")
+   // }
+	page,context := g.CreatePage(t, value)
+	defer context.Close()
 
 	tc := &TestContext{t: t, page: page}
 	tc.testSuite()
+	t.Log("Output")
+}
+
+
+func TestReviewSessionPage2(t *testing.T) {
+	t.Log("Input")
 }

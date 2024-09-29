@@ -6,6 +6,8 @@
       ansible.builtin.shell: |
         nohup dockerd > /var/log/dockerd.log 2>&1 &
       become: true
+    - name: Wait for the dockerd start
+      command: sleep 10
 
 - import_playbook: fake_hosts.yaml
 

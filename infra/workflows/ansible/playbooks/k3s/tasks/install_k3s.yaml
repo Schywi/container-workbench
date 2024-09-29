@@ -8,8 +8,11 @@
       shell: "until docker exec k3s ls /etc/rancher/k3s/k3s.yaml; do sleep 5; done"
 
     - name: Copy kubeconfig from container to local environment
-      command: mkdir -p ~/.kube && docker cp k3s:/etc/rancher/k3s/k3s.yaml  ~/.kube/config
+      shell: mkdir -p ~/.kube && docker cp k3s:/etc/rancher/k3s/k3s.yaml  ~/.kube/config
     
+   # - name: Set kubeconfig  new directory as env  
+    #  ansible.builtin.shell: cat ~/.kube/config/k3s.yaml
+     
     - name: Set kubeconfig  new directory as env  
-      ansible.builtin.command: 
-        cmd: export KUBECONFIG=~/.kube/config/k3s.yaml
+      ansible.builtin.shell: export KUBECONFIG=~/.kube/config/k3s.yaml
+     

@@ -41,9 +41,25 @@ spec:
           #  - ALL
         ports:
         - containerPort: {{ .port }}
-        envFrom:
-        {{- range $.Values.secretNames }}
-          - secretRef:
-              name: {{ . }}
+        env:
+        - name: ENVIRONMENT
+          value: {{ .enviroment }}
+        {{- range .Values.env }}
+        - name: {{ .name | upper }}_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .name }}
+              key: {{ .name }}-password
+        - name: {{ .name | upper }}_HOST
+          value: {{ .host }}
+        - name: {{ .name | upper }}_PORT
+          value: {{ .port }}
+        - name: {{ .name | upper }}_DB
+          value: {{ .db }}
+        - name: {{ .name | upper }}_USER
+          value: {{ .user }}
         {{- end }}
+
+
+    
 {{- end }}

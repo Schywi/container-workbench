@@ -1,14 +1,15 @@
-
-- name: Install Go
-  command: apk add go
-  become: true
     
-- name: Create docker bridge
-  command: docker network create mynetwork
+#- name: Create docker bridge
+ # command: docker network create mynetwork
     
-- name: Include database setup
-  include_tasks: database_setup.yaml
+#- name: Include database setup
+ # include_tasks: database_setup.yaml
 
+#- name: Download dependencies
+ # command: go mod download
+  #args: 
+   #  chdir: "{{ dir }}"
+     
 # - name: Populate Data  Need to fix
 #  command: go run Seed_go.go
 
@@ -16,30 +17,33 @@
     #  register: test_result
      # command: go test ./{{ context }}/{{ dir }}/...
       #environment:
-       # GO_ENV: development
+       # ENVIRONMENT: test
         #PG_URL_STRING: "{{ pg_url_string }}"
         #REDIS_URL_STRING: "{{ redis_url_string }}"
 
   
-- name: |
-         Run Golang server
-         Descriptipon: server should run on localhost:8080
-  command: nohup go run main.go > /var/log/golang.log 2>&1 &
-  environment:
-      GO_ENV: development
-  args: 
-     chdir: "{{ dir }}"
-  register: backend_server_ready
+- name: Build Backend Image
+  include_tasks: build_docker.yaml
+ # when: test_result is succeeded
+
+#- name: |
+ #        Run Golang server
+  #       Descriptipon: server should run on localhost:8080
+  #command: nohup go run main.go > /var/log/golang.log 2>&1 &
+  #environment:
+   #   GO_ENV: development
+      # Golang server uses the postgres and redis enviroment variables set in run_tasks_parallel.yaml
+  #args: 
+   #  chdir: "{{ dir }}"
+  #register: backend_server_ready
 # when: test_result is succeeded
 
-- name: Check Golang server logs for errors
-  command: grep -E 'error|Error' /var/log/golang.log
-  register: backend_error
-  failed_when: backend_error.stdout  != ''
-  changed_when: false
+#- name: Check Golang server logs for errors
+ # command: grep -E 'error|Error' /var/log/golang.log
+  #register: backend_error
+  #failed_when: backend_error.stdout  != ''
+  #changed_when: false
 
-#- name: Build Backend Image
- # include_tasks: build_docker.yaml
-# when: test_result is succeeded
+
 
 

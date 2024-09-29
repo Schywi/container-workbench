@@ -1,5 +1,5 @@
 
-- name: Run Redis Container using Docker CLI
+- name: Pull PostgreSQL Container using Docker CLI
   command: docker pull postgres:latest
   register: postgres_pull
 
@@ -12,13 +12,13 @@
   when: postgres_pull.rc == 0
   register: postgres_container_result
 
-- name: Wait for the k6 tests to complete
+- name: Wait for the postgres tests to complete
   wait_for:
     port: 8001
     host: localhost
-    delay: 240         # Wait 10 seconds before starting the checks  
+    delay: 10         # Wait 10 seconds before starting the checks  
 
-- name: Run Redis Container using Docker CLI
+- name: Pull Redis Container using Docker CLI
   command: docker pull redis:latest
   register: redis_pull
 

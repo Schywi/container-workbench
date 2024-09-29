@@ -1,6 +1,6 @@
 module go_fullstack/e2e/webapp
 
-go 1.22.4
+go 1.23
 
 require (
 	github.com/playwright-community/playwright-go v0.4501.1

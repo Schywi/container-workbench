@@ -24,7 +24,7 @@ const (
 
 
 func TestGenerateReviewCarousel(t *testing.T) {
-	t.Skip()
+	
 	g := setup(t)
 	context, err := g.browser.NewContext()
 	if err != nil {

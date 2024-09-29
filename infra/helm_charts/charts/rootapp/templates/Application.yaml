@@ -6,6 +6,12 @@ metadata:
   name: {{ .name }}
   finalizers:
   - resources-finalizer.argocd.argoproj.io
+  #labels:
+   # app.kubernetes.io/managed-by: "Helm"  # This label is required by Helm
+  #annotations:
+   # meta.helm.sh/release-name: {{ .name }} # Use Helm release name
+   # meta.helm.sh/release-namespace: {{$.Values.namespace}}  # Use Helm release namespace
+
 spec:
   project: default
   source:

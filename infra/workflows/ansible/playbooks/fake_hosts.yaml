@@ -6,13 +6,13 @@
     BASE_DIR:  workspace
     DAGSTER_DIR: infra/workflows/dagster
     BACKEND_DIR: backend/golang
-    E2E_TEST_DIR: test/e2e/backend
+    E2E_TEST_DIR: test/e2e/webapp
     tasks_to_run:
-      - { name: "backend", dir: "/{{BASE_DIR}}/{{ BACKEND_DIR }}", name: "backend-golang", file: "./tasks/backend.yaml" }
-    #  - { name: "k6", dir: "/{{BASE_DIR}}/{{ E2E_TEST_DIR }}", name: "k6", file: "./tasks/k6.yaml" }
-    ## WORKS  - { name: "dagster", dir: "/{{BASE_DIR}}/{{ DAGSTER_DIR }}", name: "dagster", file: "./tasks/build_docker.yaml" }
-    ## Works but need to fix backend , k6 and dagster containers in argocd  - { name: "k3s", dir: "", name: "k3s", file: "./k3s/k3s.yaml" }
-
+      #- { name: "backend", dir: "/{{BASE_DIR}}/{{ BACKEND_DIR }}", name: "backend-golang", file: "./tasks/build_docker.yaml" }
+     # - { name: "k6", dir: "/{{BASE_DIR}}/{{ E2E_TEST_DIR }}", name: "k6", file: "./tasks/build_docker.yaml" }
+    #  - { name: "dagster", dir: "/{{BASE_DIR}}/{{ DAGSTER_DIR }}", name: "dagster", file: "./tasks/build_docker.yaml" }
+      - { name: "k3s", dir: "", name: "k3s", file: "./k3s/k3s.yaml" }
+  ## Works but need to fix backend , k6 and dagster containers in argocd
   tasks:
     - name: Get env file content
       no_log: true

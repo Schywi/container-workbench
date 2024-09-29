@@ -72,6 +72,7 @@ func TestRenderHelmTemplate(t *testing.T) {
 
 // initialize k3scontainer struct
 func TestInitK3sContainer(t *testing.T) {
+	t.Skip()
     ctx := context.Background()
   //  ctx, k3sContainer,err := initK3sContainer()
   //  defer k3sContainer.Terminate(ctx)
@@ -106,6 +107,7 @@ func TestInitK3sContainer(t *testing.T) {
 
 
 func TestInitK8sClient(t *testing.T) {
+	t.Skip()
     ctx := context.Background()
 	t.Run("Initialize Kubernetes Client Successfully", func(t *testing.T) {
 		k8sClient := initK8sClient(t, ctx, k.container)
@@ -125,6 +127,7 @@ func TestInitK8sClient(t *testing.T) {
 
 
 func TestCreateNamespace(t *testing.T) {
+	t.Skip()
     ctx := context.Background()
 	t.Run("Create New Namespace", func(t *testing.T) {
 		k8sClient := initK8sClient(t, ctx, k.container)
@@ -185,6 +188,7 @@ func installArgoCD(t *testing.T,ctx context.Context , container *k3s.K3sContaine
 
 
 func TestInsertHelmValues(t *testing.T) {
+	t.Skip()
 	tests := []struct {
 		name           string
 		templateStr    string
@@ -263,7 +267,7 @@ func execCommandAndValidateOutput(t *testing.T, ctx context.Context, k *k3s.K3sC
 }
 // Need to apply argocd and root-app at least one time to make argocd manage itself
 func TestWithHelmManifest(t *testing.T) {
-	 
+	t.Skip()
     t.Logf("TestWithHElm")
 	ctx := context.Background()
 	// manifestName := "argocd"

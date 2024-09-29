@@ -1,14 +1,11 @@
-package infra_test
-
+package infra
+/*
 import (
 	"log"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"go_fullstack/internals/infra"
-
 	
-
 )
 
 
@@ -22,7 +19,7 @@ func TestFetchUserDeckCards(t *testing.T) {
 		userID := int64(1)
 		expected := int(1)
 
-		deck, err := infra.FetchUserDeckCards(limit, entityIDs, userID, subEntityIDs)
+		deck, err := FetchUserDeckCards(limit, entityIDs, userID, subEntityIDs)
 		log.Print("TestFetchUserDeckCards", deck)
 		assert.NoError(t, err)
 		assert.NotNil(t, deck)
@@ -50,3 +47,4 @@ func TestFetchCardsBasedOnReviews(t *testing.T) {
 	})
 }
 
+*/

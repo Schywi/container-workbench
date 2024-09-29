@@ -6,8 +6,7 @@ applications:
   - name: rootapp
   - name: argocd ## let argocd manage itself
   - name: backend
-    
-dagsterValues: infra/helm_charts/tools_values/dagster
+
 backendService: backend-golang-service
  
 

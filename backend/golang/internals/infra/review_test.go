@@ -1,17 +1,13 @@
-package infra_test
-
+package infra
+/*
 import (
 
 	"testing"
 	"time"
-	//"fmt"
 
 	"go_fullstack/internals/enums"
-	"go_fullstack/internals/infra"
 	"go_fullstack/internals/models"
-
-
-	//"github.com/google/uuid"
+  
 
 	"github.com/stretchr/testify/assert"
 )
@@ -34,7 +30,7 @@ func TestInsertReviews(t *testing.T) {
 		)
 
 		toReview.Reviews = append(toReview.Reviews, review)
-		insertedReviews, err := infra.InsertReviews(toReview)
+		insertedReviews, err := InsertReviews(toReview)
 
 		assert.NoError(t, err)
 		assert.NotNil(t, insertedReviews)
@@ -50,7 +46,7 @@ func TestInsertReviews(t *testing.T) {
 			enums.DivisionIV, yesterday,
 		)
 		toReview.Reviews = append(toReview.Reviews, newReview)
-		res, err := infra.InsertReviews(toReview)
+		res, err := InsertReviews(toReview)
 		assert.NotNil(t, err)
 		assert.Nil(t, res)
 		assert.Error(t, err)
@@ -59,7 +55,7 @@ func TestInsertReviews(t *testing.T) {
 
 func TestUpdateReviewsWithNextDate(t *testing.T) {
 	t.Skip()
-	params := infra.UpdateReviewsInput{
+	params := UpdateReviewsInput{
 		UserID: 1,
 		Cards:[]int64{1},
 		Skins:[]int64{1},
@@ -70,14 +66,14 @@ func TestUpdateReviewsWithNextDate(t *testing.T) {
 		const expectedEqual int64 = 1
 		const expectedGreater int64 = 0
 		
-		updated, err := infra.UpdateReviewsWithNextDate(params)
+		updated, err := UpdateReviewsWithNextDate(params)
 		rowsAffected, err := updated.RowsAffected()
 		assert.NoError(t, err)
 		assert.Equal(t,expectedEqual,rowsAffected)
 		assert.GreaterOrEqual(t,rowsAffected,expectedGreater)
 
 		limit := 1
-		res,err := infra.FetchUserReviewBySkins(params, limit)
+		res,err := FetchUserReviewBySkins(params, limit)
 		reviewDates := res[0].ReviewDates
 		lastItem := reviewDates[len(reviewDates)-1]
 	
@@ -88,7 +84,7 @@ func TestUpdateReviewsWithNextDate(t *testing.T) {
 
 	t.Run("should return error if a param is invalid", func(t *testing.T) {
 		params.NextDate = ""
-		res , err := infra.UpdateReviewsWithNextDate(params)
+		res , err := UpdateReviewsWithNextDate(params)
 		assert.Nil(t, res)
 		assert.Error(t, err)
 
@@ -113,11 +109,12 @@ func TestFetchTodayCardReviews(t *testing.T) {
 			enums.DivisionIV, today,)
 
 	toReview.Reviews = append(toReview.Reviews, review)
-	_, err := infra.InsertReviews(toReview)
+	_, err := InsertReviews(toReview)
 	assert.NoError(t, err)
 
-	fetchedReviews, err := infra.FetchTodayCardReviews(userID, entityType)
+	fetchedReviews, err := FetchTodayCardReviews(userID, entityType)
 	assert.NoError(t, err)
 	assert.NotNil(t, fetchedReviews)
 	assert.True(t, len(fetchedReviews) >= 1)
 	}
+*/

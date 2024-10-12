@@ -4,15 +4,23 @@
     - name: Run k3s container
       command:  docker run -d --privileged --name k3s -p 6443:6443 rancher/k3s:latest server  --token mygeneratedtoken
 
+  #  - name: Wait for k3s to start
+ #     shell: "until docker exec k3s ls /etc/rancher/k3s/k3s.yaml; do sleep 5; done"
     - name: Wait for k3s to start
-      shell: "until docker exec k3s ls /etc/rancher/k3s/k3s.yaml; do sleep 5; done"
+      command: sleep 10
+
+    - name: Create ~/.kube directory
+      command: mkdir -p ~/.kube
 
     - name: Copy kubeconfig from container to local environment
-      shell: mkdir -p ~/.kube && docker cp k3s:/etc/rancher/k3s/k3s.yaml  ~/.kube/config
+      command:  docker cp k3s:/etc/rancher/k3s/k3s.yaml  ~/.kube/config
+
+    - name: Wait for k3s to start
+      command: sleep 10
     
    # - name: Set kubeconfig  new directory as env  
     #  ansible.builtin.shell: cat ~/.kube/config/k3s.yaml
      
-    - name: Set kubeconfig  new directory as env  
-      ansible.builtin.shell: export KUBECONFIG=~/.kube/config/k3s.yaml
+   # - name: Set kubeconfig  new directory as env  
+     # ansible.builtin.shell: export KUBECONFIG=~/.kube/config/k3s.yaml
      

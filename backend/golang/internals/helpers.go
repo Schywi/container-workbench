@@ -7,32 +7,37 @@ import (
     "path/filepath"
 
 	"github.com/joho/godotenv"
+    "github.com/redis/go-redis/v9"
 )
 
 
 // GetEnvVariable retrieves the environment variable from the OS or loads it from the .env file if not found.
-func GetEnvVariable() (string,string) {
+func GetEnvVariable() (string,*redis.Options) {
+    // need to fix
     environment := os.Getenv("ENVIRONMENT")
-    var pg, redis string
+    var pg string //redis
+     
     fmt.Println("GetEnvVariable-currentEnviroment", environment)
     switch environment {
     case "local": // need to set manually , use set (cmd), export (shell) , #env(powershell)
         loadEnvFile()
         pg = os.Getenv("PG_URL_STRING");
-        redis = os.Getenv("REDIS_URL_STRING");
+      //  redis = os.Getenv("REDIS_URL_STRING");
     case "test":
         pg = os.Getenv("PG_URL_STRING");
-        redis = os.Getenv("REDIS_URL_STRING");
+       // redis = os.Getenv("REDIS_URL_STRING");
     case "dev", "prod":
         pg = buildPostgresURL()
-        redis = buildRedisURL()
+       // redisOp = buildRedisURL()
     default:
         log.Fatalf("Unknown environment: %s", environment)
     }
-    if pg == "" || redis == "" {
+    if pg == "" {
+        //|| redis == ""
         log.Fatalf("Database Url string not set: %s", environment)
     }
-    return pg,redis
+    redisOp := buildRedisURL()
+    return pg,redisOp
 }
 
 
@@ -49,15 +54,16 @@ func buildPostgresURL() string {
 	return pgURL
 }
 
-func buildRedisURL() string {
-	redisPassword := os.Getenv("REDIS_PASSWORD")
+func buildRedisURL() *redis.Options {
 	redisHost := os.Getenv("REDIS_HOST")
-	redisPort := os.Getenv("REDIS_PORT")
-    redisUser := os.Getenv("REDIS_USER")
-
-	redisURL := fmt.Sprintf("redis://%s:%s@%s:%s", redisUser, redisPassword, redisHost, redisPort)
-	log.Printf("Redis URL: %s", redisURL)
-	return redisURL
+    redisPort := os.Getenv("REDIS_PORT")
+    log.Printf("Redis URL: %s", redisHost)
+    option := &redis.Options{
+        Addr:	  redisHost+":"+redisPort,
+        Password: "", // no password set
+        DB:		  0,  // use default DB
+    }
+	return option
 }
 
 // loadEnvFile loads environment variables from the .env file located at a specific path.

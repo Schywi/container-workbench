@@ -40,10 +40,11 @@ import (
     t.Log("Input")
 	g := SetupBrowser()
 	value := os.Getenv("URL")// "http://localhost:8080/"
+	t.Log("URL", value)
 	//value:=  "http://localhost:8080/"
-   // if value == "" {
-	 //   t.Fatal("Environment variable not set.")
-   // }
+    if value == "" {
+	    t.Fatal("Environment variable not set.")
+    }
 	page,context := g.CreatePage(t, value)
 	defer context.Close()
 

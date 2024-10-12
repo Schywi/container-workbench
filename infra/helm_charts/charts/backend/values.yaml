@@ -10,13 +10,15 @@ egressPodLabel: database
 
 enviroment: dev
 env:
-  - name: postgresql
-    host: postgresql.default.svc.cluster.local
+  - name: postgres
+    host: postgres-service.default.svc.cluster.local
     port: "5432"
+    secretName: postgres-secret 
     user: postgres
     db: "mydb"
   - name: redis
-    host: redis-master.default.svc.cluster.local
+    secretName: redis
+    host: redis-service.default.svc.cluster.local
     port: "6379"
     user: redis
     db: "" # default
@@ -24,12 +26,12 @@ env:
 service:
   port: 80
 
-microservices:
-  - name: backend-golang
-    port: 8080
-    image:
-      name: schwyi/backend-golang
-      tag: latest
+name: backend-golang
+port: 8080
+image:
+  name: schwyi/backend-golang
+  tag: latest
+#microservices:
   #- name: backend-nodejs
     #port: 3000
     #image:

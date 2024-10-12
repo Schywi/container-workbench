@@ -24,19 +24,20 @@ WORKDIR app
 ENV TZ=America/Brazil \
     DEBIAN_FRONTEND=noninteractive
 COPY --from=builder /go/bin/playwright /bin/myapp /app/
-RUN apt-get update && apt-get install -y ca-certificates tzdata curl vim
+RUN apt-get update && apt-get install -y ca-certificates tzdata curl vim 
 ## RUN apt-get install -y  golang-go 
 RUN /app/playwright install chromium --with-deps && rm -rf /var/lib/apt/lists/*
 
 # Install Golang
 RUN curl -LO https://golang.org/dl/go1.23.1.linux-amd64.tar.gz && \
      rm -rf /usr/local/go && \
-     tar -C /usr/local -xzf go1.23.1.linux-amd64.tar.gz && \
-     export PATH=$PATH:/usr/local/go/bin && \
-     go version
+    tar -C /usr/local -xzf go1.23.1.linux-amd64.tar.gz 
+     # export PATH=$PATH:/usr/local/go/bin && \
+   #  go version
 
-
+ENV PATH="${PATH}:/usr/local/go/bin"
 
 ##  --with-deps nodejs
-## CMD ["sleep" , "4800"] - debug
-CMD ["go" , "test", "-timeout 120s"] 
+CMD ["sleep" , "4800"] 
+# "-timeout", "120s"
+## CMD ["go", "test"] 

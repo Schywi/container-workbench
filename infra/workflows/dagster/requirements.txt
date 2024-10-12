@@ -1,3 +1,5 @@
 dagster
 dagster-k8s
 python-dotenv
+dagster-postgres
+

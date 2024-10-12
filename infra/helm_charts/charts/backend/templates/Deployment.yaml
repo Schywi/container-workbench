@@ -1,33 +1,31 @@
-{{- range .Values.microservices }}
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .name }}-deployment
+  name: {{ $.Values.name }}-deployment
   namespace: {{ $.Values.namespace }}
   annotations:
     seccomp.security.alpha.kubernetes.io/pod: "docker/default"
   labels:
     app: {{ $.Values.appName }}
-    microservice: {{ .name }}
+    microservice: {{ $.Values.name }}
 spec:
   replicas: {{ $.Values.replicas }}
   selector:
     matchLabels:
       app: {{ $.Values.appName }}
       tier: {{ $.Values.appName }}
-      microservice: {{ .name }}
+      microservice: {{ $.Values.name }}
   template:
     metadata:
       labels:
         app: {{ $.Values.appName }}
         tier: {{ $.Values.appName }}
-        microservice: {{ .name }}
+        microservice: {{ $.Values.name }}
     spec:
       automountServiceAccountToken: false
       containers:
-      - name: {{ .name }}
-        image: "{{ .image.name }}:{{ .image.tag }}"
+      - name: {{ $.Values.name }}
+        image: "{{ $.Values.image.name }}:{{ $.Values.image.tag }}"
         #securityContext:
          # allowPrivilegeEscalation: false
           #readOnlyRootFilesystem: true
@@ -40,26 +38,22 @@ spec:
           #  - NET_RAW
           #  - ALL
         ports:
-        - containerPort: {{ .port }}
+        - containerPort: {{ $.Values.port }}
         env:
         - name: ENVIRONMENT
-          value: {{ .enviroment }}
+          value: {{  $.Values.enviroment }}
         {{- range .Values.env }}
         - name: {{ .name | upper }}_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .name }}
+              name: {{ .secretName }}
               key: {{ .name }}-password
         - name: {{ .name | upper }}_HOST
-          value: {{ .host }}
+          value: {{ .host | quote}}
         - name: {{ .name | upper }}_PORT
-          value: {{ .port }}
-        - name: {{ .name | upper }}_DB
-          value: {{ .db }}
+          value: {{ .port | quote}}
+        - name: "{{ .name | upper }}_DB"
+          value: {{ .db | quote}}
         - name: {{ .name | upper }}_USER
-          value: {{ .user }}
+          value: {{ .user | quote}}
         {{- end }}
-
-
-    
-{{- end }}

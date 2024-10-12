@@ -1,10 +1,18 @@
 
+    - name: Wait for cluster
+      ansible.builtin.command: sleep 10
+
+    - name: Check if cluster is ready
+      ansible.builtin.command: kubectl get pods
     - name: Install ArgoCD Helm chart with GitHub environment
+     # do not seem to work the envs are not set , run template first and filter by the argo-secret-repo
       ansible.builtin.shell: >
         helm install argocd ./ --set env.GITHUB_URL=$GITHUB_URL,env.GITHUB_TOKEN=$GITHUB_TOKEN,env.GITHUB_USERNAME=$GITHUB_USERNAME
       args:
         chdir: "{{ HELM_CHARTS_DIR }}{{ ARGO_DIR }}"
       environment:
+        # make sure token is not expired
+        KUBECONFIG: ~/.kube/config/k3s.yaml
         GITHUB_URL: "{{ github.url }}"
         GITHUB_TOKEN: "{{ github.token }}"
         GITHUB_USERNAME: "{{ github.username }}"
@@ -12,11 +20,22 @@
     - name: Wait for 4 min
       ansible.builtin.command: sleep 240
 
-    - name: Install Root App
+    - name: Template Root App
       ansible.builtin.command:
-        cmd: "helm install rootapp ./"
+        cmd: "helm template rootapp ./ > root.yaml"
       args:
         chdir: "{{ HELM_CHARTS_DIR }}{{ ARGO_DIR }}"
+    
+    - name: Install Root App
+      ansible.builtin.command:
+        cmd: "kubectl apply -f root.yaml"
+      environment:
+        KUBECONFIG: ~/.kube/config/k3s.yaml
+      args:
+        chdir: "{{ HELM_CHARTS_DIR }}{{ ARGO_DIR }}"
+
+    - name: Wait for root app
+      command: sleep 240
 
     - name: Check Kubernetes applications
       ansible.builtin.command:

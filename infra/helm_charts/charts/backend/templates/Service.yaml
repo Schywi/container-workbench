@@ -1,20 +1,19 @@
-{{- range .Values.microservices }}
----
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .name }}-service
+  name: {{ $.Values.name }}-service
   namespace: {{ $.Values.namespace }}
   labels:
     app: {{ $.Values.appName }}
-    microservice: {{ .name }}
+    microservice: {{ $.Values.name }}
 spec:
   ports:
   - port: {{ $.Values.service.port }}
     protocol: TCP
-    targetPort: {{ .port }}
+    targetPort: {{ $.Values.port }}
   selector:
     app: {{ $.Values.appName }}
     tier: {{ $.Values.appName }}
-    microservice: {{ .name }}
-{{- end }}
+    microservice: {{ $.Values.name }}
+
+

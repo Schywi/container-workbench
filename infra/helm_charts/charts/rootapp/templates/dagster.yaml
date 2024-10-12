@@ -2,6 +2,8 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: dagster
+  annotations:
+    argocd.argoproj.io/hook: PostSync
   finalizers:
   - resources-finalizer.argocd.argoproj.io
 spec:
@@ -13,6 +15,14 @@ spec:
     chart: dagster
     helm:    
       values: |
+         postgresql:
+              enabled: false
+              postgresqlHost: "postgres-service.default.svc.cluster.local"
+              postgresqlUsername: "postgres"
+              postgresqlPassword: "postgres"
+              postgresqlDatabase: "mydb"
+              service:
+                port: 5432
          dagster-user-deployments:
           enabled: true
           deployments:
@@ -26,24 +36,33 @@ spec:
                 - "/app/main.py"  # Replace with the path to your Dagster definition
               port: 3030
               env: 
+              - name: DAGSTER_PG_PASSWORD
+                value: postgres
               - name: URL
                 value: backend-golang-service.default.svc.cluster.local:80
           runLauncher:
             module: dagster_k8s.launcher
             class: K8sRunLauncher
             config:
+              envVars: 
+              - name: Test
+                value: postgres
+              - name: URL
+                value: backend-golang-service.default.svc.cluster.local:80
               k8sRunLauncher:
-                runK8sConfig:
-                  containerConfig: # raw config for the pod's main container
-                    resources:
-                      limits:
-                        cpu: 100m
-                        memory: 128Mi
+                jobMetadata:
+                  annotations:
+                    argocd.argoproj.io/hook: PostSync
+               # runK8sConfig:
+                  #containerConfig: # raw config for the pod's main container
+                   # resources:
+                    #  limits:
+                   #     cpu: 100m
+                  #      memory: 128Mi
               job_namespace: "dagster"
               image_pull_policy: "Always"
               job_image: "schwyi/dagster"
-              annotations:
-                argocd.argoproj.io/hook: PostSync
+              
   destination:
     server: https://kubernetes.default.svc
     namespace: default

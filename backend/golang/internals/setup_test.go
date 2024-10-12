@@ -21,7 +21,7 @@ func TestMain(m *testing.M) {
     url,redisC := integration.SetupDatabaseRedis()
     log.Info().Str("url", url)
     defer integration.TeardownDatabaseRedis(redisC)
-    infra.InitRedis(url)
+    //infra.InitRedis(url)
 
     infra.InitDB(integration.DatabaseUrl)
     dto.Init()

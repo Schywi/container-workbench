@@ -38,6 +38,6 @@ RUN curl -LO https://golang.org/dl/go1.23.1.linux-amd64.tar.gz && \
 ENV PATH="${PATH}:/usr/local/go/bin"
 
 ##  --with-deps nodejs
-CMD ["sleep" , "4800"] 
+## CMD ["sleep" , "4800"] 
 # "-timeout", "120s"
-## CMD ["go", "test"] 
+CMD ["go", "test --timeout 120s -v"] 

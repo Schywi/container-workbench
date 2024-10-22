@@ -38,8 +38,8 @@ spec:
               env: 
               - name: DAGSTER_PG_PASSWORD
                 value: postgres
-              - name: URL
-                value: backend-golang-service.default.svc.cluster.local:80
+              - name: SERVICE_NAME
+                value: backend-golang-service
           runLauncher:
             module: dagster_k8s.launcher
             class: K8sRunLauncher
@@ -47,8 +47,8 @@ spec:
               envVars: 
               - name: Test
                 value: postgres
-              - name: URL
-                value: backend-golang-service.default.svc.cluster.local:80
+              - name: SERVICE_NAME
+                value: backend-golang-service
               k8sRunLauncher:
                 jobMetadata:
                   annotations:

@@ -15,12 +15,17 @@ func (tc *TestContext) checkElementVisibility( testId string, description string
 	tc.t.Log("checkElementVisibility:input",testId)
 	tc.t.Run("should instantiate the "+ description, func(t *testing.T) {
 		element, err := tc.page.GetByTestId(testId).IsVisible()
-		tc.t.Log("checkElementVisibility:element",element)
-		if err != nil {
+		data,err := tc.page.Content()
+		
+		tc.t.Log("checkElementVisibility:element",data, element)
+		if err != nil  {
 			t.Fatalf("expected carousel HTML not found: %v", err)
 		}
 		assert.Nil(t, err)
 		assert.True(t, element)
+		if element == false {
+			t.Fatal("Element not visible. HTML could be not loaded correctly")
+		}
 	})
 }
 
@@ -99,6 +104,7 @@ func (tc *TestContext) checkMissionSelection() {
 
 	tc.t.Run("should click on mission button and check for mission request", func(t *testing.T) { 
 	  tc.page.Locator(`[data-testid="missionButtonTemplate"]`).Click()
+	 
 	  tc.checkRequestStatus("/mission", 200)
 	})
   }
@@ -110,6 +116,7 @@ func (tc *TestContext) checkDifficultySelection() {
 		tc.checkElementVisibility("difficultyTemplate", "Difficulty component is visible");
 		//tc.page.Locator("#hard").Click()
 		tc.page.Locator(`[data-testid="hardTemplate"]`).Click()
+		tc.page.Locator(`[data-testid="hardTemplate"]`).IsVisible()
 		tc.checkRequestStatus("/session?difficulty=hard", 202)
   })
 }

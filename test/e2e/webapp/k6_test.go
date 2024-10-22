@@ -34,18 +34,16 @@ import (
 
 
   func TestReviewSessionPage(t *testing.T) {
-	t.Log("Input")
+	t.Log("TestReviewSessionPage")
 	_, cancel := context.WithTimeout(context.Background(), 5*time.Second)
     defer cancel() // Ensure that the context is canceled to release resources
-    t.Log("Input")
-	g := SetupBrowser()
-	value := os.Getenv("URL")// "http://localhost:8080/"
-	t.Log("URL", value)
-	//value:=  "http://localhost:8080/"
-    if value == "" {
+	clusterIp := os.Getenv("CLUSTER_IP")// "http://localhost:8080/"
+	t.Log("CLUSTER_IP", clusterIp)
+	if clusterIp == "" {
 	    t.Fatal("Environment variable not set.")
     }
-	page,context := g.CreatePage(t, value)
+	g := SetupBrowser(clusterIp)
+	page,context := g.CreatePage(t)
 	defer context.Close()
 
 	tc := &TestContext{t: t, page: page}
@@ -53,7 +51,4 @@ import (
 	t.Log("Output")
 }
 
-
-func TestReviewSessionPage2(t *testing.T) {
-	t.Log("Input")
-}
+ 

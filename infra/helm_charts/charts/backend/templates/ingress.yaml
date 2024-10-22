@@ -7,27 +7,33 @@ metadata:
     nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
   rules:
-  - host: localhost
+  - host: argocd.localhost
     http:
       paths:
-    #  - path: /argocd
-    #    pathType: Prefix
-    #    backend:
-     #     service:
-      #      name: argocd-server
-      #      port:
-      #        number: 80
-      - path: / # argocd and dagster only work with root path / do not work with subpath
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: argocd-server
+            port:
+              number: 80
+  - host: dagster.localhost
+    http:
+      paths:
+      - path: /
         pathType: Prefix
         backend:
           service:
             name: dagster-dagster-webserver
             port:
               number: 80
-    ##  - path: /backend
-    ##    pathType: Prefix
-     ##   backend:
-      ##    service:
-         #   name: backend-golang-service
-       ##     port:
-         #     number: 80
+  - host: backend.localhost
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: backend-golang-service
+            port:
+              number: 80

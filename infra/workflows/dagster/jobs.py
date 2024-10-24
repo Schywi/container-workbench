@@ -36,7 +36,7 @@ def wait_and_check_k6_pod(context: OpExecutionContext,k8s_core_v1,namespace, job
         pod_phase = pods.items[0].status.phase  # Get the pod status
 
         context.log.info(f"Pod created: {pod_name} , Phase {pod_phase}")
-        handle_k6_pod_status(k8s_core_v1,pod_name,pod_phase,namespace)
+        handle_k6_pod_status(context,k8s_core_v1,pod_name,pod_phase,namespace)
 
     except ApiException as e:
         raise Failure(f"Failed to get pod from k6 job: {e}")
@@ -113,10 +113,10 @@ def create_k6_test_job(context: OpExecutionContext):
     k8s_batch_v1 = client.BatchV1Api() 
     k8s_core_v1 = client.CoreV1Api()
 
-    url = get_cluster_ip(k8s_core_v1, namespace)
-    job_name = create_k6_job(k8s_batch_v1, namespace, url=url)
+    url = get_cluster_ip(context,k8s_core_v1, namespace)
+    job_name = create_k6_job(context,k8s_batch_v1, namespace, url=url)
 
-    wait_and_check_k6_pod(k8s_core_v1,namespace,job_name)
+    wait_and_check_k6_pod(context,k8s_core_v1,namespace,job_name)
 
 
 # Dagster job

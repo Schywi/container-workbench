@@ -2,8 +2,6 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: dagster
-  annotations:
-    argocd.argoproj.io/hook: PostSync
   finalizers:
   - resources-finalizer.argocd.argoproj.io
 spec:

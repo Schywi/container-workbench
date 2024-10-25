@@ -8,6 +8,11 @@ applications:
   - name: backend
 
 backendService: backend-golang-service
+services:
+   backend:
+     name: backend-golang-service
+   dagster:
+     name: dagster-dagster-webserver
  
 
      

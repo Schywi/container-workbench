@@ -33,11 +33,18 @@ spec:
                 - "--python-file"
                 - "/app/main.py"  # Replace with the path to your Dagster definition
               port: 3030
+              envSecrets:
+              - name: my-secret  # Add your secret here
               env: 
               - name: DAGSTER_PG_PASSWORD
                 value: postgres
               - name: SERVICE_NAME
                 value: backend-golang-service
+              - name: ARGOCD_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: argocd-initial-admin-secret
+                    key: password
           runLauncher:
             module: dagster_k8s.launcher
             class: K8sRunLauncher
@@ -48,9 +55,13 @@ spec:
               - name: SERVICE_NAME
                 value: backend-golang-service
               k8sRunLauncher:
-                jobMetadata:
-                  annotations:
-                    argocd.argoproj.io/hook: PostSync
+                env:
+                - name: ARGOCD_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: argocd-initial-admin-secret
+                      key: password
+                 
                # runK8sConfig:
                   #containerConfig: # raw config for the pod's main container
                    # resources:

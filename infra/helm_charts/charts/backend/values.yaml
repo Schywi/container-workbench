@@ -17,7 +17,7 @@ env:
     user: postgres
     db: "mydb"
   - name: redis
-    secretName: redis
+    secretName: redis-secret
     host: redis-service.default.svc.cluster.local
     port: "6379"
     user: redis

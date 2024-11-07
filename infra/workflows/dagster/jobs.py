@@ -87,6 +87,7 @@ def create_k6_job(context: OpExecutionContext,k8s_batch_v1, namespace: str, url:
                         {
                             "name": "k6",
                             "image": "schwyi/k6",
+                            "imagePullPolicy": "IfNotPresent",
                             "env": [{"name": "CLUSTER_IP", "value": url}],
                         }
                     ],

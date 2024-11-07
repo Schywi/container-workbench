@@ -27,18 +27,14 @@ type RedisRepositoryImpl struct {}
 var Redis *redis.Client
  
 func InitRedis(url *redis.Options) {
-	//opt, err := redis.ParseURL(url)
-	//if err != nil {
-	//	panic(err)
-//	}
+    fmt.Print("InitRedis", url)
 	Redis = redis.NewClient(url)
-
-	// ping Database
 	val , err := Redis.Ping(context.Background()).Result()
+	fmt.Print("Redis Ping", val)
 	if err != nil {
-			panic(err)
+		panic(err)
 	}
-    fmt.Print("Redis Ping", val)
+
 }
 
 // do not marshal string to number 

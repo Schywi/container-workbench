@@ -14,30 +14,31 @@ import (
 // GetEnvVariable retrieves the environment variable from the OS or loads it from the .env file if not found.
 func GetEnvVariable() (string,*redis.Options) {
     // need to fix
+    loadEnvFile()
     environment := os.Getenv("ENVIRONMENT")
-    var pg string //redis
-     
     fmt.Println("GetEnvVariable-currentEnviroment", environment)
+
+    var pg , rUrl string //redis
+    var rOpt *redis.Options
+     
     switch environment {
-    case "local": // need to set manually , use set (cmd), export (shell) , #env(powershell)
-        loadEnvFile()
+    case "local", "test": // need to set manually , use set (cmd), export (shell) , #env(powershell)
         pg = os.Getenv("PG_URL_STRING");
-      //  redis = os.Getenv("REDIS_URL_STRING");
-    case "test":
-        pg = os.Getenv("PG_URL_STRING");
-       // redis = os.Getenv("REDIS_URL_STRING");
+        rUrl = os.Getenv("REDIS_URL_STRING");
+        opt, err := redis.ParseURL(rUrl)
+        if err != nil { panic(err)}
+        rOpt = opt
     case "dev", "prod":
         pg = buildPostgresURL()
-       // redisOp = buildRedisURL()
+        rOpt = buildRedisURL()
     default:
         log.Fatalf("Unknown environment: %s", environment)
     }
-    if pg == "" {
-        //|| redis == ""
+    if pg == "" || rOpt == nil {
         log.Fatalf("Database Url string not set: %s", environment)
     }
-    redisOp := buildRedisURL()
-    return pg,redisOp
+    
+    return pg,rOpt
 }
 
 

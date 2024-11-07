@@ -52,6 +52,7 @@ func SetupDB(dsn string) *bun.DB {
 
  
 func InitDB(dsn string) (*bun.DB) {
+	log.Printf("InitDBPG: %v", dsn)
 	//"postgres://postgres:@localhost:5432/test?sslmode=disable"
 	SetupDB(dsn)
 	

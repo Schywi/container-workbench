@@ -1,0 +1,47 @@
+package  canvas
+
+templ ColorPicker() {
+<div class="dropdown-content absolute top-10 left-1/2 transform -translate-x-1/2 text-white shadow-lg py-4 px-4 w-96 bg-[var(--color-dropdown-bg)] rounded-lg group-hover:opacity-100 opacity-0 transition-opacity flex space-x-4">
+  <div class="text-lg font-semibold pl-4 mb-4 text-gray-200 flex  justify-between ">
+    <span >Colors</span>
+    <button class="text-gray-400 hover:text-white transition duration-200">+</button>
+  </div>
+  
+<div class="grid grid-cols-12 grid-rows-10 gap-1">
+  <!-- Luminosity Row (Brightness from lightest to darkest) -->
+  <div class="w-8 h-8" style="background-color: #ffffff;"></div>
+  <div class="w-8 h-8" style="background-color: #eeeeee;"></div>
+  <div class="w-8 h-8" style="background-color: #dddddd;"></div>
+  <div class="w-8 h-8" style="background-color: #cccccc;"></div>
+  <div class="w-8 h-8" style="background-color: #bbbbbb;"></div>
+  <div class="w-8 h-8" style="background-color: #aaaaaa;"></div>
+  <div class="w-8 h-8" style="background-color: #888888;"></div>
+  <div class="w-8 h-8" style="background-color: #777777;"></div>
+  <div class="w-8 h-8" style="background-color: #666666;"></div>
+  <div class="w-8 h-8" style="background-color: #444444;"></div>
+  <div class="w-8 h-8" style="background-color: #222222;"></div>
+  <div class="w-8 h-8" style="background-color: #000000;"></div>
+
+  <!-- Hue Row 1 (Red: Bright to Dark) -->
+  <div class="w-8 h-8" style="background-color: #ffcccc;"></div>
+  <div class="w-8 h-8" style="background-color: #ff9999;"></div>
+  <div class="w-8 h-8" style="background-color: #ff6666;"></div>
+  <div class="w-8 h-8" style="background-color: #ff3333;"></div>
+  <div class="w-8 h-8" style="background-color: #ff0000;"></div>
+  <div class="w-8 h-8" style="background-color: #cc0000;"></div>
+  <div class="w-8 h-8" style="background-color: #990000;"></div>
+  <div class="w-8 h-8" style="background-color: #660000;"></div>
+  <div class="w-8 h-8" style="background-color: #330000;"></div>
+  <div class="w-8 h-8" style="background-color: #1a0000;"></div>
+  <div class="w-8 h-8" style="background-color: #800000;"></div>
+  <div class="w-8 h-8" style="background-color: #ff0000;"></div>
+  <!-- Add more rows for other hues if necessary -->
+</div>
+ <div class="mb-4">
+      <label class="block text-sm mb-1">Opacity</label>
+      <input type="range" min="0" max="100" value="100" class="w-full accent-purple-500">
+    </div>
+</div>
+}
+ 
+

@@ -2,13 +2,14 @@ package internals
 
 import (
 	"context"
-	"os"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
+
 	//"github.com/rs/zerolog/log"
 
 	"go_fullstack/internals/dto"
@@ -16,6 +17,7 @@ import (
 	"go_fullstack/internals/infra"
 	"go_fullstack/internals/services"
 	"go_fullstack/internals/services/views"
+	"go_fullstack/views"
 	sComponent "go_fullstack/views/components/session"
 )
 
@@ -30,9 +32,10 @@ func render(ctx *gin.Context, status int, template templ.Component) error {
 
 func (app *Config) livenessHandler() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{
-			"data": "Alive",
-		})
+		//ctx.JSON(http.StatusOK, gin.H{
+		//	"data": "Alive",
+		//})
+		render(ctx, http.StatusOK, views.IndexCanvas())
 	}
 }
 

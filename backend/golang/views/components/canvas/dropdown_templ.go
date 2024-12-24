@@ -23,15 +23,7 @@ func Dropdowns() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"flex space-x-8\"><!-- Icon 1 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><!-- Icon (using FontAwesome for example) --><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M10 2a8 8 0 100 16 8 8 0 000-16zm1 11H9v2h2v-2zm0-8H9v6h2V5z\"></path></svg></div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = Brush().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div><!-- Icon 2 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm5 1a3 3 0 100 6 3 3 0 000-6zm4 0a1 1 0 100 2 1 1 0 000-2zm-1 5h4a1 1 0 010 2H7a1 1 0 010-2h4z\"></path></svg></div><!-- Dropdown Modal -->")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("<div class=\"flex space-x-8\"><!-- Icon 1 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><!-- Icon (using FontAwesome for example) --><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M10 2a8 8 0 100 16 8 8 0 000-16zm1 11H9v2h2v-2zm0-8H9v6h2V5z\"></path></svg></div></div><!-- Icon 2 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm5 1a3 3 0 100 6 3 3 0 000-6zm4 0a1 1 0 100 2 1 1 0 000-2zm-1 5h4a1 1 0 010 2H7a1 1 0 010-2h4z\"></path></svg></div><!-- Dropdown Modal -->")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -39,15 +31,7 @@ func Dropdowns() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div><!-- Icon 3 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M17 11H3a1 1 0 010-2h14a1 1 0 010 2z\"></path></svg></div><!-- Dropdown Modal -->")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = Mission().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div></div>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("</div><!-- Icon 3 with dropdown --><div class=\"relative icon group\"><div class=\"cursor-pointer\"><svg class=\"w-6 h-6\" fill=\"currentColor\" viewBox=\"0 0 20 20\"><path d=\"M17 11H3a1 1 0 010-2h14a1 1 0 010 2z\"></path></svg></div><!-- Dropdown Modal --></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

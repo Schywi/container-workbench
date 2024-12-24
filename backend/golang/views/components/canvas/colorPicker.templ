@@ -9,18 +9,23 @@ templ ColorPicker() {
   
 <div class="grid grid-cols-12 grid-rows-10 gap-1">
   <!-- Luminosity Row (Brightness from lightest to darkest) -->
-  <div class="w-8 h-8" style="background-color: #ffffff;"></div>
+/*  <div class="w-8 h-8" style="background-color: #ffffff;"></div>
   <div class="w-8 h-8" style="background-color: #eeeeee;"></div>
   <div class="w-8 h-8" style="background-color: #dddddd;"></div>
   <div class="w-8 h-8" style="background-color: #cccccc;"></div>
   <div class="w-8 h-8" style="background-color: #bbbbbb;"></div>
   <div class="w-8 h-8" style="background-color: #aaaaaa;"></div>
-  <div class="w-8 h-8" style="background-color: #888888;"></div>
-  <div class="w-8 h-8" style="background-color: #777777;"></div>
-  <div class="w-8 h-8" style="background-color: #666666;"></div>
+  <div class="w-8 h-8" style="background-color: #888888;"></div>*/
+  <div hx-get="http://localhost:5000/color" 
+  hx-trigger="click"
+  hx-request='{"noHeaders": true}'
+  hx-on="htmx:configRequest: event.detail.headers=''; event.detail.headers['Content-Type']='application/x-www-form-urlencoded; charset=UTF-8'"
+  hx-vals='{"color": "#777777"}' 
+  class="cursor-pointer w-8 h-8" style="background-color: #777777;"></div>
+/*  <div class="w-8 h-8" style="background-color: #666666;"></div>
   <div class="w-8 h-8" style="background-color: #444444;"></div>
   <div class="w-8 h-8" style="background-color: #222222;"></div>
-  <div class="w-8 h-8" style="background-color: #000000;"></div>
+  <div class="w-8 h-8" style="background-color: #000000;"></div>*/
 
   <!-- Hue Row 1 (Red: Bright to Dark) -->
   <div class="w-8 h-8" style="background-color: #ffcccc;"></div>

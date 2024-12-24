@@ -2,6 +2,7 @@ package  canvas
 
 import (
   "fmt"
+  "strings"
 )
 
 type BrushPreset struct {
@@ -48,7 +49,14 @@ templ Brush() {
     <!-- Brush List Column -->
     <div class="flex flex-col space-y-4 w-3/4">
       for _, item := range brushPresets(){
-       <div class="brush-item group cursor-pointer bg-[var(--color-dropdown-hover)] hover:bg-gray-600 rounded-lg p-2 transition-colors">
+       <div class="cursor-pointer brush-item group cursor-pointer bg-[var(--color-dropdown-hover)] hover:bg-gray-600 rounded-lg p-2 transition-colors"
+       hx-get="http://localhost:5000/brush"
+       hx-trigger="click"
+       hx-request='{"noHeaders": true}'
+       hx-on="htmx:configRequest: event.detail.headers=''; event.detail.headers['Content-Type']='application/x-www-form-urlencoded; charset=UTF-8'"
+       hx-vals={strings.Replace(`{"preset": "value"}`, "value", item.Name, 1)
+       }
+       >
           <p class="text-xs text-left text-[var(--color-icon)] pb-1">{item.Name}</p>
           <img src={item.Image} class="w-full h-16 object-cover rounded-lg mb-2" />
         </div>

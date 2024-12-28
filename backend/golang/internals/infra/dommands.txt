@@ -1,0 +1,2 @@
+ air -c .air.toml - run live server
+ go test -run TestInitDB - run tests

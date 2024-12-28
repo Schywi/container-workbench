@@ -3,6 +3,7 @@ package infra
 import (
 	"context"
 	"testing"
+	"strings"
 
 	
 	"github.com/stretchr/testify/assert"
@@ -12,7 +13,7 @@ import (
 )
 
 
-func TestInitDB(t *testing.T) {
+func TestInitDB2(t *testing.T) {
 	//log.Printf("TestInitDB-input")
 	t.Skip()
 	ctx := context.Background()
@@ -37,5 +38,35 @@ func TestInitDB(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t,len(expectedTables),count , "Should create all tables")
 }
+
+func TestInitDB(t *testing.T) {
+	// Initialize the database (if not already initialized)
+	InitDB()
+
+	ctx := context.Background()
+
+	// List of expected table names
+	expectedTables := []string{
+		enums.CardEntity,
+		enums.ReviewEntity,
+		enums.QuotesEntity,
+		enums.SkinsEntity,
+		enums.UserEntity,
+		enums.UserCardsEntity,
+		enums.SessionEntity,
+	}
+
+	// Query sqlite_master to check for table existence
+	var existingTables []string
+	query := `
+	    SELECT name 
+	    FROM sqlite_master 
+	    WHERE type='table' AND name IN (?` + strings.Repeat(", ?", len(expectedTables)-1) + `)
+	`
+	err := Db.NewRaw(query, bun.In(expectedTables)).Scan(ctx, &existingTables)
+	assert.NoError(t, err)
+	assert.ElementsMatch(t, expectedTables, existingTables, "All expected tables should exist")
+}
+
 
 

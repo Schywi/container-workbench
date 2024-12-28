@@ -2,28 +2,31 @@ package infra
 
 import (
 	"context"
-	//"database/sql"
+	"database/sql"
 	"log"
 	
 	
 	"github.com/uptrace/bun/extra/bundebug"
-	"github.com/uptrace/bun/extra/bunotel"
-	"github.com/uptrace/bun/dialect/pgdialect"
+//	"github.com/uptrace/bun/extra/bunotel"
+	//"github.com/uptrace/bun/dialect/pgdialect"
 	//"github.com/uptrace/bun/driver/pgdriver"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/jackc/pgx/v5/pgxpool"
+//	"github.com/jackc/pgx/v5/stdlib"
+//	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uptrace/bun"
 	 
 	
 	"go_fullstack/internals/models"
+	"github.com/uptrace/bun/driver/sqliteshim"
+	"github.com/uptrace/bun/dialect/sqlitedialect"
 	
 )
 
  
 
-var Db *bun.DB
 
 
+
+/*
 func SetupDB(dsn string) *bun.DB {
 	// password just for test purposes
 	config, err := pgxpool.ParseConfig(dsn)
@@ -49,12 +52,31 @@ func SetupDB(dsn string) *bun.DB {
 	Db.AddQueryHook(bunotel.NewQueryHook(bunotel.WithDBName("mydb")))
 	return Db
 }
-
+*/
  
-func InitDB(dsn string) (*bun.DB) {
-	log.Printf("InitDBPG: %v", dsn)
+
+var Db *bun.DB
+
+
+// SetupSQLite initializes a SQLite database connection
+func SetupSQLite() *bun.DB {
+	sqldb, err := sql.Open(sqliteshim.ShimName, "file::memory:?cache=shared")
+	if err != nil {
+		panic(err)
+	}
+
+	db := bun.NewDB(sqldb, sqlitedialect.New())
+	db.AddQueryHook(bundebug.NewQueryHook(
+		bundebug.WithVerbose(true),
+		bundebug.FromEnv("BUNDEBUG"),
+	))
+	return db
+}
+
+func InitDB() (*bun.DB) {
+	// dsn string
 	//"postgres://postgres:@localhost:5432/test?sslmode=disable"
-	SetupDB(dsn)
+	Db = SetupSQLite()
 	
 	ctx := context.Background()
 	err := Db.ResetModel(ctx, 

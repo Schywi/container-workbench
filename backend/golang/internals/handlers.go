@@ -35,6 +35,12 @@ func (app *Config) livenessHandler() gin.HandlerFunc {
 		//ctx.JSON(http.StatusOK, gin.H{
 		//	"data": "Alive",
 		//})
+  
+		session := &services.SessionServiceImpl{}
+		sessionRepo := &infra.SessionRepositoryImpl{} 
+		session.
+        
+
 		render(ctx, http.StatusOK, views.IndexCanvas())
 	}
 }
@@ -58,6 +64,7 @@ func (app *Config) indexPageHandler() gin.HandlerFunc {
 		}
 		var userId int64 = 1
 		service := services.NewCardServiceImpl(repos,userId)
+       
 
 		component,err := services_views.HandleIndexPage(repos,service,enums.ReviewEntity)
 		if err != nil {
@@ -65,7 +72,8 @@ func (app *Config) indexPageHandler() gin.HandlerFunc {
 				"message": enums.UnableToFetchTodayCardReviews,
 				"data": err,
 			})
-		}
+		} 
+		
 		
 		render(ctx, http.StatusOK, component)
 	}

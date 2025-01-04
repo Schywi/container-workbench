@@ -60,6 +60,7 @@ func NewSessionServiceImpl(repos infra.Repositories, cardService CardService, us
 		userID:      userID,
 	}
 }
+
 func (s *SessionServiceImpl) GetCarouselItems(ctx context.Context, userID int64, repos infra.Repositories) (*models.SkinIDs, error) {
 	log.Info().Msg("GetCarouselItems-session")
 	toCache := models.Initialize()
@@ -83,6 +84,9 @@ func extractImageLinks(skins []models.SessionRewards) []string {
 }
 
 
+func (s *SessionServiceImpl) StartSession() {
+	
+}
 
 // ProcessUserSessionData processes the user session data by updating reviews and distributing rewards.
 //

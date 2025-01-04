@@ -23,6 +23,7 @@ type SessionRepository interface {
 type SessionRepositoryImpl struct {}
 
 
+
 func (s *SessionRepositoryImpl) GetTodaySessionRewards(ctx context.Context, UserID int64) ([]models.SessionRewards, error) {
 	log.Info().Msg("GetTodaySession")
 	sRewards := make([]models.SessionRewards,1)

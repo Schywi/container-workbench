@@ -43,24 +43,6 @@ type SessionRewards struct {
 
 
 
-// Need to add validation on fields
-type ContainerAvailability struct {
-    bun.BaseModel `bun:"table:container_availability,alias:ca"`
-    ID            int64     `bun:"id,pk,autoincrement"`
-    Status        string    `bun:"status,notnull"` // e.g., "free", "available", "scheduled"
-    ContainerID   string    `bun:"container_id,notnull"`
-    CreatedAt     time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
-}
-
-// Need to add validation on fields
-type ContainerSessions struct {
-    bun.BaseModel `bun:"table:container_sessions,alias:cs"`
-    ID            int64     `bun:"id,pk,autoincrement"`
-    ContainerID   int64     `bun:"container_id,notnull"` // Foreign key to ContainerAvailability
-    UserID        int64     `bun:"user_id,notnull"`
-    StartTime     time.Time `bun:"start_time,notnull"`
-    EndTime       time.Time `bun:"end_time,notnull"`
-}
 
 func NewSessionRewardsStruct(rewardID int64 , entityID int64 , entityType string , url string, userID int64 , sessionID int64) SessionRewards {
     return SessionRewards{

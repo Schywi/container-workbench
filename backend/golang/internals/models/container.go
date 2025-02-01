@@ -1,10 +1,7 @@
 package models
 
 import (
-	"fmt"
 	"time"
-
-	"github.com/rs/zerolog/log"
 
 	"github.com/uptrace/bun"
 )
@@ -23,11 +20,11 @@ type ContainerAvailability struct {
 type ContainerSessions struct {
     bun.BaseModel `bun:"table:container_sessions,alias:cs"`
     ID            int64  `bun:"id,pk,autoincrement"`
-    ContainerID   int64  `bun:"container_id,notnull"` // Foreign key to ContainerAvailability
+    ContainerID   string  `bun:"container_id,notnull"` // Foreign key to ContainerAvailability
     UserID        int64  `bun:"user_id,notnull"` // User who booked the session
     StartTime     time.Time `bun:"start_time,notnull"`
     EndTime       time.Time `bun:"end_time,notnull"`
-    Status        string `bun:"status,notnull"
+    Status        string `bun:"status,notnull"`
     CreatedAt     time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
  
 }

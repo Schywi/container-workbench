@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 	"time"
+    "github.com/google/uuid"
 
 
 	"github.com/stretchr/testify/assert"
@@ -18,7 +19,7 @@ import (
 func setupTestDB(t *testing.T) (*bun.DB, *infra.ContainerRepository, *ContainerService) {
 	db :=  infra.SetupSQLite()
 	ctx := context.Background()
-
+    kn := &infra.KnativeClient{} // Mock Knative client
 	// Create tables , drop tables if exist
 	err := db.ResetModel(ctx, 
 		(*models.ContainerSessions)(nil), 
@@ -26,22 +27,11 @@ func setupTestDB(t *testing.T) (*bun.DB, *infra.ContainerRepository, *ContainerS
 	)
   
     require.NoError(t, err)
-    repo := infra.NewContainerRepository(db)
+    repo := infra.NewContainerRepository(db,kn)
     containerService := NewContainerService(repo)
     return db, repo, containerService
 }
 
-// Setup function
-func setupTest(t *testing.T) (*infra.ContainerRepository, *services.ContainerService, context.Context) {
-    // Initialize database connection, repo, and service for testing
-    db := bun.NewDB(/* database connection details */)
-    kn := &knative.KnativeClient{} // Mock Knative client
-    repo := infra.NewContainerRepository(db, kn)
-    service := services.NewContainerService(repo)
-    ctx := context.Background()
-
-    return repo, service, ctx
-}
 
 
 func TestStartSessionIntegration(t *testing.T) {
@@ -57,7 +47,7 @@ func TestStartSessionIntegration(t *testing.T) {
         duration := 20 * time.Minute
 
         t.Run("When: Starting a session", func(t *testing.T) {
-            containerID, err := containerService.StartSession(context.Background(), userID, duration)
+            containerID, err := containerService.AssignPodToUser(context.Background(), userID, duration)
 
             t.Run("Then: The session should start successfully", func(t *testing.T) {
                 assert.NoError(t, err)
@@ -76,21 +66,22 @@ func TestStartSessionIntegration(t *testing.T) {
 func TestStartSessionWithOverlapIntegration(t *testing.T) {
     db, _, containerService := setupTestDB(t)
     defer db.Close()
+    ctx := context.Background()
 
     t.Run("Given: A container created and available in the database", func(t *testing.T) {
         container := &models.ContainerAvailability{ID: 1, Status: "available"}
-        _, err := db.NewInsert().Model(container).Exec(context.Background())
+        _, err := db.NewInsert().Model(container).Exec(ctx)
         require.NoError(t, err)
 
         userID := int64(1)
         duration := 20 * time.Minute
 
         t.Run("And: Starting a session for the first time", func(t *testing.T) {
-            _, err = containerService.StartSession(context.Background(), userID, duration)
+            _, err = containerService.AssignPodToUser(ctx, userID, duration)
             assert.NoError(t, err)
 
             t.Run("When: Attempting to start another session that overlaps with the same user ID", func(t *testing.T) {
-                _, err = containerService.StartSession(context.Background(), userID, duration)
+                _, err = containerService.AssignPodToUser(ctx, userID, duration)
 
                 t.Run("Then: An error should occur due to overlap with the same user ID", func(t *testing.T) {
                     assert.Error(t, err)
@@ -99,7 +90,7 @@ func TestStartSessionWithOverlapIntegration(t *testing.T) {
             })
 			t.Run("When: Attempting to start another session that overlaps with a different user ID", func(t *testing.T) {
 				differentUserID := int64(2) // Different user ID
-				_, err = containerService.StartSession(context.Background(), differentUserID, duration)
+				_, err = containerService.AssignPodToUser(ctx, differentUserID, duration)
 	
 				t.Run("Then: An error should occur due to overlap with a different user ID", func(t *testing.T) {
 					assert.Error(t, err)
@@ -112,14 +103,17 @@ func TestStartSessionWithOverlapIntegration(t *testing.T) {
 
 
 func TestDetachPodFromUser(t *testing.T) {
-    repo, service, ctx := setupTest(t)
+    _, repo, service := setupTestDB(t)
+
+    ctx := context.Background()
 
     t.Run("Given: A container with a completed session", func(t *testing.T) {
         containerID := uuid.New().String()
         userID := int64(1)
+        cSessionID := int64(1)
 
         // Simulate a completed session
-        err := repo.CreateContainer(ctx, containerID)
+        _,err := repo.CreateContainer(ctx, containerID)
         require.NoError(t, err)
 
         // Simulate that the container's session is marked as completed
@@ -127,11 +121,12 @@ func TestDetachPodFromUser(t *testing.T) {
         require.NoError(t, err)
         
         // need to pass the id that was created by BookContainer
-        err =  repo.UpdateContainerSessionCompletion(ctx,userID,2)
+        wasUpdated,err :=  repo.UpdateContainerSessionCompletion(ctx,userID,2)
         require.NoError(t, err)
+        assert.True(t,wasUpdated)
 
         t.Run("When: Detach pod from the user", func(t *testing.T) {
-            err := service.DetachPodFromUser(ctx, userID, containerID)
+            err := service.DetachPodFromUser(ctx, userID, cSessionID,containerID)
             t.Run("Then: The container should be deleted and marked as deleted", func(t *testing.T) {
                 assert.NoError(t, err)
                 // Will not work since we can't get inactive containers with the function below
@@ -145,8 +140,9 @@ func TestDetachPodFromUser(t *testing.T) {
     t.Run("Given: A container with an incomplete session", func(t *testing.T) {
         containerID := uuid.New().String()
         userID := int64(1)
+        cSessionID := int64(2)
 
-        err := repo.CreateContainer(ctx, containerID)
+        _,err := repo.CreateContainer(ctx, containerID)
         require.NoError(t, err)
 
         err = repo.BookContainer(ctx, containerID, userID, time.Now(), time.Now().Add(1*time.Hour))
@@ -155,7 +151,7 @@ func TestDetachPodFromUser(t *testing.T) {
         
         // ContainerSession table status was not marked as completed, meaning session isn't completed
         t.Run("When: Detach pod from the user", func(t *testing.T) {
-            err := service.DetachPodFromUser(ctx, userID, containerID)
+            err := service.DetachPodFromUser(ctx, userID, cSessionID,containerID)
             t.Run("Then: An error should be returned indicating session is not yet completed", func(t *testing.T) {
                 assert.Error(t, err)
                 assert.Contains(t, err.Error(), "session not yet completed")
@@ -167,12 +163,13 @@ func TestDetachPodFromUser(t *testing.T) {
     t.Run("Given: A container with an invalid container ID", func(t *testing.T) {
         t.Skip()
         containerID := "invalid-container-id"
+        cSessionID := int64(3)
         userID := int64(1)
 
         // need to check what the database return when it dows not find anything
         // this will return "session not completed"
         t.Run("When: Detach pod from the user", func(t *testing.T) {
-            err := service.DetachPodFromUser(ctx, userID, containerID)
+            err := service.DetachPodFromUser(ctx, userID, cSessionID,containerID)
             t.Run("Then: An error should be returned indicating invalid container ID", func(t *testing.T) {
                 assert.Error(t, err)
                 assert.Contains(t, err.Error(), "error verifying session completion")
@@ -184,10 +181,11 @@ func TestDetachPodFromUser(t *testing.T) {
     t.Run("Given: A container where the Knative service fails to delete", func(t *testing.T) {
         t.Skip()
         containerID := uuid.New().String()
+        cSessionID := int64(4)
         userID := int64(1)
 
         // Simulate a completed session
-        err := repo.CreateContainer(ctx, containerID)
+        _,err := repo.CreateContainer(ctx, containerID)
         require.NoError(t, err)
 
         // Simulate the successful booking of a container
@@ -195,10 +193,10 @@ func TestDetachPodFromUser(t *testing.T) {
         require.NoError(t, err)
 
         // Simulate Knative deletion failure
-        repo.kn = &knative.MockKnativeClient{DeleteServiceError: fmt.Errorf("knative delete error")}
+        //repo.kn = &knative.MockKnativeClient{DeleteServiceError: fmt.Errorf("knative delete error")}
 
         t.Run("When: Detach pod from the user", func(t *testing.T) {
-            err := service.DetachPodFromUser(ctx, userID, containerID)
+            err := service.DetachPodFromUser(ctx, userID, cSessionID,containerID)
             t.Run("Then: An error should be returned due to the Knative service failure", func(t *testing.T) {
                 assert.Error(t, err)
                 assert.Contains(t, err.Error(), "error deleting container")

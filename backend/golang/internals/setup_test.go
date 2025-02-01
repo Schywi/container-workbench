@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
     defer integration.TeardownDatabaseRedis(redisC)
     //infra.InitRedis(url)
 
-    infra.InitDB(integration.DatabaseUrl)
+    infra.InitDB() //integration.DatabaseUrl
     dto.Init()
 
     code := m.Run()

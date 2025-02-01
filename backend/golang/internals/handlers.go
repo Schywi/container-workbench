@@ -36,10 +36,10 @@ func (app *Config) livenessHandler() gin.HandlerFunc {
 		//	"data": "Alive",
 		//})
   
-		session := &services.SessionServiceImpl{}
-		sessionRepo := &infra.SessionRepositoryImpl{} 
-		session.
-        
+	    // session := &services.SessionServiceImpl{}
+		// sessionRepo := &infra.SessionRepositoryImpl{} 
+		
+    
 
 		render(ctx, http.StatusOK, views.IndexCanvas())
 	}

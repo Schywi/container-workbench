@@ -15,14 +15,16 @@ import (
 
 func setupTestDB(t *testing.T) (*bun.DB, *ContainerRepository) {
     db := SetupSQLite()
+    knative, err := NewKnativeClient()
+    require.NoError(t, err)
     // Create tables , drop tables if exist
-	err := db.ResetModel(context.Background(), 
+	err = db.ResetModel(context.Background(), 
 		(*models.ContainerSessions)(nil), 
 		(*models.ContainerAvailability)(nil),
 	)
 	require.NoError(t, err)
 
-    repo := NewContainerRepository(db)
+    repo := NewContainerRepository(db,knative)
     return db, repo
 }
 
@@ -53,7 +55,7 @@ func TestContainerRepositoryIntegration(t *testing.T) {
             startTime := time.Now()
             endTime := startTime.Add(20 * time.Minute)
 
-            err = repo.BookContainer(context.Background(), container.ID, userID, startTime, endTime)
+            err = repo.BookContainer(context.Background(), container.ContainerID, userID, startTime, endTime)
 
             t.Run("Then: The container status should now be 'scheduled'", func(t *testing.T) {
                 assert.NoError(t, err)
@@ -74,11 +76,11 @@ func TestContainerRepositoryIntegration(t *testing.T) {
         require.NoError(t, err)
 
         t.Run("When: A user has already booked the container", func(t *testing.T) {
-            err = repo.BookContainer(context.Background(), container.ID, userID, startTime, endTime)
+            err = repo.BookContainer(context.Background(), container.ContainerID, userID, startTime, endTime)
             require.NoError(t, err)
 
             t.Run("And: The system checks for overlap with a new booking request", func(t *testing.T) {
-                overlap, err := repo.CheckOverlap(context.Background(), container.ID,userID, startTime.Add(10*time.Minute), endTime.Add(10*time.Minute))
+                overlap, err := repo.CheckOverlap(context.Background(), container.ContainerID, startTime.Add(10*time.Minute), endTime.Add(10*time.Minute))
 
                 t.Run("Then: We should find an overlap", func(t *testing.T) {
                     assert.NoError(t, err)
@@ -88,12 +90,12 @@ func TestContainerRepositoryIntegration(t *testing.T) {
         })
 
         t.Run("When: Another user attempts to book the container after the first booking ends", func(t *testing.T) {
-            userID2 := int64(2)
+            //userID2 := int64(2)
             nonConflictingStartTime := time.Now().Add(30 * time.Minute)
             nonConflictingEndTime := nonConflictingStartTime.Add(20 * time.Minute)
 
             t.Run("And: The system checks for overlap with a non-conflicting booking request", func(t *testing.T) {
-                overlap, err := repo.CheckOverlap(context.Background(), container.ID,userID2, nonConflictingStartTime, nonConflictingEndTime)
+                overlap, err := repo.CheckOverlap(context.Background(), container.ContainerID, nonConflictingStartTime, nonConflictingEndTime)
 
                 t.Run("Then: We should not find any overlap", func(t *testing.T) {
                     assert.NoError(t, err)

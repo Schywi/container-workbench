@@ -5,11 +5,13 @@ import (
     "fmt"
     "time"
 
-    "k8s.io/client-go/kubernetes"
     "k8s.io/client-go/rest"
     servingv1 "knative.dev/serving/pkg/apis/serving/v1"
     knclientset "knative.dev/serving/pkg/client/clientset/versioned"
     metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+    corev1 "k8s.io/api/core/v1"
+     _ "knative.dev/serving/pkg/client/clientset/versioned/scheme"
+
 )
 
 type KnativeClient struct {
@@ -17,6 +19,7 @@ type KnativeClient struct {
 }
 
 func NewKnativeClient() (*KnativeClient, error) {
+    // Maybe we need a env check to run local and inside the cluster (pod)
     config, err := rest.InClusterConfig()
     if err != nil {
         return nil, err
@@ -38,13 +41,18 @@ func (k *KnativeClient) CreateService(ctx context.Context, serviceName string) (
         Spec: servingv1.ServiceSpec{
             ConfigurationSpec: servingv1.ConfigurationSpec{
                 Template: servingv1.RevisionTemplateSpec{
+                    
                     Spec: servingv1.RevisionSpec{
-                        Containers: []corev1.Container{
-                            {
-                                Image: "busybox",
-                                Args:  []string{"httpd", "-f", "-p", "8080"},
+                        PodSpec: corev1.PodSpec{
+                            Containers: []corev1.Container{
+                                {
+                                    Name:  "example-container", // required: container must have a name
+                                    Image: "busybox",
+                                    Args:  []string{"httpd", "-f", "-p", "8080"},
+                                },
                             },
                         },
+                        
                     },
                 },
             },

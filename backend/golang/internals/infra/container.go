@@ -4,6 +4,7 @@ package infra
 import (
     "context"
     "time"
+    "fmt"
 
     "go_fullstack/internals/models"
     "github.com/uptrace/bun"
@@ -24,7 +25,8 @@ func (r *ContainerRepository) CheckAvailableContainer(ctx context.Context) (*mod
     err := r.db.NewSelect().
         Model(&container).
         // why this query is in this way? why not Where("status IN (?, ?)", "free", "available").
-        Where("status = ? AND (last_used IS NULL OR last_used > ?)", "available", time.Now().Add(-5*time.Minute)).
+        //AND (last_used IS NULL OR last_used > ?) time.Now().Add(-5*time.Minute)
+        Where("status = ? ", "available").
         Limit(1).
         Scan(ctx)
     if err != nil {
@@ -115,24 +117,45 @@ func (r *ContainerRepository) ReleaseContainer(ctx context.Context, containerID 
     return err
 }
 
+
+
+// UpdateContainerStatus updates the status of a container in the database.
+func (r *ContainerRepository) UpdateContainerStatus(ctx context.Context, containerID, status string) error {
+    result, err := r.db.NewUpdate().
+        Model(&models.ContainerAvailability{}).
+        Set("status = ?", status).
+       // Set("last_used = ?", time.Now()).
+        Where("container_id = ?", containerID).
+        Exec(ctx)
+
+    // Check if any rows were affected
+    rowsAffected, _ := result.RowsAffected()
+    if err != nil {
+        return fmt.Errorf("failed to update status for container %s: %w", containerID, err)
+    }
+    if rowsAffected == 0 {
+        return fmt.Errorf("container %s not found in database", containerID)
+    }
+
+    return nil
+}
+
 // DeleteContainer deletes a Knative service and updates the database
 func (r *ContainerRepository) DeleteContainer(ctx context.Context, containerID string) error {
     err := r.kn.DeleteService(ctx, containerID)
     if err != nil {
-        return err
+        // If Knative deletion fails, update status to "delete-failed"
+        updateErr := r.UpdateContainerStatus(ctx, containerID, "delete-failed")
+        if updateErr != nil {
+            return fmt.Errorf("knative deletion failed: %w; failed to update DB status: %v", err, updateErr)
+        }
+        return fmt.Errorf("knative deletion failed: %w", err)
     }
 
-
-// change the SET and provide the new values to the model struct
-  _, err = r.db.NewUpdate().
-        Model(&models.ContainerAvailability{}). 
-        Set("status = ?", "deleted").
-        Set("last_used = ?", time.Now()).
-        Where("container_id = ?", containerID).
-        Exec(ctx)
-        
-    return err
+    // If deletion succeeds, update status to "deleted"
+    return r.UpdateContainerStatus(ctx, containerID, "deleted")
 }
+
 
  
 

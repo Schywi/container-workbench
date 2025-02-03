@@ -1,15 +1,16 @@
 package infra
 
 import (
-    "context"
-    "testing"
-    "time"
+	"context"
+	"fmt"
+	"testing"
+	"time"
 
-    "go_fullstack/internals/models"
+	"go_fullstack/internals/models"
 
-    "github.com/stretchr/testify/assert"
-    "github.com/stretchr/testify/require"
-    "github.com/uptrace/bun"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 )
 
 // Setup function to initialize repository and database connection
@@ -25,7 +26,7 @@ func TestContainerRepository(t *testing.T) {
    
 
     t.Run("Given: A new container creation request", func(t *testing.T) {
-        t.Skip()
+       
         containerID := "new-container"
 
         t.Run("When: Creating a container", func(t *testing.T) {
@@ -185,6 +186,7 @@ func TestContainerRepository(t *testing.T) {
                 assert.NoError(t, err)
 
                 deletedContainer, err := repo.CheckDeletedContainer(context.Background())
+                fmt.Print("checkDeleted", deletedContainer)
                 assert.NoError(t, err)
                 assert.NotNil(t, deletedContainer)
                 assert.Equal(t, "deleted", deletedContainer.Status)

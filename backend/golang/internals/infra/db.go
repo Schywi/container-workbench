@@ -90,6 +90,8 @@ func InitDB() (*bun.DB) {
 		(*models.MissionReward)(nil),
 		(*models.Session)(nil),
 		(*models.SessionRewards)(nil),
+		(*models.ContainerAvailability)(nil),
+		(*models.ContainerSessions)(nil),
 		(*models.Todo)(nil),
 		(*models.User)(nil),
 		(*models.Card)(nil),
@@ -106,10 +108,10 @@ func InitDB() (*bun.DB) {
 		log.Printf("Error creating tables: %v", err)
 	} 
 	// for test Purposes
-	 insertCard()
-	 insertReview()
-	 insertUserCardsAndMission()
-	 insertMissionAndReward()
+	// insertCard()
+	 //insertReview()
+	 //insertUserCardsAndMission()
+	 //insertMissionAndReward()
 	
     return Db
 }

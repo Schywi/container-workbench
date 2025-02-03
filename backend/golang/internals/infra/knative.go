@@ -4,13 +4,14 @@ import (
     "context"
     "fmt"
     "time"
-
-    "k8s.io/client-go/rest"
+   
     servingv1 "knative.dev/serving/pkg/apis/serving/v1"
     knclientset "knative.dev/serving/pkg/client/clientset/versioned"
     metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
     corev1 "k8s.io/api/core/v1"
      _ "knative.dev/serving/pkg/client/clientset/versioned/scheme"
+
+     "go_fullstack/internals/helpers"
 
 )
 
@@ -18,18 +19,26 @@ type KnativeClient struct {
     client knclientset.Interface
 }
 
+
+
+
+// NewKnativeClient initializes a Knative client.
 func NewKnativeClient() (*KnativeClient, error) {
-    // Maybe we need a env check to run local and inside the cluster (pod)
-    config, err := rest.InClusterConfig()
+    config, err := helpers.GetKubeConfig()
+
     if err != nil {
-        return nil, err
+        return nil, fmt.Errorf("failed to load Kubernetes config: %w", err)
     }
+
     client, err := knclientset.NewForConfig(config)
     if err != nil {
-        return nil, err
+        return nil, fmt.Errorf("failed to create Knative client: %w", err)
     }
+
     return &KnativeClient{client: client}, nil
 }
+
+
 
 // CreateService creates a Knative service and returns its URL
 func (k *KnativeClient) CreateService(ctx context.Context, serviceName string) (string, error) {

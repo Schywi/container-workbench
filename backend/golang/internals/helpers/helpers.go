@@ -1,4 +1,4 @@
-package internals
+package helpers
 
 import (
 	"log"
@@ -8,7 +8,27 @@ import (
 
 	"github.com/joho/godotenv"
     "github.com/redis/go-redis/v9"
+
+    "k8s.io/client-go/tools/clientcmd"
+    "k8s.io/client-go/rest"
 )
+
+
+// getKubeConfig loads the Kubernetes configuration based on the environment.
+func GetKubeConfig() (*rest.Config, error) {
+    loadEnvFile()
+    env := os.Getenv("ENVIRONMENT")
+   
+    if env == "local" {
+        kubeconfig := os.Getenv("KUBECONFIG_PATH")
+        if kubeconfig == "" {
+            return nil, fmt.Errorf("KUBECONFIG_PATH is required for local environment")
+        }
+        return clientcmd.BuildConfigFromFlags("", kubeconfig)
+    }
+
+    return rest.InClusterConfig() // Default to in-cluster config for dev/prod
+}
 
 
 // GetEnvVariable retrieves the environment variable from the OS or loads it from the .env file if not found.
@@ -16,7 +36,6 @@ func GetEnvVariable() (string,*redis.Options) {
     // need to fix
     loadEnvFile()
     environment := os.Getenv("ENVIRONMENT")
-    fmt.Println("GetEnvVariable-currentEnviroment", environment)
 
     var pg , rUrl string //redis
     var rOpt *redis.Options
@@ -67,6 +86,7 @@ func buildRedisURL() *redis.Options {
 	return option
 }
 
+
 // loadEnvFile loads environment variables from the .env file located at a specific path.
 func loadEnvFile() {
     pwd, err := os.Getwd()
@@ -74,8 +94,9 @@ func loadEnvFile() {
         log.Fatalf("Error getting current working directory: %v", err)
     }
 
-    envPath := filepath.Join(pwd, "./.env")
+    envPath := filepath.Join(pwd, "../../.env")
     if err := godotenv.Load(envPath); err != nil {
         log.Fatalf("Error loading .env file: %v", err)
     }
 }
+

@@ -17,6 +17,7 @@ type ContainerAvailability struct {
 }
 
 
+// Need to update and create the bun orm relation with ContainerAvailability
 type ContainerSessions struct {
     bun.BaseModel `bun:"table:container_sessions,alias:cs"`
     ID            int64  `bun:"id,pk,autoincrement"`

@@ -19,6 +19,8 @@ const (
     SessionEntity        = "sessions"
     UserEntity           = "users"
     UserCardsEntity      = "user_cards"
+    ContainerAvailability = "container_availability"
+    ContainerSessions  = "container_sessions"
 )
 
 

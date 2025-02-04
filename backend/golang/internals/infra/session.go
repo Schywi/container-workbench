@@ -69,6 +69,7 @@ func (s *SessionRepositoryImpl) InsertSession(ctx context.Context, toInsert mode
 
  
 
+
 func (s *SessionRepositoryImpl) InsertSessionRewards(ctx context.Context, toInsert []models.SessionRewards) (error) {
 	log.Info().Interface("toInsert", toInsert).Msg("InsertSessionRewards")
 	for _,validate := range toInsert {

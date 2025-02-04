@@ -98,7 +98,7 @@ func (k *KnativeClient) DeleteService(ctx context.Context, serviceName string) e
 // waitForDeletion checks if the service is deleted using exponential backoff.
 func (k *KnativeClient) waitForDeletion(ctx context.Context, serviceName string) error {
     maxRetries := 4
-    baseDelay := time.Second * 2
+    baseDelay := time.Second * 45
 
     for i := 0; i < maxRetries; i++ {
         _, err := k.client.ServingV1().Services("default").Get(ctx, serviceName, metav1.GetOptions{})
@@ -108,7 +108,7 @@ func (k *KnativeClient) waitForDeletion(ctx context.Context, serviceName string)
             }
             return fmt.Errorf("error checking Knative service deletion: %w", err)
         }
-
+        fmt.Print("retry-", i)
         // Exponential backoff: delay doubles each iteration.
         backoff := baseDelay * (1 << i) // Doubles each time (2s, 4s, 8s, ...)
         jitter := time.Duration(rand.Int63n(int64(backoff / 2))) // Jitter up to 50% of backoff

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"go_fullstack/internals/enums"
 	"go_fullstack/internals/models"
 
 	"github.com/stretchr/testify/assert"
@@ -26,8 +27,8 @@ func TestContainerRepository(t *testing.T) {
    
 
     t.Run("Given: A new container creation request", func(t *testing.T) {
-       
-        containerID := "new-container"
+      
+        containerID := "new-container-1"
 
         t.Run("When: Creating a container", func(t *testing.T) {
             serviceURL, err := repo.CreateContainer(context.Background(), containerID)
@@ -47,69 +48,56 @@ func TestContainerRepository(t *testing.T) {
 
     // Depends on the previous test created 
     t.Run("Given: An available container in the database", func(t *testing.T) {
-       t.Skip()
+       
        container := &models.ContainerAvailability{}
-        /*
-        _, err := db.NewInsert().Model(container).Exec(context.Background())
-        require.NoError(t, err)
-        */
-
+       ctx := context.Background()
+       
         t.Run("When: Checking for an available container", func(t *testing.T) {
             availableContainer, err := repo.CheckAvailableContainer(context.Background())
             container = availableContainer
             t.Run("Then: It should return the available container", func(t *testing.T) {
                 assert.NoError(t, err)
                 assert.NotNil(t, availableContainer)
-                assert.Equal(t, "available", availableContainer.Status)
+                assert.Equal(t, enums.Available, availableContainer.Status)
             })
         })
 
         t.Run("When: Booking the container for a user", func(t *testing.T) {
-            t.Skip()
+            
             assert.NotNil(t,container)
             userID := int64(1)
             startTime := time.Now()
             endTime := startTime.Add(20 * time.Minute)
-            err := repo.BookContainer(context.Background(), container.ContainerID, userID, startTime, endTime)
+            err := repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime)
 
             t.Run("Then: The container should be marked as 'in-use'", func(t *testing.T) {
                 assert.NoError(t, err)
 
-                bookedContainer, err := repo.CheckAvailableContainer(context.Background())
+                booked, err := repo.CheckContainerStatus(ctx,enums.InUse)
                 assert.NoError(t, err)
-                assert.Nil(t, bookedContainer) // Should no longer be available
+                available, err := repo.CheckAvailableContainer(ctx)
+                fmt.Print("Booked", booked, "available", available)
+                assert.Error(t, err)
+                assert.Nil(t, available)  
+                assert.Equal(t, enums.InUse, booked.Status)
             })
         })
 
         t.Run("When: Checking for overlapping bookings", func(t *testing.T) {
-            t.Skip()
             overlapping, err := repo.CheckOverlap(context.Background(), container.ContainerID, time.Now(), time.Now().Add(10*time.Minute))
-
+            fmt.Print("Overlaping", overlapping)
             t.Run("Then: It should detect an overlap", func(t *testing.T) {
                 assert.NoError(t, err)
                 assert.True(t, overlapping)
             })
         })
 
-        t.Run("When: Releasing the container", func(t *testing.T) {
-            t.Skip() // this dos not make sense check docs
-            err := repo.ReleaseContainer(context.Background(), container.ContainerID)
-
-            t.Run("Then: The container should be available again", func(t *testing.T) {
-                assert.NoError(t, err)
-
-                releasedContainer, err := repo.CheckAvailableContainer(context.Background())
-                assert.NoError(t, err)
-                assert.NotNil(t, releasedContainer)
-                assert.Equal(t, "available", releasedContainer.Status)
-            })
-        })
+        
     })
 
    
 
     t.Run("Given: A container that does not exist", func(t *testing.T) {
-        t.Skip()
         t.Run("When: Trying to book the container", func(t *testing.T) {
             err := repo.BookContainer(context.Background(), "non-existent", 1, time.Now(), time.Now().Add(10*time.Minute))
 
@@ -119,28 +107,9 @@ func TestContainerRepository(t *testing.T) {
         })
     })
 
-    t.Run("Given: A container marked as deleted", func(t *testing.T) {
-        t.Skip()
-        deletedContainer := &models.ContainerAvailability{
-            ContainerID: "deleted-container",
-            Status:      "deleted",
-        }
-        _, err := db.NewInsert().Model(deletedContainer).Exec(context.Background())
-        require.NoError(t, err)
-
-        t.Run("When: Checking for a deleted container", func(t *testing.T) {
-            container, err := repo.CheckDeletedContainer(context.Background())
-
-            t.Run("Then: It should return the deleted container", func(t *testing.T) {
-                assert.NoError(t, err)
-                assert.NotNil(t, container)
-                assert.Equal(t, "deleted", container.Status)
-            })
-        })
-    })
+  
 
     t.Run("Given: A container with an active session", func(t *testing.T) {
-        t.Skip()
         session := &models.ContainerSessions{
             ContainerID: "session-container",
             UserID:      2,
@@ -174,8 +143,11 @@ func TestContainerRepository(t *testing.T) {
         })
     })
 
+    delStatus := enums.Deleted
     t.Run("Given: A container scheduled for deletion", func(t *testing.T) {
-        containerID := "new-container"
+        containerID := "new-container-1"
+        //  containerID := "new-container"
+        ctx := context.Background()
         // This would create duplicated containerID, is this a problem?
         // When Sqlite does not find a value it returns error.
       
@@ -185,11 +157,23 @@ func TestContainerRepository(t *testing.T) {
             t.Run("Then: The container should be marked as deleted", func(t *testing.T) {
                 assert.NoError(t, err)
 
-                deletedContainer, err := repo.CheckDeletedContainer(context.Background())
-                fmt.Print("checkDeleted", deletedContainer)
+                deletedContainer, err := repo.CheckContainerStatus(ctx, delStatus)
                 assert.NoError(t, err)
                 assert.NotNil(t, deletedContainer)
-                assert.Equal(t, "deleted", deletedContainer.Status)
+                assert.Equal(t, delStatus, deletedContainer.Status)
+            })
+        })
+    })
+
+    t.Run("Given: A container marked as deleted", func(t *testing.T) {
+        ctx := context.Background()
+
+        t.Run("When: Checking for a deleted container", func(t *testing.T) {
+            container, err := repo.CheckContainerStatus(ctx, delStatus)
+            t.Run("Then: It should return the deleted container", func(t *testing.T) {
+                assert.NoError(t, err)
+                assert.NotNil(t, container)
+                assert.Equal(t, delStatus, container.Status)
             })
         })
     })

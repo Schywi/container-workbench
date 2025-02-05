@@ -177,5 +177,7 @@ func TestContainerRepository(t *testing.T) {
             })
         })
     })
+
+    // What if I try to delete a ContainerID that does not exist?
 }
 

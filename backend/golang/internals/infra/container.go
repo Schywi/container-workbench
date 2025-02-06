@@ -5,11 +5,14 @@ import (
     "context"
     "time"
     "fmt"
+    "errors"
+    "database/sql"
 
     "go_fullstack/internals/models"
     "go_fullstack/internals/enums"
     "github.com/uptrace/bun"
 
+  
    "go_fullstack/internals/dto"
 )
 
@@ -23,6 +26,7 @@ func NewContainerRepository(db *bun.DB, kn *KnativeClient) *ContainerRepository 
 }
 
 // CheckAvailableContainer checks for an available container
+// in SQLITE and pg with bun orm when no rows are found it retuns an error
 func (r *ContainerRepository) CheckAvailableContainer(ctx context.Context) (*models.ContainerAvailability, error) {
     var container models.ContainerAvailability
     err := r.db.NewSelect().
@@ -32,9 +36,14 @@ func (r *ContainerRepository) CheckAvailableContainer(ctx context.Context) (*mod
         Where("status = ? ", enums.Available).
         Limit(1).
         Scan(ctx)
+    if errors.Is(err, sql.ErrNoRows) {
+            return nil, nil
+    } 
+
     if err != nil {
         return nil, err
     }
+    
     return &container, nil
 }
 
@@ -46,6 +55,10 @@ func (r *ContainerRepository) CheckContainerStatus(ctx context.Context, status e
         Where("status = ? ", status).
         Limit(1).
         Scan(ctx)
+        
+    if errors.Is(err, sql.ErrNoRows) {
+            return nil, nil
+    } 
     if err != nil {
         return nil, err
     }

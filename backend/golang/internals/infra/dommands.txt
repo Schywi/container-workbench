@@ -1,9 +1,0 @@
- air -c .air.toml - run live server -> install if not exist https://github.com/air-verse/air
- go test -run TestInitDB - run tests
-
-
-TO fix go packages: go mod tidy
-
-Maybe you need to update golang version
-
-Use `.. to ignore passed tests in the output. 🚀

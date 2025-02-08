@@ -13,6 +13,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"go_fullstack/internals/enums"
+	"go_fullstack/internals/helpers"
 	"go_fullstack/internals/infra"
 	"go_fullstack/internals/models"
 )
@@ -53,7 +54,7 @@ func TestAssignPodToUserIntegration(t *testing.T) {
             t.Cleanup(func() {
                 _, err := db.NewDelete().
                     Model(availableContainer).
-                    Where("container_id = ?", containerID).
+                    Where("container_id LIKE ?", containerID).
                     Exec(ctx)
                 require.NoError(t, err)
             })
@@ -61,7 +62,7 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 			t.Run("When: A user requests to assign a pod", func(t *testing.T) {
 				userID := int64(1)
 				duration := 20 * time.Minute
-				serviceURL, err := service.AssignPodToUser(ctx, userID, duration)
+				serviceURL, err := service.AssignPodToUser(ctx, userID, duration,containerID )
 
 				t.Run("Then: The pod should be assigned using the existing container", func(t *testing.T) {
 					assert.NoError(t, err)
@@ -78,21 +79,20 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 		})
 	})
 
+	containerID := "container-available"
+	serviceName, err := helpers.GenerateKnativeServiceName(containerID)
 	t.Run("Scenario: AssignPodToUser when no container is available (create new container)", func(t *testing.T) {
-       
-        t.Run("Given: No available container exists in the database", func(t *testing.T) {
-		 
-			containerID := "container-available"
-			
+		require.NoError(t, err)
+		t.Run("Given: No available container exists in the database", func(t *testing.T) {
 			repo.DeleteContainer(ctx,containerID)
 			_, err := db.NewDelete().
 				Model((*models.ContainerAvailability)(nil)).
-				Where("container_id = ?", containerID).
+				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
 			_, err = db.NewDelete().
 				Model((*models.ContainerSessions)(nil)).
-				Where("container_id = ?", containerID).
+				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
 			require.NoError(t, err)
@@ -100,7 +100,7 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 			t.Run("When: A user requests to assign a pod", func(t *testing.T) {
 				userID := int64(1)
 				duration := 20 * time.Minute
-				serviceURL, err := service.AssignPodToUser(ctx, userID, duration)
+				serviceURL, err := service.AssignPodToUser(ctx, userID, duration,serviceName)
 
 				t.Run("Then: A new container should be created and assigned", func(t *testing.T) {
 					assert.NoError(t, err) // this is giving an error 
@@ -120,37 +120,26 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 
 
     // Its not possible to test yet since the CheckAvailable only consider "current" containers
-    // This function is a edge case where multiple users is trying to access the same container at 
-    // the same time. need to understand how to test it;
+    // This function is a edge case where multiple users try to access the same container at 
+    // the same time. we need to understand how to test it;
 	t.Run("Scenario: AssignPodToUser with overlapping booking", func(t *testing.T) {
-		// to check this use the code below: 
 		// This will delete the container registry but will keep the containerSession
-		// so when another user try to create a containerAvailablity with the same ID it would not 
-		// be possible
-		   containerID := "container-available"
-			 //  maybe we dont need to delete just change the status to deleted?
-			repo.DeleteContainer(ctx,containerID)
-			_, err := db.NewDelete().
+		// so when another user try to create a containerAvailablity with the same ID it would not allow it 
+		 
+			
+			repo.DeleteContainer(ctx,serviceName)
+			_, err := db.NewDelete().  //  maybe we dont need to delete just change the status to deleted?
 				Model((*models.ContainerAvailability)(nil)).
-				Where("container_id = ?", containerID).
+				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
 			require.NoError(t, err)
      
         t.Run("Given: A container is available and already booked for a time interval", func(t *testing.T) {
-			 
-			// Pre-book the container to simulate an overlapping session.
-			//userID := int64(1)
-			//startTime := time.Now()
-			//endTime := startTime.Add(20 * time.Minute)
-			//err = repo.BookContainer(ctx, containerID, userID, startTime, endTime)
-			//require.NoError(t, err)
 			
-			// A container is being created (sharing the same containerID ) 
-
 			t.Run("When: A different user requests to assign a pod overlapping with the booked interval", func(t *testing.T) {
 				otherUserID := int64(2)
-				serviceURL, err := service.AssignPodToUser(ctx, otherUserID, 20*time.Minute)
+				serviceURL, err := service.AssignPodToUser(ctx, otherUserID, 20*time.Minute, serviceName)
 
 				t.Run("Then: The system should reject the request due to overlap", func(t *testing.T) {
 					require.Error(t, err)

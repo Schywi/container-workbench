@@ -8,6 +8,7 @@ import (
     "errors"
     "database/sql"
 
+    "go_fullstack/internals/helpers"
     "go_fullstack/internals/models"
     "go_fullstack/internals/enums"
     "github.com/uptrace/bun"
@@ -72,6 +73,10 @@ func (r *ContainerRepository) CheckContainerStatus(ctx context.Context, status e
 // need to enhance godoc
 // CreateContainer creates a new Knative service and updates the database
 func (r *ContainerRepository) CreateContainer(ctx context.Context, containerID string) (string, error) {
+    if !helpers.IsValidPrefix(containerID) {
+		return "", errors.New("invalid prefix: must start with a lowercase letter , contain only [a-z0-9-] amd be less than 62 characters")
+	}
+    
     serviceURL, err := r.kn.CreateService(ctx, containerID)
     if err != nil {
         return "", err
@@ -152,7 +157,7 @@ func (r *ContainerRepository) CheckOverlap(ctx context.Context, containerID stri
 
     count, err  := r.db.NewSelect().
         Model((*models.ContainerSessions)(nil)).
-        Where("container_id = ?", containerID).
+        Where("container_id LIKE ?", containerID). // can this lead to problems?
         Where("((start_time < ? AND end_time > ?) OR (start_time < ? AND end_time > ?))",
             endTime, startTime, startTime, endTime).
         Count(ctx)

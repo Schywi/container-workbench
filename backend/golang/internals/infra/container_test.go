@@ -15,7 +15,7 @@ import (
 )
 
 // Setup function to initialize repository and database connection
-func setupTestDB(t *testing.T) (*bun.DB, *ContainerRepository) {
+func setupTestDB() (*bun.DB, *ContainerRepository) {
     db :=  InitDB()
     kn := setupTestKnativeClient()
     repo := NewContainerRepository(db, kn)
@@ -23,8 +23,7 @@ func setupTestDB(t *testing.T) (*bun.DB, *ContainerRepository) {
 }
 
 func TestContainerRepository(t *testing.T) {
-    db, repo := setupTestDB(t)
-   
+    db, repo := setupTestDB()
 
     t.Run("Given: A new container creation request", func(t *testing.T) {
       

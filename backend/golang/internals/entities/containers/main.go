@@ -4,7 +4,7 @@ import (
     "log"
 	"time"
     
-  
+  "github.com/go-playground/validator/v10"
   
    "go_fullstack/internals/cmd"
    "go_fullstack/internals/entities/knative"
@@ -18,15 +18,16 @@ const (
 
 func main() {
 	db := infra.InitDB()
-	knClient, err := knative.NewKnativeClient()
+	kn, err := knative.NewKnativeClient()
+	v := validator.New()
 	if err != nil {
 		log.Fatalf("failed to initialize Knative client: %v", err)
 	}
 
 	// Initialize the container repository.
-	containerRepo := NewContainerRepository(db,knClient)  
+	containerRepo := NewRepository(db,kn, v)  
 	containerService := NewService(containerRepo)
-	containerHandler := NewModule(containerService, int(serverTimeout.Seconds()))
+	containerHandler := NewModule(containerService, serverTimeout,v)
 
 
 	// Initialize the server

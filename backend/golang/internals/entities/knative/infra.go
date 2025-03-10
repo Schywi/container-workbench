@@ -42,8 +42,8 @@ func NewKnativeClient() (*KnativeClient, error) {
 
 
 // CreateService creates a Knative service and returns its URL
-func (k *KnativeClient) CreateService(ctx context.Context, serviceName PrefixName) (string, error) {
-    name := string(serviceName)
+func (k *KnativeClient) CreateService(ctx context.Context, name string) (string, error) {
+    
     service := &servingv1.Service{
         ObjectMeta: metav1.ObjectMeta{
             Name:    name,

@@ -11,7 +11,8 @@ import (
 
 // GenerateKnativeServiceName creates a Kubernetes DNS-1035 compliant service name.
 func (k *KnativeClient) GenerateKnativeServiceName(prefix PrefixName) (string, error) {
-	if !k.IsValidPrefix(prefix) {
+	isValid := string(prefix)
+	if !k.IsValidPrefix(isValid) {
 		return "", errors.New("invalid prefix: must start with a lowercase letter , contain only [a-z0-9-] amd be less than 62 characters")
 	}
 
@@ -29,9 +30,9 @@ func (k *KnativeClient) GenerateKnativeServiceName(prefix PrefixName) (string, e
 }
 
 // isValidPrefix checks if a prefix follows DNS-1035 naming rules.
-func (k *KnativeClient) IsValidPrefix(prefix PrefixName) bool {
+func (k *KnativeClient) IsValidPrefix(prefix string) bool {
 	const dns1035Regex = "^[a-z]([-a-z0-9]*[a-z0-9])?$"
-	match, _ := regexp.MatchString(dns1035Regex, string(prefix))
+	match, _ := regexp.MatchString(dns1035Regex, prefix)
 	return match && len(prefix) <= 62
 }
 

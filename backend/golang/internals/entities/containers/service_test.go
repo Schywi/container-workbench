@@ -9,27 +9,28 @@ import (
 	"time"
 
 	 
+	"github.com/go-playground/validator/v10"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/uptrace/bun"
 
-	"go_fullstack/internals/enums"
-	"go_fullstack/internals/helpers"
-	"go_fullstack/internals/infra"
-	"go_fullstack/internals/models"
+	"go_fullstack/internals/toRefactor/infra"
+	"go_fullstack/internals/entities/knative"
+	
 )
 
 // Setup function to initialize repository and database connection
-func setupTestDB(t *testing.T) (*bun.DB, *infra.ContainerRepository, *ContainerService) {
+func setupTestDB(t *testing.T) (*bun.DB, *repository, *service) {
     db :=  infra.InitDB()
-    client, err := infra.NewKnativeClient()
+    client, err := knative.NewKnativeClient()
+	v := validator.New()
     if err != nil {
         panic(err)
     }
     kn := client
 
-    repo := infra.NewContainerRepository(db, kn)
-    service := NewContainerService(repo)
+    repo := NewRepository(db, kn,v)
+    service := NewService(repo)
     return db, repo,service
 }
 
@@ -40,13 +41,14 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 	db, repo, service := setupTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
-
+	prefix := knative.ArtPod
+    containerID := "container-available"
+	
 	t.Run("Scenario: AssignPodToUser with an available container", func(t *testing.T) {
 		t.Run("Given: A container is already created and available in the database", func(t *testing.T) {
-			containerID := "container-available"
-			availableContainer := &models.ContainerAvailability{
+			availableContainer := &ContainerAvailability{
 				ContainerID: containerID,
-				Status:      enums.Available,
+				Status:      StatusAvailable,
 				ServiceURL:  "http://example.com",
 			}
 			_, err := db.NewInsert().Model(availableContainer).Exec(ctx)
@@ -69,9 +71,9 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 					assert.NoError(t, err)
 					assert.NotEmpty(t, serviceURL)
 					// Optionally, verify that the container is now booked.
-					updatedContainer, err := repo.CheckContainerStatus(ctx, enums.InUse)
+					updatedContainer, err := repo.CheckContainerStatus(ctx, StatusInUse)
 					if err == nil && updatedContainer != nil {
-						assert.Equal(t, enums.InUse, updatedContainer.Status)
+						assert.Equal(t, StatusInUse, updatedContainer.Status)
 					} else {
 						t.Log("Container status update may be managed by external processes.")
 					}
@@ -80,19 +82,20 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 		})
 	})
 
-	containerID := "container-available"
-	serviceName, err := helpers.GenerateKnativeServiceName(containerID)
+	 
+	serviceName, err := repo.kn.GenerateKnativeServiceName(prefix)
+
 	t.Run("Scenario: AssignPodToUser when no container is available (create new container)", func(t *testing.T) {
 		require.NoError(t, err)
 		t.Run("Given: No available container exists in the database", func(t *testing.T) {
-			repo.DeleteContainer(ctx,containerID)
+			repo.DeleteContainer(ctx,serviceName)
 			_, err := db.NewDelete().
-				Model((*models.ContainerAvailability)(nil)).
+				Model((*ContainerAvailability)(nil)).
 				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
 			_, err = db.NewDelete().
-				Model((*models.ContainerSessions)(nil)).
+				Model((*ContainerSessions)(nil)).
 				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
@@ -108,7 +111,7 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 					assert.NotEmpty(t, serviceURL) // should not be empty
 
 					// Verify that the container now exists in the database.
-                    createdContainer, err := repo.CheckContainerStatus(ctx, enums.InUse)
+                    createdContainer, err := repo.CheckContainerStatus(ctx, StatusInUse)
                     fmt.Print("containerCreated",createdContainer, "err", err )
 					require.NoError(t, err)
 					require.NotNil(t, createdContainer)
@@ -130,7 +133,7 @@ func TestAssignPodToUserIntegration(t *testing.T) {
 			
 			repo.DeleteContainer(ctx,serviceName)
 			_, err := db.NewDelete().  //  maybe we dont need to delete just change the status to deleted?
-				Model((*models.ContainerAvailability)(nil)).
+				Model((*ContainerAvailability)(nil)).
 				Where("container_id LIKE ?", containerID).
 				Exec(ctx)
 
@@ -187,7 +190,7 @@ func TestDetachPodFromUserIntegration(t *testing.T) {
 					assert.NoError(t, err)
 					deletedContainer, err := repo.CheckDeletedContainer(ctx)
 					assert.NoError(t, err)
-					assert.Equal(t, enums.Deleted, deletedContainer.Status)
+					assert.Equal(t, StatusDeleted, deletedContainer.Status)
 				})
 			})
 		})
@@ -265,7 +268,7 @@ func TestProcessExcalidrawSessionData(t *testing.T) {
 	db, _, service := setupTestDB(t)
 
 	// Prepare a dummy request.
-	req := &dto.ExcalidrawSessionDataRequest{
+	req := &ExcalidrawSessionDataRequest{
 		ContainerSessionID: 12345,
 		Elements:           `{"shapes": []}`, // JSON as string.
 		State:              `{"zoom": 1}`,    // JSON as string.
@@ -283,7 +286,7 @@ func TestProcessExcalidrawSessionData(t *testing.T) {
 	require.NoError(t, err)
 
 	// Verify that the session data was inserted.
-	var session models.ExcalidrawSessionData
+	var session ExcalidrawSessionData
 	err = db.NewSelect().Model(&session).Where("container_session_id = ?", req.ContainerSessionID).Scan(ctx)
 	require.NoError(t, err)
 	require.Equal(t, req.Elements, session.Elements)

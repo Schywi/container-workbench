@@ -30,7 +30,7 @@ func TestKnativeClient(t *testing.T) {
     t.Run("Given: A new Knative service client", func(t *testing.T) {
         knClient := setupTestKnativeClient()
         ctx := context.Background()
-        var name PrefixName = "test-service"
+        name := "test-service"
 
         t.Run("When: Creating a Knative service", func(t *testing.T) {
             url, err := knClient.CreateService(ctx, name)

@@ -8,19 +8,17 @@ import (
     "errors"
     "database/sql"
 
-    knc "go_fullstack/internals/entities/knative"
     "github.com/uptrace/bun"
-
   
-   "go_fullstack/internals/toRefactor/dto"
+    knc "go_fullstack/internals/entities/knative"
 )
 
 
-type ContainerRepository interface {
+type Repository interface {
     
 	CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
     CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error)
-    CreateContainer(ctx context.Context, containerID knc.PrefixName) (string, error)
+    CreateContainer(ctx context.Context, containerID string) (string, error)
     BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) error
     InsertContainerSession(ctx context.Context, session *ContainerSessions) error
     CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error)
@@ -32,20 +30,21 @@ type ContainerRepository interface {
     SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) error 
 }
 
-// type ContainerRepositoryImpl struct {} should be this instead
-type ContainerRepositoryImpl struct {
+// type repository struct {} should be this instead
+type repository struct {
     db *bun.DB
     kn *knc.KnativeClient
-}
-func NewContainerRepository(db *bun.DB, kn *knc.KnativeClient) *ContainerRepositoryImpl {
-    return &ContainerRepositoryImpl{db: db, kn: kn}
-}
 
+    vld  Validator
+}
+func NewRepository(db *bun.DB, kn *knc.KnativeClient,  vld  Validator) *repository {
+    return &repository{db: db, kn: kn, vld: vld,}
+}
 
 
 // CheckAvailableContainer checks for an available container
 // in SQLITE and pg with bun orm when no rows are found it retuns an error
-func (r *ContainerRepositoryImpl) CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error) {
+func (r *repository) CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error) {
     var container ContainerAvailability
     err := r.db.NewSelect().
         Model(&container).
@@ -66,7 +65,7 @@ func (r *ContainerRepositoryImpl) CheckAvailableContainer(ctx context.Context) (
 }
 
 // There is a problem when no rows are found it return an error
-func (r *ContainerRepositoryImpl) CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error) {
+func (r *repository) CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error) {
     var container ContainerAvailability
     err := r.db.NewSelect().
         Model(&container).
@@ -89,7 +88,7 @@ func (r *ContainerRepositoryImpl) CheckContainerStatus(ctx context.Context, stat
 
 // need to enhance godoc
 // CreateContainer creates a new Knative service and updates the database
-func (r *ContainerRepositoryImpl) CreateContainer(ctx context.Context, containerID knc.PrefixName) (string, error) {
+func (r *repository) CreateContainer(ctx context.Context, containerID string) (string, error) {
     if !r.kn.IsValidPrefix(containerID) {
 		return "", errors.New("invalid prefix: must start with a lowercase letter , contain only [a-z0-9-] amd be less than 62 characters")
 	}
@@ -112,7 +111,7 @@ func (r *ContainerRepositoryImpl) CreateContainer(ctx context.Context, container
 
 // BookContainer marks a container as in-use/scheduled
 // Should we understand which erros are more frequent and create custom error messages?
-func (r *ContainerRepositoryImpl) BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) error {
+func (r *repository) BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) error {
     
     err := r.UpdateContainerStatus(ctx, containerID, StatusInUse)
     if err != nil {
@@ -131,7 +130,7 @@ func (r *ContainerRepositoryImpl) BookContainer(ctx context.Context, containerID
     return r.InsertContainerSession(ctx,newSession)
 }
 
-func (r *ContainerRepositoryImpl) InsertContainerSession(ctx context.Context, session *ContainerSessions) error {
+func (r *repository) InsertContainerSession(ctx context.Context, session *ContainerSessions) error {
     result, err := r.db.NewInsert().Model(session).Exec(ctx)
     if err != nil {
         return fmt.Errorf("failed to insert container session: %w", err)
@@ -146,8 +145,8 @@ func (r *ContainerRepositoryImpl) InsertContainerSession(ctx context.Context, se
 
 
 // Generic function to insert a model into the database
-func insertModel[T any](ctx context.Context, db *bun.DB, model *T) error {
-    if err := dto.Validate.Struct(model); err != nil {
+func insertModel[T any](ctx context.Context, db *bun.DB, model *T,  vld Validator ) error {
+    if err := vld.Struct(model); err != nil {
 		return fmt.Errorf("validation failed for %T: %w", model, err)
 	}
 
@@ -168,7 +167,7 @@ func insertModel[T any](ctx context.Context, db *bun.DB, model *T) error {
 // Or we could see if the user already have booked to that day or time interval
 // Here there is not limit on the amount of books that the user can do daily.
 // the dates should be in UTC (so it's independant of timezone)
-func (r *ContainerRepositoryImpl) CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error) {
+func (r *repository) CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error) {
     if !startTime.Before(endTime) {
         return false, fmt.Errorf("invalid time interval: startTime must be before endTime")
     }
@@ -191,7 +190,7 @@ func (r *ContainerRepositoryImpl) CheckOverlap(ctx context.Context, containerID 
 
 
 // ReleaseContainer marks a container as available
-func (r *ContainerRepositoryImpl) ReleaseContainer(ctx context.Context, containerID string) error {
+func (r *repository) ReleaseContainer(ctx context.Context, containerID string) error {
     _, err := r.db.NewUpdate().
         Model(&ContainerAvailability{}).
         Set("status = ?", StatusAvailable).
@@ -205,7 +204,7 @@ func (r *ContainerRepositoryImpl) ReleaseContainer(ctx context.Context, containe
 
 // Sqlite/pg send an error when no rows are found on select but do not sent anything on update
 // UpdateContainerStatus updates the status of a container in the database.
-func (r *ContainerRepositoryImpl) UpdateContainerStatus(ctx context.Context, containerID, status ContainerAvailabilityStatus) error {
+func (r *repository) UpdateContainerStatus(ctx context.Context, containerID, status ContainerAvailabilityStatus) error {
     result, err := r.db.NewUpdate().
         Model(&ContainerAvailability{}).
         Set("status = ?", status).
@@ -226,7 +225,7 @@ func (r *ContainerRepositoryImpl) UpdateContainerStatus(ctx context.Context, con
 }
 
 // DeleteContainer deletes a Knative service and updates the database
-func (r *ContainerRepositoryImpl) DeleteContainer(ctx context.Context, containerID string) error {
+func (r *repository) DeleteContainer(ctx context.Context, containerID string) error {
     err := r.kn.DeleteService(ctx, containerID)
     if err != nil {
         // If Knative deletion fails, update status to "delete-failed"
@@ -244,7 +243,7 @@ func (r *ContainerRepositoryImpl) DeleteContainer(ctx context.Context, container
 
  
 
-func (r *ContainerRepositoryImpl) VerifyContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
+func (r *repository) VerifyContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
     count, err := r.db.NewSelect().
         Model((*ContainerSessions)(nil)).
         Where("id = ? AND user_id = ? AND status = ?", id, userID, StatusCompleted).
@@ -257,7 +256,7 @@ func (r *ContainerRepositoryImpl) VerifyContainerSessionCompletion(ctx context.C
     return count > 0, nil
 }
 
-func (r *ContainerRepositoryImpl) UpdateContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
+func (r *repository) UpdateContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
     // Update the container status to "completed"
     result, err := r.db.NewUpdate().
         Model(&ContainerSessions{}).
@@ -280,7 +279,7 @@ func (r *ContainerRepositoryImpl) UpdateContainerSessionCompletion(ctx context.C
 
 
 // CheckAvailableContainer checks for an available container
-func (r *ContainerRepositoryImpl) CheckDeletedContainer(ctx context.Context) (*ContainerAvailability, error) {
+func (r *repository) CheckDeletedContainer(ctx context.Context) (*ContainerAvailability, error) {
     var container ContainerAvailability
     err := r.db.NewSelect().
         Model(&container).
@@ -298,6 +297,6 @@ func (r *ContainerRepositoryImpl) CheckDeletedContainer(ctx context.Context) (*C
 
 
 // SaveExcalidrawSessionData saves the session data to the database.
-func (r *ContainerRepositoryImpl) SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) error {
-    return insertModel(ctx, r.db, sessionData)
+func (r *repository) SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) error {
+    return insertModel(ctx, r.db, sessionData, r.vld)
 }

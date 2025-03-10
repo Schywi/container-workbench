@@ -9,20 +9,20 @@ import (
 	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
 
-	"go_fullstack/internals/services"
+	//"go_fullstack/internals/services"
 )
 
 // Handlers holds all the HTTP handlers and their dependencies
 type Handlers struct {
-	services   *services.Services
+	//services   *services.Services
 	appTimeout time.Duration
 }
 
 
 // NewHandlers creates a new Handlers instance
-func NewHandlers(services *services.Services, timeout time.Duration) *Handlers {
+func NewHandlers(timeout time.Duration) *Handlers {
 	return &Handlers{
-		services:   services,
+		//services:   services, services *services.Services, 
 		appTimeout: timeout,
 	}
 }

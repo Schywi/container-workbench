@@ -8,10 +8,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-
-	"go_fullstack/internals/toRefactor/dto"
-	 
-	
 )
 
  // Handler defines the interface for container-related HTTP handlers
@@ -23,19 +19,22 @@ type Handler interface {
 // handler implements the Handler interface
 type handler struct {
 	service Service
-	timeout int
+	timeout time.Duration
+
+	vld  Validator
 }
 
 // NewHandler creates a new container handler
 // It's called by NewRoute/NewModule that crates a route
-func NewHandler(service Service, timeout int) *handler {
+func NewHandler(service Service, timeout time.Duration, vld Validator) *handler {
 	return &handler{
 		service: service,
 		timeout: timeout,
+		vld: vld,
 	}
 }
 func (h *handler) createTimeoutContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), time.Duration(h.timeout))
+	return context.WithTimeout(context.Background(), h.timeout)
 }
 
 // SaveExcalidrawDataHandler handles the POST request to save Excalidraw session data
@@ -53,7 +52,7 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
 			return
 		}
  
-		if err := dto.Validate.Struct(req); err != nil {
+		if err := h.vld.Struct(req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid Excalidraw data"})
 			return
 		}

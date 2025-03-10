@@ -6,27 +6,29 @@ import (
 	"mime/multipart"
 	"time"
     "log"
-    kn "go_fullstack/internals/entities/knative"
-
+  
 )
 
 // Service defines the interface for container-related business logic
 type Service interface {
+    AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) 
+    DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error
 	ProcessExcalidrawSessionData(ctx context.Context, req *ExcalidrawSessionDataRequest, file *multipart.FileHeader, userID int64) error
 }
 
  
 type service struct {
-    repo ContainerRepository
+    repo Repository
 }
 
-func NewService(repo ContainerRepository) *service {
+func NewService(repo Repository) *service {
     return &service{repo: repo}
 }
 
 // AssignPodToUser handles the pod creation process
-// ContainerID should be created using GenerateName from our knative package
-func (s *service) AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID kn.PrefixName ) (string, error) {
+// ContainerID should be created using GenerateName from our knative package 
+// The containerID will be created with the prefix already implemented
+func (s *service) AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) {
     if duration <= 0 {
         return "", fmt.Errorf("invalid duration, must be positive")
     }
@@ -121,7 +123,7 @@ func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, req *Excali
 	}
 
 	// Save the file (blob) to object storage.
-	if err := s.SaveFileToObjectStorage(file); err != nil {
+	if err := s.saveFileToObjectStorage(file); err != nil {
 		return fmt.Errorf("failed to save image to object storage: %w", err)
 	}
 
@@ -147,7 +149,7 @@ func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, req *Excali
 
 // SaveFileToObjectStorage is a mock function that simulates saving a file to Kubernetes object storage.
 // Replace this with the actual implementation when available.
-func (s *service)  SaveFileToObjectStorage(file *multipart.FileHeader) error {
+func (s *service)  saveFileToObjectStorage(file *multipart.FileHeader) error {
 	log.Printf("Mock: Saving file %s to object storage...", file.Filename)
 	time.Sleep(1 * time.Second) // Simulate processing delay.
 	return nil

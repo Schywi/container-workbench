@@ -12,9 +12,18 @@ const (
 type ContainerSessionStatus = string
 
 const (
-    StatusCompleted  ContainerSessionStatus       = "completed"
+    StatusCompleted  ContainerSessionStatus   = "completed"
 	StatusStarted  ContainerSessionStatus = "started"
 )
+
+// Validator defines an interface for validation operations
+type Validator interface {
+    Struct(s interface{}) error
+    // Add other validation methods you need
+    StructPartial(s interface{}, fields ...string) error
+    Var(field interface{}, tag string) error
+     
+}
 
 
 

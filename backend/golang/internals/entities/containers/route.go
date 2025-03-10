@@ -1,6 +1,7 @@
  package containers
  
 import (
+	"time"
 	"github.com/gin-gonic/gin"
 )
 
@@ -10,9 +11,9 @@ type Module struct {
 }
 
 // NewModule creates a new container module
-func NewModule(service Service, timeout int) *Module {
+func NewModule(service Service, timeout time.Duration,vld Validator) *Module {
 	return &Module{
-		handler: NewHandler(service, timeout),
+		handler: NewHandler(service, timeout,vld),
 	}
 }
 

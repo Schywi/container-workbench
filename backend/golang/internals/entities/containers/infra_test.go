@@ -6,28 +6,19 @@ import (
 	"testing"
 	"time"
 
-	"go_fullstack/internals/enums"
-	"go_fullstack/internals/models"
-
+    
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/uptrace/bun"
+ 
 )
 
-// Setup function to initialize repository and database connection
-func setupTestDB() (*bun.DB, *ContainerRepository) {
-    db :=  InitDB()
-    kn := setupTestKnativeClient()
-    repo := NewContainerRepository(db, kn)
-    return db, repo
-}
+ 
 
 func TestContainerRepository(t *testing.T) {
-    db, repo := setupTestDB()
-
+    db, repo , _:= setupTestDB(t)
+    
     t.Run("Given: A new container creation request", func(t *testing.T) {
-      
-        containerID := "new-container-1"
+        containerID :=   "new-container-1"
 
         t.Run("When: Creating a container", func(t *testing.T) {
             serviceURL, err := repo.CreateContainer(context.Background(), containerID)
@@ -48,7 +39,7 @@ func TestContainerRepository(t *testing.T) {
     // Depends on the previous test created 
     t.Run("Given: An available container in the database", func(t *testing.T) {
        
-       container := &models.ContainerAvailability{}
+       container := &ContainerAvailability{}
        ctx := context.Background()
        
         t.Run("When: Checking for an available container", func(t *testing.T) {
@@ -57,7 +48,7 @@ func TestContainerRepository(t *testing.T) {
             t.Run("Then: It should return the available container", func(t *testing.T) {
                 assert.NoError(t, err)
                 assert.NotNil(t, availableContainer)
-                assert.Equal(t, enums.Available, availableContainer.Status)
+                assert.Equal(t, StatusAvailable, availableContainer.Status)
             })
         })
 
@@ -72,13 +63,13 @@ func TestContainerRepository(t *testing.T) {
             t.Run("Then: The container should be marked as 'in-use'", func(t *testing.T) {
                 assert.NoError(t, err)
 
-                booked, err := repo.CheckContainerStatus(ctx,enums.InUse)
+                booked, err := repo.CheckContainerStatus(ctx,StatusInUse)
                 assert.NoError(t, err)
                 available, err := repo.CheckAvailableContainer(ctx)
                 fmt.Print("Booked", booked, "available", available)
                 assert.Error(t, err)
                 assert.Nil(t, available)  
-                assert.Equal(t, enums.InUse, booked.Status)
+                assert.Equal(t, StatusInUse, booked.Status)
             })
         })
 
@@ -107,14 +98,15 @@ func TestContainerRepository(t *testing.T) {
     })
 
   
-
+  // What if I try to delete a ContainerID that does not exist?
     t.Run("Given: A container with an active session", func(t *testing.T) {
-        session := &models.ContainerSessions{
+        // it wrong because it should have the Prefix
+        session := &ContainerSessions{
             ContainerID: "session-container",
             UserID:      2,
             StartTime:   time.Now().Add(-30 * time.Minute),
             EndTime:     time.Now().Add(30 * time.Minute),
-            Status:      "started",
+            Status:      StatusStarted,
         }
         _, err := db.NewInsert().Model(session).Exec(context.Background())
         require.NoError(t, err)
@@ -142,7 +134,7 @@ func TestContainerRepository(t *testing.T) {
         })
     })
 
-    delStatus := enums.Deleted
+    delStatus := StatusDeleted
     t.Run("Given: A container scheduled for deletion", func(t *testing.T) {
         containerID := "new-container-1"
         //  containerID := "new-container"
@@ -177,6 +169,6 @@ func TestContainerRepository(t *testing.T) {
         })
     })
 
-    // What if I try to delete a ContainerID that does not exist?
+  
 }
 

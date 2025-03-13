@@ -6,28 +6,34 @@ import (
     "time"
     "fmt"
     "errors"
-    "database/sql"
+"database/sql"
 
     "github.com/uptrace/bun"
   
-    knc "go_fullstack/internals/entities/knative"
+    knc "go_fullstack/internals/infra/knative"
 )
 
+// ModelWithID is a constraint that requires the model to expose a GetID method.
+type ModelWithID interface {
+	GetID() int64
+}
 
 type Repository interface {
     
-	CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
+    CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
     CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error)
     CreateContainer(ctx context.Context, containerID string) (string, error)
-    BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) error
-    InsertContainerSession(ctx context.Context, session *ContainerSessions) error
+    BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) (int64, error)
+    InsertContainerSession(ctx context.Context, session *ContainerSessions) (int64,error) 
     CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error)
     UpdateContainerStatus(ctx context.Context, containerID, status ContainerAvailabilityStatus) error
     DeleteContainer(ctx context.Context, containerID string) error 
     VerifyContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) 
     UpdateContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error)
     CheckDeletedContainer(ctx context.Context) (*ContainerAvailability, error)
-    SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) error 
+    SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) (int64,error) 
+    FindContainerSessionByUserID(ctx context.Context, userID int64) (*ContainerSessions, error)
+    UpdateExcalidrawSessionData(ctx context.Context, data *ExcalidrawSessionData) (int64, error) 
 }
 
 // type repository struct {} should be this instead
@@ -37,6 +43,7 @@ type repository struct {
 
     vld  Validator
 }
+
 func NewRepository(db *bun.DB, kn *knc.KnativeClient,  vld  Validator) *repository {
     return &repository{db: db, kn: kn, vld: vld,}
 }
@@ -111,11 +118,11 @@ func (r *repository) CreateContainer(ctx context.Context, containerID string) (s
 
 // BookContainer marks a container as in-use/scheduled
 // Should we understand which erros are more frequent and create custom error messages?
-func (r *repository) BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) error {
+func (r *repository) BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) (int64 , error)  {
     
     err := r.UpdateContainerStatus(ctx, containerID, StatusInUse)
     if err != nil {
-        return err
+        return 0, err
     }
 
     // Create session
@@ -127,39 +134,52 @@ func (r *repository) BookContainer(ctx context.Context, containerID string, user
         Status:  StatusStarted,
     }
 
-    return r.InsertContainerSession(ctx,newSession)
+
+
+    sessionID ,err :=  r.InsertContainerSession(ctx,newSession)
+    if err != nil {
+        return  0, fmt.Errorf("failed to create container session: %w", err)
+    }
+      // Create ExcalidrawSessionData
+      excalidrawSessionData := &ExcalidrawSessionData{
+        ContainerSessionID: sessionID, 
+        UserID: userID,
+        Elements:           "[]",               // Empty JSON array as string
+        State:              "{}",               // Empty JSON object as string
+        ImageUrl:           "",                 // Empty string for now
+    }
+  
+    return   r.SaveExcalidrawSessionData(ctx,excalidrawSessionData)
+
 }
 
-func (r *repository) InsertContainerSession(ctx context.Context, session *ContainerSessions) error {
-    result, err := r.db.NewInsert().Model(session).Exec(ctx)
-    if err != nil {
-        return fmt.Errorf("failed to insert container session: %w", err)
-    }
-    rows,_ := result.RowsAffected()
-    // do we need to do somehing if this function return an error?
-    if rows == 0 {
-        return fmt.Errorf("no container session was inserted")
-    }
-    return nil
+func (r *repository) InsertContainerSession(ctx context.Context, session *ContainerSessions) (int64, error) {
+    return insertModel(ctx, r.db, session, r.vld)
 }
 
 
 // Generic function to insert a model into the database
-func insertModel[T any](ctx context.Context, db *bun.DB, model *T,  vld Validator ) error {
+// should return the insert id
+func insertModel[T ModelWithID](ctx context.Context, db *bun.DB, model T,  vld Validator ) (int64 , error) {
     if err := vld.Struct(model); err != nil {
-		return fmt.Errorf("validation failed for %T: %w", model, err)
+		return 0, fmt.Errorf("validation failed for %T: %w", model, err)
 	}
 
     result, err := db.NewInsert().Model(model).Exec(ctx)
     if err != nil {
-        return fmt.Errorf("failed to insert %T: %w", model, err)
+        return 0, fmt.Errorf("failed to insert %T: %w", model, err)
     }
 
     rows, _ := result.RowsAffected()
     if rows == 0 {
-        return fmt.Errorf("no %T was inserted", model)
+        return 0, fmt.Errorf("no %T was inserted", model)
     }
-    return nil
+
+    id := model.GetID()
+	if id == 0 {
+		return 0, fmt.Errorf("no %T was inserted", model)
+	}
+    return id, nil
 }
 
 // CheckOverlap checks for any overlapping bookings
@@ -297,6 +317,56 @@ func (r *repository) CheckDeletedContainer(ctx context.Context) (*ContainerAvail
 
 
 // SaveExcalidrawSessionData saves the session data to the database.
-func (r *repository) SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) error {
+func (r *repository) SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) (int64 , error)  {
     return insertModel(ctx, r.db, sessionData, r.vld)
 }
+
+// FindContainerSessionByUserID finds ContainerSession by UserID with relation.
+func (r *repository) FindContainerSessionByUserID(ctx context.Context, userID int64) (*ContainerSessions, error) {
+    var session ContainerSessions
+    err := r.db.NewSelect().Model(&session).
+        Where("cs.user_id = ?", userID).
+        Relation("ExcalidrawSessionData"). // Include the related ExcalidrawSessionData
+        Scan(ctx)
+
+    if errors.Is(err, sql.ErrNoRows) {
+        return nil, nil
+    } 
+    if err != nil {
+        return nil, err
+    }
+
+    return &session, nil
+}
+
+// UpdateExcalidrawSessionData updates the ExcalidrawSessionData.
+func (r *repository) UpdateExcalidrawSessionData(ctx context.Context, data *ExcalidrawSessionData) (int64, error) {
+ 
+        rows, err := UpdateModel(ctx, r.db, data, r.vld)
+        if err != nil {
+                return 0, fmt.Errorf("failed to update excalidraw session data: %w", err)
+        }
+        return rows, nil
+}
+
+// UpdateModel is a generic function to update a model in the database
+func UpdateModel[T any](ctx context.Context, db *bun.DB, model *T, vld Validator) (int64, error) {
+	if vld != nil {
+		if err := vld.Struct(model); err != nil {
+			return 0, fmt.Errorf("validation failed for %T: %w", model, err)
+		}
+	}
+	
+	result, err := db.NewUpdate().Model(model).WherePK().Exec(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("failed to update %T: %w", model, err)
+	}
+	
+	rows, err := result.RowsAffected()
+	if err != nil || rows == 0 {
+		return 0, fmt.Errorf("failed to get affected rows for %T: %w", model, err)
+	}
+	
+	return rows, nil
+}
+

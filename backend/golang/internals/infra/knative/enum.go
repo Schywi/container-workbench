@@ -10,6 +10,6 @@ const (
 	User   PrefixName = "user"
 	API    PrefixName = "api"
 
-	ArtPod  PrefixName = "ArtPod"  //"krita"
+	ArtPod  PrefixName = "artpod"  //"krita" or excalidraw
 	MLPod   PrefixName = "mlpod"
 )

@@ -13,7 +13,7 @@ import (
 type Service interface {
     AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) 
     DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error
-	ProcessExcalidrawSessionData(ctx context.Context, req *ExcalidrawSessionDataRequest, file *multipart.FileHeader, userID int64) error
+    ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawSessionDataRequest ) (int64,error)
 }
 
  
@@ -63,9 +63,10 @@ func (s *service) AssignPodToUser(ctx context.Context, userID int64, duration ti
     }
 
     // Step 4: Book the container
-    if err := s.repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime); err != nil {
+    if _,err := s.repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime); err != nil {
         return "", err
     }
+
 
     return container.ServiceURL, nil
 }
@@ -110,41 +111,40 @@ func (s *service) DetachPodFromUser(ctx context.Context, userID int64,containerS
 //  - dto.ExcalidrawSessionDataRequest contains ContainerSessionID, Elements, and State as strings (JSON encoded).
 //  - The file is provided as a multipart.FileHeader.
 //  - The functions SaveExcalidrawSessionData, UpdateContainerSessionStatus, and DetachContainer exist.
-func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, req *ExcalidrawSessionDataRequest, file *multipart.FileHeader , userID int64) error {
-	// Save session data to the database.
-	sessionData := ExcalidrawSessionData{
-		ContainerSessionID: req.ContainerSessionID,
-		Elements:           req.Elements,  
-		State:              req.State,     
-	}
-    // need to write infra test
-	if err := s.repo.SaveExcalidrawSessionData(ctx, &sessionData); err != nil {
-		return fmt.Errorf("failed to save Excalidraw data: %w", err)
+func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawSessionDataRequest) (int64,error) {
+	// , file *multipart.FileHeader 
+     containerSession, err := s.repo.FindContainerSessionByUserID(ctx, userID) // or FindContainerSessionByID
+     if err != nil {
+         return 0,fmt.Errorf("failed to find container session: %w", err)
+     }
+ 
+    excalidraw := containerSession.ExcalidrawSessionData
+    excalidraw.Elements = req.Elements
+    excalidraw.State = req.State
+
+  //  excalidraw.ImageUrl = s.saveFileToObjectStorage(file)
+    if err != nil {
+		return 0,fmt.Errorf("failed to save image to object storage: %w", err)
 	}
 
-	// Save the file (blob) to object storage.
-	if err := s.saveFileToObjectStorage(file); err != nil {
-		return fmt.Errorf("failed to save image to object storage: %w", err)
-	}
+    if _,err := s.repo.UpdateExcalidrawSessionData(ctx, excalidraw); err != nil {
+        return 0,fmt.Errorf("failed to update excalidraw session data: %w", err)
+    }
 
 	// Update the ContainerSession status to "Completed".
-    updated, err := s.repo.UpdateContainerSessionCompletion(ctx, req.ContainerSessionID, userID)
+    updated, err := s.repo.UpdateContainerSessionCompletion(ctx, containerSession.ID, userID)
 	if err != nil || !updated {
-		return fmt.Errorf("failed to update container session status: %w", err)
+		return 0,fmt.Errorf("failed to update container session status: %w", err)
 	}
 
 	// Simulate processing delay and detach the container.
 	time.Sleep(2 * time.Second)
-    currentContainer, err := s.repo.CheckContainerStatus(ctx, StatusInUse)
-    if  err != nil {
-		return fmt.Errorf("failed to check container availability: %w", err)
-	}
-   
-	if err := s.DetachPodFromUser(ctx, userID, req.ContainerSessionID, currentContainer.ContainerID); err != nil {
-		return fmt.Errorf("failed to detach container: %w", err)
-	}
+    // There is a problem with knative we need to debug it
+	//if err := s.DetachPodFromUser(ctx, userID, containerSession.ID, containerSession.ContainerID); err != nil {
+	//	return 0,fmt.Errorf("failed to detach container: %w", err)
+	//}
 
-	return nil
+	return containerSession.ID, nil
 }
 
 // SaveFileToObjectStorage is a mock function that simulates saving a file to Kubernetes object storage.

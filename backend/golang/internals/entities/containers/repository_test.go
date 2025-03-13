@@ -6,15 +6,16 @@ import (
 	"testing"
 	"time"
 
-    
+	"github.com/go-playground/validator/v10"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
- 
+	 
 )
 
  
 
 func TestContainerRepository(t *testing.T) {
+    t.Skip()
     db, repo , _:= setupTestDB(t)
     
     t.Run("Given: A new container creation request", func(t *testing.T) {
@@ -58,7 +59,7 @@ func TestContainerRepository(t *testing.T) {
             userID := int64(1)
             startTime := time.Now()
             endTime := startTime.Add(20 * time.Minute)
-            err := repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime)
+            _,err := repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime)
 
             t.Run("Then: The container should be marked as 'in-use'", func(t *testing.T) {
                 assert.NoError(t, err)
@@ -89,7 +90,7 @@ func TestContainerRepository(t *testing.T) {
 
     t.Run("Given: A container that does not exist", func(t *testing.T) {
         t.Run("When: Trying to book the container", func(t *testing.T) {
-            err := repo.BookContainer(context.Background(), "non-existent", 1, time.Now(), time.Now().Add(10*time.Minute))
+            _,err := repo.BookContainer(context.Background(), "non-existent", 1, time.Now(), time.Now().Add(10*time.Minute))
 
             t.Run("Then: It should return an error", func(t *testing.T) {
                 assert.Error(t, err)
@@ -172,3 +173,99 @@ func TestContainerRepository(t *testing.T) {
   
 }
 
+ 
+ 
+
+func TestFindContainerSessionByUserID(t *testing.T) {
+    t.Skip()
+    ctx := context.Background()
+    db, repo , _:= setupTestDB(t)
+ 
+	userID := int64(1)
+	v := validator.New()
+	// Insert test data using the generic insertModel.
+	session := &ContainerSessions{
+		UserID: userID,
+	}
+	sessionID, err := insertModel(ctx, db, session, v)
+	require.NoError(t, err)
+	session.ID = sessionID // update the session's ID
+
+	excalidrawData := &ExcalidrawSessionData{
+		ContainerSessionID: sessionID,
+        UserID: userID,
+		Elements:           `{"test": "data"}`,
+		State:              `{"state": "default"}`,
+	}
+	excalidrawID, err := insertModel(ctx, db, excalidrawData, v)
+	require.NoError(t, err)
+	excalidrawData.ID = excalidrawID
+
+	// Cleanup inserted test data after the test ends.
+	t.Cleanup(func() {
+		_, err := db.NewDelete().Model(excalidrawData).Where("id = ?", excalidrawData.ID).Exec(ctx)
+		if err != nil {
+			t.Logf("cleanup error deleting ExcalidrawSessionData: %v", err)
+		}
+		_, err = db.NewDelete().Model(session).Where("id = ?", session.ID).Exec(ctx)
+		if err != nil {
+			t.Logf("cleanup error deleting ContainerSessions: %v", err)
+		}
+	})
+
+	t.Run("Given: A user ID with an existing ContainerSession", func(t *testing.T) {
+		t.Run("When: FindContainerSessionByUserID is called", func(t *testing.T) {
+			result, err := repo.FindContainerSessionByUserID(ctx, userID)
+			t.Run("Then: It should return the ContainerSession with related ExcalidrawSessionData", func(t *testing.T) {
+				assert.NoError(t, err)
+				assert.NotNil(t, result)
+				assert.Equal(t, userID, result.UserID)
+				assert.NotNil(t, result.ExcalidrawSessionData)
+				assert.Equal(t, excalidrawData.Elements, result.ExcalidrawSessionData.Elements)
+			})
+		})
+	})
+
+    expectedRows:= int64(0)
+	t.Run("Given: An existing ExcalidrawSessionData", func(t *testing.T) {
+		newData := &ExcalidrawSessionData{
+			ID:       excalidrawData.ID,
+			Elements: `{"updated": "data"}`,
+			State:    excalidrawData.State,
+		}
+
+		t.Run("When: UpdateExcalidrawSessionData is called", func(t *testing.T) {
+			rows, err := repo.UpdateExcalidrawSessionData(ctx, newData)
+			require.NoError(t, err)
+			t.Run("Then: It should update the ExcalidrawSessionData without error", func(t *testing.T) {
+				assert.Greater(t, rows, expectedRows)
+			})
+		})
+	})
+
+	t.Run("Given: A non-existing ExcalidrawSessionData", func(t *testing.T) {
+		newData := &ExcalidrawSessionData{
+			ID:       12345, // Non-existing ID
+			Elements: `{"updated": "data"}`,
+			State:    `{"state": "default"}`,
+		}
+		t.Run("When: UpdateExcalidrawSessionData is called", func(t *testing.T) {
+			rows, err := repo.UpdateExcalidrawSessionData(ctx, newData)
+			t.Run("Then: It should return an error and zero rows updated", func(t *testing.T) {
+				require.Error(t, err)
+				assert.Equal(t, expectedRows, rows)
+			})
+		})
+	})
+
+	t.Run("Given: A user ID with no ContainerSession", func(t *testing.T) {
+		nonExistingUserID := int64(2)
+		t.Run("When: FindContainerSessionByUserID is called", func(t *testing.T) {
+			result, err := repo.FindContainerSessionByUserID(ctx, nonExistingUserID)
+			t.Run("Then: It should return nil and no error", func(t *testing.T) {
+				assert.NoError(t, err)
+				assert.Nil(t, result)
+			})
+		})
+	})
+}

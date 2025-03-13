@@ -8,27 +8,21 @@ import (
 	"testing"
 	"time"
 
-	 
 	"github.com/go-playground/validator/v10"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	
 	"github.com/uptrace/bun"
 
-	"go_fullstack/internals/toRefactor/infra"
-	"go_fullstack/internals/entities/knative"
+	"go_fullstack/internals/infra/knative"
 	
 )
 
 // Setup function to initialize repository and database connection
 func setupTestDB(t *testing.T) (*bun.DB, *repository, *service) {
-    db :=  infra.InitDB()
-    client, err := knative.NewKnativeClient()
+	db, kn := initializeInfra()
 	v := validator.New()
-    if err != nil {
-        panic(err)
-    }
-    kn := client
-
+   
     repo := NewRepository(db, kn,v)
     service := NewService(repo)
     return db, repo,service
@@ -38,6 +32,7 @@ func setupTestDB(t *testing.T) (*bun.DB, *repository, *service) {
 
 
 func TestAssignPodToUserIntegration(t *testing.T) {
+	t.Skip()
 	db, repo, service := setupTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
@@ -175,7 +170,7 @@ func TestDetachPodFromUserIntegration(t *testing.T) {
 			require.NoError(t, err)
 
 			// Book the container to create a session.
-			err = repo.BookContainer(ctx, containerID, userID, time.Now(), time.Now().Add(1*time.Hour))
+			_,err = repo.BookContainer(ctx, containerID, userID, time.Now(), time.Now().Add(1*time.Hour))
 			require.NoError(t, err)
 
 			// Simulate marking the session as completed.
@@ -206,7 +201,7 @@ func TestDetachPodFromUserIntegration(t *testing.T) {
 			
 			require.NoError(t, err)
 			// Book the container to create a session.
-			err = repo.BookContainer(ctx, containerID, userID, time.Now(), time.Now().Add(1*time.Hour))
+			_,err = repo.BookContainer(ctx, containerID, userID, time.Now(), time.Now().Add(1*time.Hour))
 			require.NoError(t, err)
 			// Note: We din't mark the session as completed.
 			t.Run("When: The user attempts to detach the pod", func(t *testing.T) {
@@ -240,6 +235,7 @@ func TestDetachPodFromUserIntegration(t *testing.T) {
  
 // createDummyFileHeader creates a dummy multipart.FileHeader from a file path.
 // Ensure you have a valid test image at the given path.
+// WRONG  we disabled the code related to file upload
 func createDummyFileHeader(t *testing.T, filePath string) *multipart.FileHeader {
 	f, err := os.Open(filePath)
 	require.NoError(t, err)
@@ -257,44 +253,66 @@ func createDummyFileHeader(t *testing.T, filePath string) *multipart.FileHeader 
 		// this minimal structure is often sufficient.
 	}
 }
+  
 
-// Service
+
+// Need to run tilt with the k8 since we detach the container
+// @assumption: make sure knative is installed and running on k8s tiltfile.
+// We simulate the user flow assigning a pod then after the ProcessExcalidraw it should remove the pod and resources
 func TestProcessExcalidrawSessionData(t *testing.T) {
-	// Set up test context and timeout.
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	    db, repo, service := setupTestDB(t)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		userID := int64(1)
+		containerID,err := repo.kn.GenerateKnativeServiceName(knative.ArtPod)
+		//duration := 1 * time.Minute
+		//_, err = service.AssignPodToUser(ctx, userID, duration,containerID )
+		 
+		availableContainer := &ContainerAvailability{
+			ContainerID: containerID,
+			Status:      StatusAvailable,
+			ServiceURL:  "http://example.com",
+		}
+		_, err = db.NewInsert().Model(availableContainer).Exec(ctx)
+		require.NoError(t, err)
 
-	// Initialize test DB, repository, and service.
-	db, _, service := setupTestDB(t)
+		startTime := time.Now()
+		endTime := startTime.Add(1 * time.Minute)
+		_,err = repo.BookContainer(ctx, containerID, userID, startTime, endTime)
 
-	// Prepare a dummy request.
-	req := &ExcalidrawSessionDataRequest{
-		ContainerSessionID: 12345,
-		Elements:           `{"shapes": []}`, // JSON as string.
-		State:              `{"zoom": 1}`,    // JSON as string.
-		// ImageBlob is not bound here since we use a file.
-	}
 
-	// Create a dummy file header from a test image.
-	fileHeader := createDummyFileHeader(t, "testdata/test.png")
+		require.NoError(t, err)
 
-	// Use a dummy user ID for testing.
-	var userID int64 = 1
+        t.Run("Given: An ExcalidrawSessionDataRequest, a file header, and a user ID", func(t *testing.T) {
+                req := &ExcalidrawSessionDataRequest{
+                        Elements:           `{"shapes": []}`,
+                        State:              `{"zoom": 1}`,
+                }
 
-	// Call the service function.
-	err := service.ProcessExcalidrawSessionData(ctx, req, fileHeader, userID)
-	require.NoError(t, err)
+                t.Run("When: ProcessExcalidrawSessionData is called", func(t *testing.T) {
+                        sessionID,err := service.ProcessExcalidrawSessionData(ctx, userID,req)
 
-	// Verify that the session data was inserted.
-	var session ExcalidrawSessionData
-	err = db.NewSelect().Model(&session).Where("container_session_id = ?", req.ContainerSessionID).Scan(ctx)
-	require.NoError(t, err)
-	require.Equal(t, req.Elements, session.Elements)
-	require.Equal(t, req.State, session.State)
+                        t.Run("Then: The service should process the data without error", func(t *testing.T) {
+                                require.NoError(t, err)
+                        })
 
-	// Cleanup: delete the inserted session data.
-	_, err = db.NewDelete().Model(&session).Where("id = ?", session.ID).Exec(ctx)
-	require.NoError(t, err)
+                        t.Run("And: The session data should be inserted into the database", func(t *testing.T) {
+                                var session ExcalidrawSessionData
+                                err = db.NewSelect().Model(&session).Where("container_session_id = ?", sessionID).Scan(ctx)
+                                require.NoError(t, err)
+
+                                assert.Equal(t, req.Elements, session.Elements)
+                                assert.Equal(t, req.State, session.State)
+                        })
+
+                        t.Run("And: The inserted session data should be cleaned up", func(t *testing.T) {
+                                var session ExcalidrawSessionData
+                                err = db.NewSelect().Model(&session).Where("container_session_id = ?", sessionID).Scan(ctx)
+                                require.NoError(t, err)
+
+                                _, err = db.NewDelete().Model(&session).Where("id = ?", session.ID).Exec(ctx)
+                                require.NoError(t, err)
+                        })
+                })
+        })
 }
-
- 

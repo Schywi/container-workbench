@@ -64,10 +64,9 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
 			return
 		}
 		log.Printf("Received file: %s", file.Filename)
-	
 		// Process the session data using the service layer
 		
-		if err := h.service.ProcessExcalidrawSessionData(c, &req, file, userID); err != nil {
+		if _,err := h.service.ProcessExcalidrawSessionData(c,userID, &req); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

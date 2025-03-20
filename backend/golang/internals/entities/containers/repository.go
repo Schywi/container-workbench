@@ -20,6 +20,7 @@ type ModelWithID interface {
 
 type Repository interface {
     
+    GenerateKnativeServiceName() (string, error) 
     CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
     CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error)
     CreateContainer(ctx context.Context, containerID string) (string, error)
@@ -48,6 +49,9 @@ func NewRepository(db *bun.DB, kn *knc.KnativeClient,  vld  Validator) *reposito
     return &repository{db: db, kn: kn, vld: vld,}
 }
 
+func (r *repository) GenerateKnativeServiceName() (string, error) {
+return r.kn.GenerateKnativeServiceName(knc.ArtPod)
+}
 
 // CheckAvailableContainer checks for an available container
 // in SQLITE and pg with bun orm when no rows are found it retuns an error

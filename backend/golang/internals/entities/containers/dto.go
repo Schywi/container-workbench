@@ -1,9 +1,18 @@
 
 package containers
+import (
+	"encoding/json"
+)
 
+//type ExcalidrawSessionDataRequest struct {
+//	SceneData string `form:"sceneData" validate:"required"`
+//}
 type ExcalidrawSessionDataRequest struct {
-	//ContainerSessionID int64  `form:"container_session_id" validate:"required"`
-	Elements          string `form:"elements" validate:"required"` // Store JSON as string
-	State              string `form:"state" validate:"required"`    // Store JSON as string
-	ImageBlob          []byte `form:"image_blob" validate:"required"` // Image as byte slice
+	Elements json.RawMessage `json:"elements" validate:"required"` // Accepts array or object
+	AppState json.RawMessage `json:"appState" validate:"required"`
+}
+
+type ExcalidrawData struct {
+    Elements string `validate:"required"`
+    State    string `validate:"required"`
 }

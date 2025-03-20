@@ -11,9 +11,10 @@ import (
 
 // Service defines the interface for container-related business logic
 type Service interface {
+    GenerateKnativeServiceName() (string,error)
     AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) 
     DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error
-    ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawSessionDataRequest ) (int64,error)
+    ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawData ) (int64,error)
 }
 
  
@@ -23,6 +24,10 @@ type service struct {
 
 func NewService(repo Repository) *service {
     return &service{repo: repo}
+}
+
+func (s *service) GenerateKnativeServiceName() (string, error) {
+return s.repo.GenerateKnativeServiceName()
 }
 
 // AssignPodToUser handles the pod creation process
@@ -111,7 +116,7 @@ func (s *service) DetachPodFromUser(ctx context.Context, userID int64,containerS
 //  - dto.ExcalidrawSessionDataRequest contains ContainerSessionID, Elements, and State as strings (JSON encoded).
 //  - The file is provided as a multipart.FileHeader.
 //  - The functions SaveExcalidrawSessionData, UpdateContainerSessionStatus, and DetachContainer exist.
-func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawSessionDataRequest) (int64,error) {
+func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawData) (int64,error) {
 	// , file *multipart.FileHeader 
      containerSession, err := s.repo.FindContainerSessionByUserID(ctx, userID) // or FindContainerSessionByID
      if err != nil {

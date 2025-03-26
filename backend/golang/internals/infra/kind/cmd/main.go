@@ -1,4 +1,6 @@
-package kind
+package main
+/*
+
 
 import (
 	"context"
@@ -199,3 +201,6 @@ func main() {
 			}
 	}
 }
+
+
+*/

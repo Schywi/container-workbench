@@ -145,8 +145,7 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
             c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
             return
         }
-        
-        // Inform frontend of success
+        c.Header("HX-Trigger", "loadFeedback")
         c.JSON(http.StatusOK, gin.H{"message": "Excalidraw data saved successfully"})
     }
 }

@@ -78,8 +78,10 @@ func (c *Client) UploadObject(ctx context.Context, bucket BucketName, prefix, ob
 }
 
 // GetPresignedPutURL generates a presigned URL for uploading an object.
+// prefix is the path, objectName is the file name
+// the path is : bucket/prefix/objectname
 func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, prefix, objectName string, expiry time.Duration) (string, error) {
-	// Ensure the bucket exists.
+ 
 	if err := c.ensureBucket(ctx, bucket); err != nil {
 		return "", err
 	}

@@ -11,6 +11,8 @@ import (
 
 // Service defines the interface for container-related business logic
 type Service interface {
+    PutPresignedURL(ctx context.Context,  userID int64) (string, error) 
+
     GenerateKnativeServiceName() (string,error)
     AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) 
     DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error
@@ -26,8 +28,16 @@ func NewService(repo Repository) *service {
     return &service{repo: repo}
 }
 
+func (s *service) PutPresignedURL(ctx context.Context,  userID int64) (string, error) {
+    sessionID := int64(1) // Default session ID
+    expiry := 1 * time.Hour
+ 
+	prefix := fmt.Sprintf("%d/%d", userID, sessionID)
+    return s.repo.PutPresignedURL(ctx, prefix, expiry)
+}
+
 func (s *service) GenerateKnativeServiceName() (string, error) {
-return s.repo.GenerateKnativeServiceName()
+    return s.repo.GenerateKnativeServiceName()
 }
 
 // AssignPodToUser handles the pod creation process

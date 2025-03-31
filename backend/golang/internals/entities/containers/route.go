@@ -34,6 +34,8 @@ func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 	{
 		containerRoutes.POST("/save", m.handler.SaveExcalidrawData())
 		containerRoutes.POST("/", m.handler.GetExcalidrawSession())
+		containerRoutes.POST("/presigned-upload", m.handler.PutPresignedURL())
+		
 	}
 }
 

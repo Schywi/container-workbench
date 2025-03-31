@@ -11,15 +11,19 @@ import (
     "github.com/uptrace/bun"
   
     knc "go_fullstack/internals/infra/knative"
+     "go_fullstack/internals/infra/minio"
 )
 
+ 
+ 
 // ModelWithID is a constraint that requires the model to expose a GetID method.
 type ModelWithID interface {
 	GetID() int64
 }
 
 type Repository interface {
-    
+    PutPresignedURL(ctx context.Context,prefix string, expiry time.Duration) (string, error) 
+
     GenerateKnativeServiceName() (string, error) 
     CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
     CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error)
@@ -41,13 +45,28 @@ type Repository interface {
 type repository struct {
     db *bun.DB
     kn *knc.KnativeClient
+    mnc *minio.Client
 
     vld  Validator
 }
 
-func NewRepository(db *bun.DB, kn *knc.KnativeClient,  vld  Validator) *repository {
-    return &repository{db: db, kn: kn, vld: vld,}
+func NewRepository(db *bun.DB, kn *knc.KnativeClient,  vld  Validator, minio *minio.Client) *repository {
+    return &repository{db: db, kn: kn, vld: vld, mnc:  minio}
 }
+
+func (r *repository) PutPresignedURL(ctx context.Context,prefix string, expiry time.Duration) (string, error) {
+    name:= "drawing.png"
+    bucket := minio.BucketDrawings
+
+    url, err := r.mnc.GetPresignedPutURL(ctx,bucket,prefix,name,expiry)
+    if err != nil {
+        return "", fmt.Errorf("failed to generate presigned GET URL for %s: %w", name, err)
+    }
+
+    return url,nil
+}
+
+
 
 func (r *repository) GenerateKnativeServiceName() (string, error) {
 return r.kn.GenerateKnativeServiceName(knc.ArtPod)

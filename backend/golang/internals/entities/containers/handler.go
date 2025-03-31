@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"encoding/json"
+	"strconv"
 	 
 	"time"
 
@@ -16,6 +17,7 @@ import (
 type Handler interface {
 	SaveExcalidrawData() gin.HandlerFunc
 	GetExcalidrawSession() gin.HandlerFunc
+	PutPresignedURL() gin.HandlerFunc
 }
 
 // handler implements the Handler interface
@@ -84,6 +86,43 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
 	}
 }
 */
+
+
+// SaveExcalidrawData handles the POST request to save Excalidraw session data
+func (h *handler) PutPresignedURL() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx, cancel := h.createTimeoutContext()
+		defer cancel()
+
+		// Parse the JSON request body to extract userId
+		var request struct {
+			UserID string `json:"userId"`
+		}
+
+		if err := c.ShouldBindJSON(&request); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Invalid request format: %v", err)})
+			return
+		}
+
+		// Convert userID from string to int64
+		userID, err := strconv.ParseInt(request.UserID, 10, 64)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Invalid userId format: %v", err)})
+			return
+		}
+
+		// Call the service to get a presigned URL
+		presignedURL, err := h.service.PutPresignedURL(ctx, userID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to generate presigned URL: %v", err)})
+			return
+		}
+
+		// Return the presigned URL to the client
+		c.JSON(http.StatusOK, gin.H{"url": presignedURL})
+	}
+}
+
 
 
  // SaveExcalidrawDataHandler handles the POST request to save Excalidraw session data

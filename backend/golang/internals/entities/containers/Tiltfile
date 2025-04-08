@@ -1,0 +1,15 @@
+# Dependencies:
+#   - Requires Kind cluster (from docker-compose/kind)
+#   - Requires Minio and Database (sqlite)
+
+
+# maybe we need to run: export PATH=$PATH:$(go env GOPATH)/bin
+ 
+# Containers package: runs "go run main.go" from internals/entities/containers/cmd (port 8080)
+local_resource(
+  'containers-app',
+  cmd='export PATH=$PATH:/usr/local/go/bin && go run main.go',
+  dir='./cmd',
+  deps=['./'],
+  allow_parallel=True
+)

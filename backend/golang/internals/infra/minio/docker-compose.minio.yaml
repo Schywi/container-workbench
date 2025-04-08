@@ -3,6 +3,8 @@ services:
   minio:
     image: minio/minio:latest
     container_name: minio
+    networks:
+      - my-shared-network
     ports:
       - "9000:9000"
       - "9001:9001"  # Optional: for the MinIO Console

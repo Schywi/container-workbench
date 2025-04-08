@@ -12,25 +12,26 @@ import (
     crs "go_fullstack/internals/entities/containers"
    "go_fullstack/internals/infra/knative"
    "go_fullstack/internals/infra/db"
+   "go_fullstack/internals/infra/minio"
    
 
 )
 
 const (
-	serverTimeout = 10 * time.Second
+	serverTimeout = 10 * time.Minute
 	serverPort    = "8080"
 )
 
 func main() {
-	sqlite, kn := initializeInfra()
+	sqlite, kn , client := initializeInfra()
 	v := validator.New()
-	route:= initializeComponents(sqlite,kn,v)
+	route:= initializeComponents(sqlite,kn,v,client)
 	initializeServer(route)
 }
 
 
 // initializeInfra initializes infrastructure-related components.
-func initializeInfra() (*bun.DB, *knative.KnativeClient) {
+func initializeInfra() (*bun.DB, *knative.KnativeClient , *minio.Client ) {
 	ctx := context.Background()
 	sqlite,err := db.NewSQLiteDB("file::memory:?cache=shared", true)
 	if err != nil {
@@ -42,26 +43,33 @@ func initializeInfra() (*bun.DB, *knative.KnativeClient) {
 		(*crs.ContainerSessions)(nil),
 		(*crs.ExcalidrawSessionData)(nil),
 	)
-	kn, err := knative.NewKnativeClient()
+	//kn, err := knative.NewKnativeClient()
 	if err != nil {
 		log.Fatalf("failed to initialize Knative client: %v", err)
 	}
 	 
-	containerID,err := kn.GenerateKnativeServiceName(knative.ArtPod)
+	//containerID,err := kn.GenerateKnativeServiceName(knative.ArtPod)
 	availableContainer := &crs.ContainerAvailability{
-					ContainerID: containerID,
+					ContainerID: "containerID",
 					Status:      crs.StatusAvailable,
-					ServiceURL:  "http://localhost:5173/",
+					ServiceURL:  "http://localhost:5174/",
 				}
 	_, err = sqlite.NewInsert().Model(availableContainer).Exec(ctx)
 
+	endpoint := "localhost:9000"
+	accessKeyID := "minioadmin"
+	secretAccessKey := "minioadmin"
+	useSSL := false
 
-	return sqlite, kn
+	client, err := minio.NewClient(endpoint, accessKeyID, secretAccessKey, useSSL)
+	kn := &knative.KnativeClient{}
+
+	return sqlite, kn , client
 }
 
 // initializeComponents initializes application components.
-func initializeComponents(sqlite *bun.DB, kn *knative.KnativeClient, v *validator.Validate) (*crs.Module) {
-	containerRepo := crs.NewRepository(sqlite, kn, v)
+func initializeComponents(sqlite *bun.DB, kn *knative.KnativeClient, v *validator.Validate , client *minio.Client) (*crs.Module) {
+	containerRepo := crs.NewRepository(sqlite, kn, v, client)
 	containerService := crs.NewService(containerRepo)
 	containerHandler := crs.NewModule(containerService, serverTimeout, v)
 

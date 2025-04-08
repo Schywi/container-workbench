@@ -153,7 +153,7 @@ func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int6
 	}
 
 	// Simulate processing delay and detach the container.
-	time.Sleep(2 * time.Second)
+//	time.Sleep(2 * time.Second)
     // There is a problem with knative we need to debug it
 	//if err := s.DetachPodFromUser(ctx, userID, containerSession.ID, containerSession.ContainerID); err != nil {
 	//	return 0,fmt.Errorf("failed to detach container: %w", err)

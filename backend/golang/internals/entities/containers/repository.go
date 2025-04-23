@@ -6,12 +6,13 @@ import (
     "time"
     "fmt"
     "errors"
-"database/sql"
+   "database/sql"
 
     "github.com/uptrace/bun"
   
-    knc "go_fullstack/internals/infra/knative"
-     "go_fullstack/internals/infra/minio"
+    knc  "github.com/Schywi/artisy/internals/infra/knative" 
+    "github.com/Schywi/artisy/internals/infra/minio" 
+    
 )
 
  

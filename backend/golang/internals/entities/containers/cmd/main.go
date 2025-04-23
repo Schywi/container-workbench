@@ -8,13 +8,12 @@ import (
   "github.com/go-playground/validator/v10"
    "github.com/uptrace/bun"
   
-   "go_fullstack/internals/cmd"
-    crs "go_fullstack/internals/entities/containers"
-   "go_fullstack/internals/infra/knative"
-   "go_fullstack/internals/infra/db"
-   "go_fullstack/internals/infra/minio"
    
-
+   crs "github.com/Schywi/artisy/internals/entities/containers"
+   "github.com/Schywi/artisy/internals/cmd"
+   "github.com/Schywi/artisy/internals/infra/db" 
+   "github.com/Schywi/artisy/internals/infra/minio" 
+   "github.com/Schywi/artisy/internals/infra/knative" 
 )
 
 const (

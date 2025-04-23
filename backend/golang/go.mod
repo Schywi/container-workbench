@@ -1,4 +1,5 @@
-module go_fullstack
+module github.com/Schywi/artisy
+
 
 go 1.23.0
 

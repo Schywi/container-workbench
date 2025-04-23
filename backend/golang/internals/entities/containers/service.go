@@ -3,9 +3,9 @@ package containers
 import (
 	"context"
 	"fmt"
-	"mime/multipart"
+	 
 	"time"
-    "log"
+     
   
 )
 
@@ -22,10 +22,11 @@ type Service interface {
  
 type service struct {
     repo Repository
+    usecase Usecase 
 }
 
-func NewService(repo Repository) *service {
-    return &service{repo: repo}
+func NewService(repo Repository, usecase Usecase) *service {
+    return &service{repo: repo , usecase: usecase}
 }
 
 func (s *service) PutPresignedURL(ctx context.Context,  userID int64) (string, error) {
@@ -152,6 +153,10 @@ func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int6
 		return 0,fmt.Errorf("failed to update container session status: %w", err)
 	}
 
+    if err := s.usecase.ProcessReviews(ctx, userID); err != nil {
+		return 0,fmt.Errorf("failed to update container session status: %w", err)
+	}
+
 	// Simulate processing delay and detach the container.
 //	time.Sleep(2 * time.Second)
     // There is a problem with knative we need to debug it
@@ -161,13 +166,5 @@ func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int6
 
 	return containerSession.ID, nil
 }
-
-// SaveFileToObjectStorage is a mock function that simulates saving a file to Kubernetes object storage.
-// Replace this with the actual implementation when available.
-func (s *service)  saveFileToObjectStorage(file *multipart.FileHeader) error {
-	log.Printf("Mock: Saving file %s to object storage...", file.Filename)
-	time.Sleep(1 * time.Second) // Simulate processing delay.
-	return nil
-}
-
+ 
  

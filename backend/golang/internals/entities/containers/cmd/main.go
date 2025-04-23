@@ -70,7 +70,8 @@ func initializeInfra() (*bun.DB, *knative.KnativeClient , *minio.Client ) {
 // initializeComponents initializes application components.
 func initializeComponents(sqlite *bun.DB, kn *knative.KnativeClient, v *validator.Validate , client *minio.Client) (*crs.Module) {
 	containerRepo := crs.NewRepository(sqlite, kn, v, client)
-	containerService := crs.NewService(containerRepo)
+	usecase := crs.NewUsecase()
+	containerService := crs.NewService(containerRepo,usecase)
 	containerHandler := crs.NewModule(containerService, serverTimeout, v)
 
 	return containerHandler

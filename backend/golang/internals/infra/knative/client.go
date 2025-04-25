@@ -13,10 +13,13 @@ import (
     apierrors "k8s.io/apimachinery/pkg/api/errors" 
      _ "knative.dev/serving/pkg/client/clientset/versioned/scheme"
 
-     "go_fullstack/internals/toRefactor/helpers"
+    "github.com/Schywi/artisy/internals/helpers" 
 )
 
+
+
 type KnativeClient struct {
+    
     client knclientset.Interface
 }
 
@@ -27,6 +30,7 @@ type KnativeClient struct {
 func NewKnativeClient() (*KnativeClient, error) {
     config, err := helpers.GetKubeConfig()
 
+   
     if err != nil {
         return nil, fmt.Errorf("failed to load Kubernetes config: %w", err)
     }

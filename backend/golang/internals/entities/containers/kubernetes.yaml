@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: containers-service
+spec:
+  selector:
+    app: containers
+  ports:
+    - protocol: TCP
+      port: 80        # Cluster-internal port
+      targetPort: 8080 # Container listens here
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: containers-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: containers
+  template:
+    metadata:
+      labels:
+        app: containers
+    spec:
+      containers:
+      - name: containers
+        image: containers-image:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        env:
+        - name: CONTAINERS_SERVICE_URL
+          value: "http://containers-service:80" # Use the Kubernetes Service name and port
+       
+        - name: MINIO_ENDPOINT
+          value: "minio-service:9000"
+  #      - name: MINIO_ACCESS_KEY
+   #       valueFrom:
+    #        secretKeyRef:
+     #         name: minio-credentials
+      #        key: accesskey
+      #  - name: MINIO_SECRET_KEY
+       #   valueFrom:
+        #    secretKeyRef:
+         #     name: minio-credentials
+          #    key: secretkey

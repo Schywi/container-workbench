@@ -1,0 +1,27 @@
+ 
+# --- Builder Stage ---
+    FROM golang:1.23 AS builder
+
+    # Set the working directory inside the builder container.
+    WORKDIR /app
+    COPY vendor/ /app/vendor/
+    
+    COPY go.mod .
+    COPY go.sum .
+    COPY internals/entities/containers internals/entities/containers
+    COPY internals/cmd internals/cmd 
+    COPY internals/helpers internals/helpers 
+    COPY internals/infra/knative internals/infra/knative
+    COPY internals/infra/minio internals/infra/minio
+    COPY internals/infra/db internals/infra/db
+   
+    RUN CGO_ENABLED=0 GOOS=linux go build -mod=vendor -o /app/containersapp  ./internals/entities/containers/cmd
+    #EXPOSE 8075
+    #ENTRYPOINT ["/app/containersapp"]
+
+    # --- Final Stage ---
+    FROM alpine:latest
+    WORKDIR /app
+    COPY --from=builder /app/containersapp /app/containersapp
+    EXPOSE 8080
+    ENTRYPOINT ["/app/containersapp"]

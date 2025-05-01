@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"os"
 
 	"github.com/gin-contrib/cors"
 
@@ -63,8 +64,15 @@ func CustomCORSMiddleware() gin.HandlerFunc {
 // RegisterRoutes implements the DomainRouteRegistrar interface
 func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 
+	plat:= os.Getenv("PLATAFORM_SERVICE_URL")
+	excl:= os.Getenv("EXCALIDRAW_SERVICE_URL")
+	if plat == "" || excl == "" {
+		plat = "http://localhost:5173"
+		excl= "http://localhost:5174"
+	}
+
 	router.Use(cors.New(cors.Config{
-		AllowOrigins: []string{"http://localhost:5173", "http://localhost:5174"}, // Specify allowed origins
+		AllowOrigins: []string{plat, excl}, // Specify allowed origins
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE"},
 
 		AllowHeaders: []string{

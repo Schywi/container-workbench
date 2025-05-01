@@ -4,7 +4,8 @@ import (
     "log"
 	"time"
 	"context"
-    
+	"os"
+
   "github.com/go-playground/validator/v10"
    "github.com/uptrace/bun"
   
@@ -48,16 +49,28 @@ func initializeInfra() (*bun.DB, *knative.KnativeClient , *minio.Client ) {
 	}
 	 
 	//containerID,err := kn.GenerateKnativeServiceName(knative.ArtPod)
+	serviceURL := os.Getenv("EXCALIDRAW_SERVICE_URL")  
+	if serviceURL == ""{
+		serviceURL = "http://localhost:5174/"
+	}
 	availableContainer := &crs.ContainerAvailability{
 					ContainerID: "containerID",
 					Status:      crs.StatusAvailable,
-					ServiceURL:  "http://localhost:5174/",
+					ServiceURL: serviceURL ,
 				}
 	_, err = sqlite.NewInsert().Model(availableContainer).Exec(ctx)
 
-	endpoint := "localhost:9000"
-	accessKeyID := "minioadmin"
-	secretAccessKey := "minioadmin"
+	 
+	endpoint :=  os.Getenv("MINIO_ENDPOINT")  
+	accessKeyID := os.Getenv("MINIO_ACCESS_KEY") 
+	secretAccessKey := os.Getenv("MINIO_SECRET_KEY") 
+	if (endpoint == "" && accessKeyID ==""&& secretAccessKey=="") {
+		endpoint = "localhost:9000"
+		accessKeyID = "minioadmin"
+	    secretAccessKey = "minioadmin"
+	}
+	  
+
 	useSSL := false
 
 	client, err := minio.NewClient(endpoint, accessKeyID, secretAccessKey, useSSL)

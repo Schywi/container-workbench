@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"net/http"
 
 	 
@@ -19,24 +20,22 @@ type Usecase interface {
 	 
 }
 
-const (
-	// External service endpoints
-	baseURL   = "http://localhost:"  
-	reviewPort = "8077"
-	reviewsURL     = baseURL + reviewPort + "/reviews"
-	processReviewsURL = reviewsURL + "/process"  
  
-	 
-)
 
-// sessionUsecase implements the Usecase interface.
 type usecase struct {
+	url string
 }
 
-// NewSessionUsecase creates a new session usecase.
+ 
+// NewUsecase creates a new usecase with the given repository and service URLs.
 func NewUsecase() *usecase {
-	return &usecase{}
+	url := os.Getenv("REVIEWS_SERVICE_URL")
+	if url == ""{
+		url = "http://localhost:8077"
+	}
+	return &usecase{url: url}
 }
+
 
  
 
@@ -45,8 +44,11 @@ func (u *usecase) ProcessReviews(ctx context.Context, userID int64) error {
 	payload := map[string]interface{}{
 		"user_id":     userID,
 	}
+	
+	reviewURL := u.url + "/reviews/process"  
+ 
 	var response interface{}
-	if err := u.postJSON(processReviewsURL, payload, &response); err != nil {
+	if err := u.postJSON(reviewURL, payload, &response); err != nil {
 		return fmt.Errorf("ProcessReviews error: %w", err)
 	}
 	return nil

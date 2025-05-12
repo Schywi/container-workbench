@@ -39,12 +39,42 @@ spec:
           value: "rootuser"
         - name: MINIO_SECRET_KEY
           value: "rootpass123"
-
         - name: REVIEWS_SERVICE_URL
           value: "http://review-service:80"
         - name: EXCALIDRAW_SERVICE_URL
           value: "http://excalidraw-service:80"
-          
-           
-      
-        
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: containers-ingress
+  annotations:
+    kubernetes.io/ingress.class: nginx
+spec:
+  rules:
+  - http:
+      paths:
+      - path: /containers/save
+        pathType: Exact
+        backend:
+          service:
+            name: containers-service
+            port:
+              number: 80
+      - path: /containers
+        pathType: Exact
+        backend:
+          service:
+            name: containers-service
+            port:
+              number: 80
+      # --- Indentation fixed here ---
+      - path: /containers/presigned-upload
+        pathType: Exact
+        backend:
+          service:
+            name: containers-service
+            port:
+              number: 80

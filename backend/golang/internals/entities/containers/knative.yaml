@@ -1,0 +1,30 @@
+apiVersion: serving.knative.dev/v1
+kind: Service # This is a Knative Service, not a Kubernetes Service
+metadata:
+  name: containers-service # The name of your service
+  # Knative will automatically add labels/annotations for management
+spec:
+  template: # Defines the configuration for new revisions of your service
+    metadata:
+      # You can add specific labels or annotations for this revision here if needed
+      labels:
+        app: containers # Useful for identification and selection
+    spec: # Defines the pod template for the revision (similar to K8s Deployment's template.spec)
+      containers:
+      - name: containers # Name of the container
+       #  image: containers-image:latest  only using tilt
+        image: schwyi/frontend
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080 # The port your application listens on inside the container
+        env: # Environment variables for your application
+        - name: MINIO_ENDPOINT
+          value: "minio-service:9000" # Assuming minio-service is discoverable within the cluster
+        - name: MINIO_ACCESS_KEY
+          value: "rootuser" # Consider using Kubernetes Secrets for sensitive data
+        - name: MINIO_SECRET_KEY
+          value: "rootpass123" # Consider using Kubernetes Secrets for sensitive data
+        - name: REVIEWS_SERVICE_URL
+          value: "http://review-service:80" # Internal service URL
+        - name: EXCALIDRAW_SERVICE_URL
+          value: "http://excalidraw-service:80" # Internal service URL

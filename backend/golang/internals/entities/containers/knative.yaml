@@ -1,27 +1,27 @@
 apiVersion: serving.knative.dev/v1
-kind: Service  
+kind: Service
 metadata:
-  name: containers-service  
- spec:
-  template:  
+  name: containers-service
+spec:
+  template:
     metadata:
       labels:
-        app: containers 
-    spec:  
+        app: containers
+    spec:
       containers:
-      - name: containers  
-        image: schwyi/containers:latest  #  image: containers-image:latest  only using tilt
+      - name: containers
+        image: schwyi/containers:latest
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 8080  
-        env: 
+        - containerPort: 8080
+        env:
         - name: MINIO_ENDPOINT
-          value: "minio-service:9000"  
+          value: "minio-service:9000"
         - name: MINIO_ACCESS_KEY
-          value: "rootuser"  
+          value: "rootuser"
         - name: MINIO_SECRET_KEY
-          value: "rootpass123"  
+          value: "rootpass123"
         - name: REVIEWS_SERVICE_URL
-          value: "http://review-service:80"  
+          value: "http://review-service.default"
         - name: EXCALIDRAW_SERVICE_URL
-          value: "http://excalidraw-service:80"  
+          value: "http://excalidraw-service.default"

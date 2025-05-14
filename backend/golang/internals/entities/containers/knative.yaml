@@ -15,12 +15,16 @@ spec:
         ports:
         - containerPort: 8080
         env:
-        - name: MINIO_ENDPOINT
-          value: "minio-service:9000"
+        - name: MINIO_INTERNAL_ENDPOINT
+          value: "minio.minio-tenant.svc.cluster.local:9000"
+        - name: MINIO_EXTERNAL_ENDPOINT
+          value: "10.104.216.25:9000"  # Use the LoadBalancer IP (or cloud IP ) and port for the API service (port 9000)
         - name: MINIO_ACCESS_KEY
           value: "rootuser"
         - name: MINIO_SECRET_KEY
           value: "rootpass123"
+
+        # --- Other Service URLs ---
         - name: REVIEWS_SERVICE_URL
           value: "http://review-service.default"
         - name: EXCALIDRAW_SERVICE_URL

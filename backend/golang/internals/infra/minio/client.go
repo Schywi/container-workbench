@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 
 	"time"
 
@@ -15,15 +16,16 @@ import (
 // Client wraps the minio.Client and implements the Storage interface.
 type Client struct {
 	minioClient *minio.Client
-	endpoint    string // Base URL for accessing objects (e.g., http://localhost:9000)
+	inEndpoint    string // Base URL for accessing objects (e.g., http://localhost:9000)
+	exEndpoint    string
 }
 
 // NewClient creates a new instance of the MinIO client.
 // endpoint: URL of the MinIO server (e.g., "localhost:9000")
 // accessKeyID, secretAccessKey: credentials for MinIO access
 // useSSL: whether to use SSL
-func NewClient(endpoint, accessKeyID, secretAccessKey string, useSSL bool) (*Client, error) {
-	mClient, err := minio.New(endpoint, &minio.Options{
+func NewClient(inEndpoint,exEndpoint, accessKeyID, secretAccessKey string, useSSL bool) (*Client, error) {
+	mClient, err := minio.New(inEndpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),
 		Secure: useSSL,
 	})
@@ -32,8 +34,8 @@ func NewClient(endpoint, accessKeyID, secretAccessKey string, useSSL bool) (*Cli
 	}
 	return &Client{
 		minioClient: mClient,
-		// Construct the base URL for accessing objects.
-		endpoint: fmt.Sprintf("http://%s", endpoint),
+		inEndpoint: fmt.Sprintf("http://%s", inEndpoint),
+		exEndpoint: fmt.Sprintf("http://%s", exEndpoint),
 	}, nil
 }
 
@@ -67,9 +69,16 @@ func (c *Client) UploadObject(ctx context.Context, bucket BucketName, prefix, ob
 	}
 
 	key := constructKey(prefix, objectName)
+	
 
 	// Upload the object.
-	_, err := c.minioClient.PutObject(ctx, string(bucket), key, reader, objectSize, minio.PutObjectOptions{ContentType: contentType})
+	_, err := c.minioClient.PutObject(
+		ctx, 
+		string(bucket), 
+		key, 
+		reader, 
+		objectSize, minio.PutObjectOptions{ContentType: contentType})
+	
 	if err != nil {
 		return "", fmt.Errorf("failed to upload object: %w", err)
 	}
@@ -87,7 +96,18 @@ func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, pref
 	}
 
 	key := constructKey(prefix, objectName)
-	putURL, err := c.minioClient.PresignedPutObject(ctx, string(bucket), key, expiry)
+	presignOptions := make(url.Values)
+	presignOptions.Set("host", c.exEndpoint)
+
+	// Generate the presigned URL using the internal client, but with options for the external host
+	putURL, err := c.minioClient.PresignedPutObject(
+		ctx,
+		string(bucket),
+		key,
+		expiry,
+		presignOptions,  
+	)
+
 	if err != nil {
 		return "", fmt.Errorf("failed to get presigned PUT URL: %w", err)
 	}
@@ -97,7 +117,17 @@ func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, pref
 // GetPresignedGetURL generates a presigned URL for downloading an object.
 func (c *Client) GetPresignedGetURL(ctx context.Context, bucket BucketName, prefix, objectName string, expiry time.Duration) (string, error) {
 	key := constructKey(prefix, objectName)
-	getURL, err := c.minioClient.PresignedGetObject(ctx, string(bucket), key, expiry, nil)
+	presignOptions := make(url.Values)
+	presignOptions.Set("host", c.exEndpoint)
+ 
+	getURL, err := c.minioClient.PresignedGetObject(
+		ctx,
+		string(bucket),
+		key,
+		expiry,
+		presignOptions,  
+	)
+
 	if err != nil {
 		return "", fmt.Errorf("failed to get presigned GET URL: %w", err)
 	}

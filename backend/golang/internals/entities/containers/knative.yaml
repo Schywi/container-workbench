@@ -25,8 +25,8 @@ spec:
           value: "rootpass123"
 
         - name: PLATFORM_EXTERNAL_HOST
-          value: "platform-service.default.10.100.117.195.sslip.io"  
+          value: "http://platform-service.default.10.100.117.195.sslip.io"  
         - name: EXCALIDRAW_EXTERNAL_HOST
-          value: "excalidraw-service.default.10.100.117.195.sslip.io" 
+          value: "http://excalidraw-service.default.10.100.117.195.sslip.io" 
 
      

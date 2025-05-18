@@ -24,8 +24,9 @@ spec:
         - name: MINIO_SECRET_KEY
           value: "rootpass123"
 
-        # --- Other Service URLs ---
-        - name: REVIEWS_SERVICE_URL
-          value: "http://review-service.default"
-        - name: EXCALIDRAW_SERVICE_URL
-          value: "http://excalidraw-service.default"
+        - name: PLATFORM_EXTERNAL_HOST
+          value: "platform-service.default.10.100.117.195.sslip.io"  
+        - name: EXCALIDRAW_EXTERNAL_HOST
+          value: "excalidraw-service.default.10.100.117.195.sslip.io" 
+
+     

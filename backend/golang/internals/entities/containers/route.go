@@ -64,8 +64,9 @@ func CustomCORSMiddleware() gin.HandlerFunc {
 // RegisterRoutes implements the DomainRouteRegistrar interface
 func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 
-	plat:= os.Getenv("PLATAFORM_SERVICE_URL")
-	excl:= os.Getenv("EXCALIDRAW_SERVICE_URL")
+	
+	plat:= os.Getenv("PLATFORM_EXTERNAL_HOST")
+	excl:= os.Getenv("EXCALIDRAW_EXTERNAL_HOST")
 	if plat == "" || excl == "" {
 		plat = "http://localhost:5173"
 		excl= "http://localhost:5174"

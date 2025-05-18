@@ -61,19 +61,18 @@ func initializeInfra() (*bun.DB, *knative.KnativeClient , *minio.Client ) {
 	_, err = sqlite.NewInsert().Model(availableContainer).Exec(ctx)
 
 	 
-	endpoint :=  os.Getenv("MINIO_ENDPOINT")  
+	inEndpoint :=  os.Getenv("MINIO_INTERNAL_ENDPOINT")  
+	exEndpoint :=  os.Getenv("MINIO_INTERNAL_ENDPOINT") 
 	accessKeyID := os.Getenv("MINIO_ACCESS_KEY") 
 	secretAccessKey := os.Getenv("MINIO_SECRET_KEY") 
-	if (endpoint == "" && accessKeyID ==""&& secretAccessKey=="") {
-		endpoint = "localhost:9000"
+	if (inEndpoint == "" && accessKeyID ==""&& secretAccessKey=="") {
+		inEndpoint = "localhost:9000"
 		accessKeyID = "minioadmin"
 	    secretAccessKey = "minioadmin"
 	}
 	  
-
 	useSSL := false
-
-	client, err := minio.NewClient(endpoint, accessKeyID, secretAccessKey, useSSL)
+	client, err := minio.NewClient(inEndpoint,exEndpoint, accessKeyID, secretAccessKey, useSSL)
 	kn := &knative.KnativeClient{}
 
 	return sqlite, kn , client

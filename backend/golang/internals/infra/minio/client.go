@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"log"
 
 	"time"
 
 	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/cors"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
@@ -19,6 +21,8 @@ type Client struct {
 	inEndpoint    string // Base URL for accessing objects (e.g., http://localhost:9000)
 	exEndpoint    string
 }
+
+
 
 // NewClient creates a new instance of the MinIO client.
 // endpoint: URL of the MinIO server (e.g., "localhost:9000")
@@ -32,27 +36,89 @@ func NewClient(inEndpoint,exEndpoint, accessKeyID, secretAccessKey string, useSS
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize minio client: %w", err)
 	}
+
+
+
 	return &Client{
 		minioClient: mClient,
 		inEndpoint: fmt.Sprintf("http://%s", inEndpoint),
 		exEndpoint: fmt.Sprintf("http://%s", exEndpoint),
 	}, nil
 }
-
-// ensureBucket checks if a bucket exists and creates it if it does not.
+ 
+// ensureBucket creates bucket if it doesn't exist and sets up CORS
 func (c *Client) ensureBucket(ctx context.Context, bucketName BucketName) error {
-	exists, err := c.minioClient.BucketExists(ctx, string(bucketName))
-	if err != nil {
-		return fmt.Errorf("bucket exists check failed: %w", err)
-	}
-	if !exists {
-		if err = c.minioClient.MakeBucket(ctx, string(bucketName), minio.MakeBucketOptions{}); err != nil {
-			return fmt.Errorf("failed to create bucket %s: %w", bucketName, err)
-		}
-	}
-	return nil
+    if err := c.createBucketIfNotExists(ctx, bucketName); err != nil {
+        return err
+    }
+    return c.setupCORSIfNeeded(ctx, bucketName)
 }
 
+// createBucketIfNotExists checks and creates bucket if needed
+func (c *Client) createBucketIfNotExists(ctx context.Context, bucketName BucketName) error {
+    exists, err := c.minioClient.BucketExists(ctx, string(bucketName))
+    if err != nil {
+        return fmt.Errorf("failed to check bucket '%s': %w", bucketName, err)
+    }
+    
+    if exists {
+        log.Printf("Bucket '%s' already exists", bucketName)
+        return nil
+    }
+    
+    err = c.minioClient.MakeBucket(ctx, string(bucketName), minio.MakeBucketOptions{})
+    if err != nil {
+        return fmt.Errorf("failed to create bucket '%s': %w", bucketName, err)
+    }
+    
+    log.Printf("Bucket '%s' created successfully", bucketName)
+    return nil
+}
+
+// setupCORSIfNeeded applies default CORS if not configured
+func (c *Client) setupCORSIfNeeded(ctx context.Context, bucketName BucketName) error {
+    _, err := c.minioClient.GetBucketCors(ctx, string(bucketName))
+    if err == nil {
+        log.Printf("CORS already configured for bucket '%s'", bucketName)
+        return nil
+    }
+    
+    if !c.isMissingCORSError(err) {
+        return fmt.Errorf("failed to check CORS for bucket '%s': %w", bucketName, err)
+    }
+    
+    return c.applyCORS(ctx, bucketName)
+}
+
+// isMissingCORSError checks if error indicates missing CORS config
+func (c *Client) isMissingCORSError(err error) bool {
+    minioErr, ok := err.(minio.ErrorResponse)
+    return ok && minioErr.Code == "NoSuchCORSConfiguration"
+}
+
+// applyCORS sets default CORS configuration
+func (c *Client) applyCORS(ctx context.Context, bucketName BucketName) error {
+    config := c.defaultCORSConfig()
+    err := c.minioClient.SetBucketCors(ctx, string(bucketName), config)
+    if err != nil {
+        return fmt.Errorf("failed to set CORS for bucket '%s': %w", bucketName, err)
+    }
+    
+    log.Printf("Default CORS applied to bucket '%s'", bucketName)
+    return nil
+}
+
+// defaultCORSConfig returns standard CORS configuration
+func (c *Client) defaultCORSConfig() *cors.Config {
+    rule := cors.Rule{
+        AllowedOrigin: []string{"*"},
+        AllowedMethod: []string{"GET", "PUT", "POST", "DELETE"},
+        AllowedHeader: []string{"*"},
+        ExposeHeader:  []string{"ETag"},
+        MaxAgeSeconds: 3000,
+    }
+    return cors.NewConfig([]cors.Rule{rule})
+}
 // constructKey constructs an object key using the prefix and object name.
 func constructKey(prefix, objectName string) string {
 	if prefix != "" {
@@ -96,8 +162,8 @@ func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, pref
 	}
 
 	key := constructKey(prefix, objectName)
-	presignOptions := make(url.Values)
-	presignOptions.Set("host", c.exEndpoint)
+	//presignOptions := make(url.Values)
+	//presignOptions.Set("host", c.exEndpoint)
 
 	// Generate the presigned URL using the internal client, but with options for the external host
 	putURL, err := c.minioClient.PresignedPutObject(
@@ -105,7 +171,7 @@ func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, pref
 		string(bucket),
 		key,
 		expiry,
-		presignOptions,  
+		//presignOptions,  
 	)
 
 	if err != nil {

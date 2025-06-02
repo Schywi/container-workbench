@@ -29,6 +29,9 @@ docker_build(
 )
 
 
+k8s_yaml('./internals/entities/session/redis.yaml')
+k8s_resource('redis-in-memory', port_forwards=6379)
+
 
 k8s_yaml('./internals/entities/session/kubernetes.yaml')
 k8s_resource('session-deployment', port_forwards=8075)

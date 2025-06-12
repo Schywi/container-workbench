@@ -44,6 +44,14 @@ const (
 func (h *handler) createTimeoutContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), serverTimeout)
 }
+// Helper to get sessionID from Gin context
+func (h *handler) getSessionID(c *gin.Context) (string, error) {
+	sessionID, exists := c.Get("sessionID")
+	if !exists {
+		return "", fmt.Errorf("session ID not found in context")
+	}
+	return sessionID.(string), nil
+}
 
  
 // SaveExcalidrawData handles the POST request to save Excalidraw session data
@@ -51,6 +59,15 @@ func (h *handler) PutPresignedURL() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx, cancel := h.createTimeoutContext()
 		defer cancel()
+
+		sessionID, err := h.getSessionID(c)
+		if err != nil {
+			log.Print("Current Session ID ERR", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		log.Print("Current Session ID", sessionID)
+
 
 		// Parse the JSON request body to extract userId
 		var request struct {
@@ -62,9 +79,9 @@ func (h *handler) PutPresignedURL() gin.HandlerFunc {
 			return
 		}
 		log.Print("requestUserID",request.UserID)
-		var userID int64 = 1
+		 
 		// Call the service to get a presigned URL
-		presignedURL, err := h.service.PutPresignedURL(ctx,userID )
+		presignedURL, err := h.service.PutPresignedURL(ctx,sessionID )
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to generate presigned URL: %v", err)})
 			return
@@ -81,8 +98,14 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
 		_, cancel := h.createTimeoutContext()
 		defer cancel()
 
-		var userID int64 = 1 // In production, this would come from authentication
- 
+		sessionID, err := h.getSessionID(c)
+		if err != nil {
+			log.Print("Current Session ID ERR", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		log.Print("Current Session ID", sessionID)
+	 
 		// Get the sceneData from form-data
 		sceneDataStr := c.PostForm("sceneData")
 		if sceneDataStr == "" {
@@ -122,7 +145,7 @@ func (h *handler) SaveExcalidrawData() gin.HandlerFunc {
 
 		// Process the session data using the service layer
 		// You might need to update your service method to accept the new struct
-		if _, err := h.service.ProcessExcalidrawSessionData(c, userID, &excalidrawData); err != nil {
+		if _, err := h.service.ProcessExcalidrawSessionData(c, sessionID, &excalidrawData); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

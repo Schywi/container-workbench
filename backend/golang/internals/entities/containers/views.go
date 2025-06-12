@@ -30,10 +30,27 @@ func NewViews(service Service) *views {
 	}
 }
 
+// Helper to get sessionID from Gin context
+func (h *views) getSessionID(c *gin.Context) (string, error) {
+	sessionID, exists := c.Get("sessionID")
+	if !exists {
+		return "", fmt.Errorf("session ID not found in context")
+	}
+	return sessionID.(string), nil
+}
+
 // GetExcalidrawSession returns a Gin handler that renders the iframe HTML.
 func (v *views) GetExcalidrawSession() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
+
+		sessionID, err := v.getSessionID(c)
+		if err != nil {
+			log.Print("Current Session ID ERR", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		log.Print("Current Session ID", sessionID)
 
 		// Bind query/form parameters into a temporary struct.
 		var req struct {
@@ -46,7 +63,7 @@ func (v *views) GetExcalidrawSession() gin.HandlerFunc {
 		}
 
 		log.Print("reqStruct", req)
-		var userID int64 = 1
+		 
 		duration := time.Duration(30000) * time.Second
 
 		// Generate a container (pod) ID.
@@ -57,7 +74,7 @@ func (v *views) GetExcalidrawSession() gin.HandlerFunc {
 		}
 
 		// Assign a pod to the user and get the iframe URL.
-		iframeURL, err := v.service.AssignPodToUser(ctx, userID, duration, containerID)
+		iframeURL, err := v.service.AssignPodToUser(ctx, sessionID, duration, containerID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return

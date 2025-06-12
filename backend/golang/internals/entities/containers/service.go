@@ -11,12 +11,12 @@ import (
 
 // Service defines the interface for container-related business logic
 type Service interface {
-    PutPresignedURL(ctx context.Context,  userID int64) (string, error) 
+    PutPresignedURL(ctx context.Context,  userID string) (string, error) 
 
     GenerateKnativeServiceName() (string,error)
-    AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) 
-    DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error
-    ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawData ) (int64,error)
+    AssignPodToUser(ctx context.Context, userID string, duration time.Duration,containerID string ) (string, error) 
+    DetachPodFromUser(ctx context.Context, userID string,containerSessionID int64, containerID string) error
+    ProcessExcalidrawSessionData(ctx context.Context, userID string, req *ExcalidrawData ) (int64,error)
 }
 
  
@@ -29,7 +29,7 @@ func NewService(repo Repository, usecase Usecase) *service {
     return &service{repo: repo , usecase: usecase}
 }
 
-func (s *service) PutPresignedURL(ctx context.Context,  userID int64) (string, error) {
+func (s *service) PutPresignedURL(ctx context.Context,  userID string) (string, error) {
     sessionID := int64(1) // Default session ID
     expiry := 1 * time.Hour
  
@@ -44,7 +44,7 @@ func (s *service) GenerateKnativeServiceName() (string, error) {
 // AssignPodToUser handles the pod creation process
 // ContainerID should be created using GenerateName from our knative package 
 // The containerID will be created with the prefix already implemented
-func (s *service) AssignPodToUser(ctx context.Context, userID int64, duration time.Duration,containerID string ) (string, error) {
+func (s *service) AssignPodToUser(ctx context.Context, userID string, duration time.Duration,containerID string ) (string, error) {
     if duration <= 0 {
         return "", fmt.Errorf("invalid duration, must be positive")
     }
@@ -90,7 +90,7 @@ func (s *service) AssignPodToUser(ctx context.Context, userID int64, duration ti
 // maybe we don't need the to pass the ContainerID from ContainerAvailability model since with the UserID and ContainerSessionID
 // we should be able to get the containerID, and it should not be possible to have multiple users using the same containerID at the same time
 // also each containerSessionID should be unique
-func (s *service) DetachPodFromUser(ctx context.Context, userID int64,containerSessionID int64, containerID string) error {
+func (s *service) DetachPodFromUser(ctx context.Context, userID string,containerSessionID int64, containerID string) error {
     // Step 1: Verify session completion
     
     
@@ -127,7 +127,7 @@ func (s *service) DetachPodFromUser(ctx context.Context, userID int64,containerS
 //  - dto.ExcalidrawSessionDataRequest contains ContainerSessionID, Elements, and State as strings (JSON encoded).
 //  - The file is provided as a multipart.FileHeader.
 //  - The functions SaveExcalidrawSessionData, UpdateContainerSessionStatus, and DetachContainer exist.
-func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID int64, req *ExcalidrawData) (int64,error) {
+func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID string, req *ExcalidrawData) (int64,error) {
 	// , file *multipart.FileHeader 
      containerSession, err := s.repo.FindContainerSessionByUserID(ctx, userID) // or FindContainerSessionByID
      if err != nil {

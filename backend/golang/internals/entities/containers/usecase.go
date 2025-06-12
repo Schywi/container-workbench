@@ -15,7 +15,7 @@ import (
 // Usecase defines the interface for session-related business logic.
 type Usecase interface {
 	 
-	ProcessReviews(ctx context.Context, userID int64) error
+	ProcessReviews(ctx context.Context, userID string) error
 	 
 	 
 }
@@ -40,7 +40,7 @@ func NewUsecase() *usecase {
  
 
 // ProcessCardReviews calls the review microservice to process card reviews.
-func (u *usecase) ProcessReviews(ctx context.Context, userID int64) error {
+func (u *usecase) ProcessReviews(ctx context.Context, userID string) error {
 	payload := map[string]interface{}{
 		"user_id":     userID,
 	}

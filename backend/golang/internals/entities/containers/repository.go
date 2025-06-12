@@ -29,16 +29,16 @@ type Repository interface {
     CheckAvailableContainer(ctx context.Context) (*ContainerAvailability, error)
     CheckContainerStatus(ctx context.Context, status ContainerAvailabilityStatus) (*ContainerAvailability, error)
     CreateContainer(ctx context.Context, containerID string) (string, error)
-    BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) (int64, error)
+    BookContainer(ctx context.Context, containerID string, userID string, start time.Time, end time.Time) (int64, error)
     InsertContainerSession(ctx context.Context, session *ContainerSessions) (int64,error) 
     CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error)
     UpdateContainerStatus(ctx context.Context, containerID, status ContainerAvailabilityStatus) error
     DeleteContainer(ctx context.Context, containerID string) error 
-    VerifyContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) 
-    UpdateContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error)
+    VerifyContainerSessionCompletion(ctx context.Context, id int64, userID string) (bool, error) 
+    UpdateContainerSessionCompletion(ctx context.Context, id int64, userID string) (bool, error)
     CheckDeletedContainer(ctx context.Context) (*ContainerAvailability, error)
     SaveExcalidrawSessionData(ctx context.Context, sessionData *ExcalidrawSessionData) (int64,error) 
-    FindContainerSessionByUserID(ctx context.Context, userID int64) (*ContainerSessions, error)
+    FindContainerSessionByUserID(ctx context.Context, userID string) (*ContainerSessions, error)
     UpdateExcalidrawSessionData(ctx context.Context, data *ExcalidrawSessionData) (int64, error) 
 }
 
@@ -142,7 +142,7 @@ func (r *repository) CreateContainer(ctx context.Context, containerID string) (s
 
 // BookContainer marks a container as in-use/scheduled
 // Should we understand which erros are more frequent and create custom error messages?
-func (r *repository) BookContainer(ctx context.Context, containerID string, userID int64, start time.Time, end time.Time) (int64 , error)  {
+func (r *repository) BookContainer(ctx context.Context, containerID string, userID string, start time.Time, end time.Time) (int64 , error)  {
     
     err := r.UpdateContainerStatus(ctx, containerID, StatusInUse)
     if err != nil {
@@ -287,7 +287,7 @@ func (r *repository) DeleteContainer(ctx context.Context, containerID string) er
 
  
 
-func (r *repository) VerifyContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
+func (r *repository) VerifyContainerSessionCompletion(ctx context.Context, id int64, userID string) (bool, error) {
     count, err := r.db.NewSelect().
         Model((*ContainerSessions)(nil)).
         Where("id = ? AND user_id = ? AND status = ?", id, userID, StatusCompleted).
@@ -300,7 +300,7 @@ func (r *repository) VerifyContainerSessionCompletion(ctx context.Context, id in
     return count > 0, nil
 }
 
-func (r *repository) UpdateContainerSessionCompletion(ctx context.Context, id int64, userID int64) (bool, error) {
+func (r *repository) UpdateContainerSessionCompletion(ctx context.Context, id int64, userID string) (bool, error) {
     // Update the container status to "completed"
     result, err := r.db.NewUpdate().
         Model(&ContainerSessions{}).
@@ -346,7 +346,7 @@ func (r *repository) SaveExcalidrawSessionData(ctx context.Context, sessionData 
 }
 
 // FindContainerSessionByUserID finds ContainerSession by UserID with relation.
-func (r *repository) FindContainerSessionByUserID(ctx context.Context, userID int64) (*ContainerSessions, error) {
+func (r *repository) FindContainerSessionByUserID(ctx context.Context, userID string) (*ContainerSessions, error) {
     var session ContainerSessions
     err := r.db.NewSelect().Model(&session).
         Where("cs.user_id = ?", userID).

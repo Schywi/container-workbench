@@ -24,7 +24,7 @@ type ContainerSessions struct {
     bun.BaseModel `bun:"table:container_sessions,alias:cs"`
     ID            int64  `bun:"id,pk,autoincrement"`
     ContainerID   string  `bun:"container_id,notnull"` // Foreign key to ContainerAvailability
-    UserID        int64  `bun:"user_id,notnull"` // User who booked the session
+    UserID        string  `bun:"user_id,notnull"` // User who booked the session
     StartTime     time.Time `bun:"start_time,notnull"`
     EndTime       time.Time `bun:"end_time,notnull"`
     Status        string `bun:"status,notnull"`
@@ -47,7 +47,7 @@ func (e *ContainerSessions) GetID() int64 {
 type ExcalidrawSessionData struct {
     bun.BaseModel        `bun:"table:excalidraw_session_data,alias:esd"`
     ID                   int64  `bun:"id,pk,autoincrement"`
-    UserID               int64  `bun:"user_id,notnull"`
+    UserID               string  `bun:"user_id,notnull"`
     ContainerSessionID   int64  `bun:"container_session_id,notnull"`
     ImageUrl             string `bun:"image_url"` // Optional
     Elements             string `bun:"elements,notnull"` // JSON encoded as string (queryable)

@@ -4,7 +4,34 @@
 
   
 k8s_kind('kind-kind')
- 
+  
+ ## Reward
+docker_build(
+    'reward-image',
+    context='./',
+    dockerfile='Dockerfile.reward',
+    live_update=[
+        # Sync the vendor directory changes
+        sync('./vendor', '/app/vendor'), # Sync the vendor directory
+
+        # Sync go.mod and go.sum
+        sync('./go.mod', '/app/go.mod'),
+        sync('./go.sum', '/app/go.sum'),
+
+        # Sync relevant source code
+        sync('./internals/entities/reward', '/app/internals/entities/reward'),
+        sync('./internals/infra', '/app/internals/infra'),
+        # ... other syncs ...
+
+        # Run the build command using -mod=vendor
+    ]
+)
+
+
+k8s_yaml('./internals/entities/reward/kubernetes.yaml')
+k8s_resource('reward-deployment', port_forwards=8074)
+
+
  
  ## Session
 docker_build(
@@ -88,7 +115,7 @@ docker_build(
 
 
 k8s_yaml('./internals/entities/lesson/kubernetes.yaml')
-#k8s_resource('lesson-deployment', port_forwards=8078)
+k8s_resource('lesson-deployment', port_forwards=8078)
 
  
 

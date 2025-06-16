@@ -79,7 +79,7 @@ func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 	}
 
 	router.Use(cors.New(cors.Config{
-		AllowOrigins: []string{plat, excl}, // Specify allowed origins
+		AllowOrigins: []string{"*"}, // Specify allowed origins
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE"},
 
 		AllowHeaders: []string{

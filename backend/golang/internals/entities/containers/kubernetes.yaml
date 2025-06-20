@@ -33,6 +33,8 @@ spec:
         ports:
         - containerPort: 8080
         env:
+        - name: REDIS_ADDR # Corrected indentation
+          value: "redis-service.default.svc.cluster.local:6379"
         - name: MINIO_ENDPOINT
           value: "minio-service:9000"
         - name: MINIO_ACCESS_KEY
@@ -43,38 +45,3 @@ spec:
           value: "http://review-service:80"
         - name: EXCALIDRAW_SERVICE_URL
           value: "http://excalidraw-service:80"
-
----
-
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: containers-ingress
-  annotations:
-    kubernetes.io/ingress.class: nginx
-spec:
-  rules:
-  - http:
-      paths:
-      - path: /containers/save
-        pathType: Exact
-        backend:
-          service:
-            name: containers-service
-            port:
-              number: 80
-      - path: /containers
-        pathType: Exact
-        backend:
-          service:
-            name: containers-service
-            port:
-              number: 80
-      # --- Indentation fixed here ---
-      - path: /containers/presigned-upload
-        pathType: Exact
-        backend:
-          service:
-            name: containers-service
-            port:
-              number: 80

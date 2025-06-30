@@ -152,9 +152,26 @@ func (c *Client) UploadObject(ctx context.Context, bucket BucketName, prefix, ob
 	return key, nil
 }
 
+
+// GetObject retrieves an object from the specified bucket using its full key.
+// It returns an io.ReadCloser which must be closed by the caller.
+func (c *Client) GetObject(ctx context.Context, bucket BucketName, key string) (io.ReadCloser, error) {
+	// No need to ensure bucket exists for getting, it would just fail if not found.
+
+	object, err := c.minioClient.GetObject(ctx, string(bucket), key, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to get object '%s' from bucket '%s': %w", key, string(bucket), err)
+	}
+
+	// It's crucial for the caller to close this object when done.
+	return object, nil
+}
+
+
 // GetPresignedPutURL generates a presigned URL for uploading an object.
 // prefix is the path, objectName is the file name
 // the path is : bucket/prefix/objectname
+/*
 func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, prefix, objectName string, expiry time.Duration) (string, error) {
  
 	if err := c.ensureBucket(ctx, bucket); err != nil {
@@ -177,6 +194,35 @@ func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, pref
 	if err != nil {
 		return "", fmt.Errorf("failed to get presigned PUT URL: %w", err)
 	}
+	return putURL.String(), nil
+}
+
+*/
+
+// GetPresignedPutURL generates a presigned URL for PUT operations
+// Uses the same key structure and bucket handling as GetObject
+func (c *Client) GetPresignedPutURL(ctx context.Context, bucket BucketName, key string, expiry time.Duration) (string, error) {
+	log.Printf("MinioClient: GetPresignedPutURL called for bucket: %s, key: %s", bucket, key)
+
+	// Ensure bucket exists (similar to how GetObject would fail if bucket doesn't exist)
+	if err := c.ensureBucket(ctx, bucket); err != nil {
+		log.Printf("MinioClient: Error ensuring bucket '%s' exists: %v", bucket, err)
+		return "", fmt.Errorf("failed to ensure bucket exists: %w", err)
+	}
+
+	// Generate presigned PUT URL using the same key structure
+	putURL, err := c.minioClient.PresignedPutObject(
+		ctx,
+		string(bucket),
+		key,
+		expiry,
+		 
+	)
+	if err != nil {
+		return "", fmt.Errorf("failed to get presigned PUT URL for key '%s' in bucket '%s': %w", key, string(bucket), err)
+	}
+
+	log.Printf("MinioClient: Successfully generated presigned PUT URL for key: %s", key)
 	return putURL.String(), nil
 }
 

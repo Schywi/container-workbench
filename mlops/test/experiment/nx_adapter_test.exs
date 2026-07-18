@@ -9,37 +9,33 @@ defmodule MLOps.Experiment.NxAdapterTest do
   end
 
   describe "run/2 logistic_regression" do
-    test "returns a completed experiment run with high accuracy", %{dataset: dataset} do
-      config = %{model: "logistic_regression", holdout: 0.2, name: "test-lr"}
+    test "returns a run map with correct fields", %{dataset: dataset} do
+      config = %{model: "logistic_regression", holdout: 0.2}
 
       {:ok, run} = Nx.run(dataset, config)
 
-      assert run.name == "test-lr"
-      assert run.status == "completed"
-      assert run.adapter == "nx_adapter"
-      assert run.model_binary != nil
-      assert run.completed_at != nil
-      assert "mlops" in run.tags
-      assert "logistic_regression" in run.tags
+      assert run.id =~ "run-logistic_regression-"
+      assert run.model_type == "logistic_regression"
+      assert is_binary(run.model_binary)
+      assert is_map(run.params)
     end
   end
 
   describe "run/2 kmeans" do
-    test "clusters unlabeled data", %{dataset: dataset} do
-      clustering_data = MLOps.Ingestion.Adapters.Seeded.receive("clustering")
-      config = %{model: "kmeans", k: 3, name: "test-km"}
+    test "clusters unlabeled data" do
+      data = MLOps.Ingestion.Adapters.Seeded.receive("clustering")
+      config = %{model: "kmeans", k: 3}
 
-      {:ok, run} = Nx.run(clustering_data, config)
+      {:ok, run} = Nx.run(data, config)
 
-      assert run.status == "completed"
-      assert run.adapter == "nx_adapter"
-      assert "kmeans" in run.tags
+      assert run.model_type == "kmeans"
+      assert is_binary(run.model_binary)
     end
   end
 
   describe "evaluate/2" do
     test "returns classification metrics", %{dataset: dataset} do
-      config = %{model: "logistic_regression", name: "test-eval"}
+      config = %{model: "logistic_regression"}
       {:ok, run} = Nx.run(dataset, config)
       {:ok, metrics} = Nx.evaluate(run, dataset, config)
 
@@ -56,14 +52,14 @@ defmodule MLOps.Experiment.NxAdapterTest do
 
   describe "auto-inference of model type" do
     test "selects logistic_regression for classification data", %{dataset: dataset} do
-      {:ok, run} = Nx.run(dataset, %{name: "auto"})
-      assert run.params["__model_type__"] == "logistic_regression"
+      {:ok, run} = Nx.run(dataset, %{})
+      assert run.model_type == "logistic_regression"
     end
 
     test "selects kmeans for unlabeled data" do
       data = MLOps.Ingestion.Adapters.Seeded.receive("clustering")
-      {:ok, run} = Nx.run(data, %{name: "auto-km"})
-      assert run.params["__model_type__"] == "kmeans"
+      {:ok, run} = Nx.run(data, %{})
+      assert run.model_type == "kmeans"
     end
   end
 end

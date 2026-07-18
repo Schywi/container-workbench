@@ -26,13 +26,6 @@ defmodule MLOps.MixProject do
       {:scholar, "~> 0.3"},
       {:axon, "~> 0.7"},
 
-      # Data persistence
-      {:ecto_sql, "~> 3.11"},
-      {:postgrex, "~> 0.19"},
-
-      # Job processing
-      {:oban, "~> 2.17"},
-
       # Object store (MinIO / S3)
       {:ex_aws, "~> 2.5"},
       {:ex_aws_s3, "~> 2.5"},
@@ -44,7 +37,10 @@ defmodule MLOps.MixProject do
       # Observability
       {:telemetry, "~> 1.2"},
 
-      # Minimal health endpoint (no Phoenix!)
+      # JSON encoding (Endpoint + File sink)
+      {:jason, "~> 1.4"},
+
+      # Minimal HTTP endpoint for triggering experiments (no Phoenix!)
       {:bandit, "~> 1.5"},
       {:plug, "~> 1.16"},
 
@@ -59,8 +55,7 @@ defmodule MLOps.MixProject do
 
   defp aliases do
     [
-      setup: ["ecto.create", "ecto.migrate"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      test: ["test"]
     ]
   end
 end

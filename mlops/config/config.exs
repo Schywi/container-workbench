@@ -1,24 +1,33 @@
 import Config
 
-config :mlops, MLOps.Repo,
-  migration_primary_key: [type: :binary_id],
-  migration_foreign_key: [type: :binary_id]
+# ── Adapter selection ──────────────────────────────────────────────────
+# Swap implementations via config. No database, no state in-process.
 
-config :mlops, :ingestion_adapter, MLOps.Ingestion.Adapters.Seeded
-config :mlops, :experiment_adapter, MLOps.Experiment.Adapters.Nx
-config :mlops, :sink_adapter, MLOps.Sinking.Adapters.Postgres
+config :mlops,
+  ingestion_adapter: MLOps.Ingestion.Adapters.Seeded,
+  experiment_adapter: MLOps.Experiment.Adapters.Nx,
+  sink_adapters: [MLOps.Sinking.Adapters.File]
 
-config :mlops, Oban,
-  engine: Oban.Engines.Basic,
-  repo: MLOps.Repo,
-  plugins: [
-    {Oban.Plugins.Cron,
-     crontab: [
-       {"0 * * * *", MLOps.Experiment.Worker,
-        args: %{"experiment_id" => "default", "source" => "seeded", "config" => %{}}}
-     ]},
-    {Oban.Plugins.Pruner, max_age: 604_800}
-  ],
-  queues: [experiments: 5]
+# ── MinIO / S3 ────────────────────────────────────────────────────────
+config :ex_aws,
+  access_key_id: {:system, "MINIO_ACCESS_KEY", "minioadmin"},
+  secret_access_key: {:system, "MINIO_SECRET_KEY", "minioadmin"},
+  region: {:system, "MINIO_REGION", "us-east-1"},
+  s3: [
+    scheme: {:system, "MINIO_SCHEME", "http://"},
+    host: {:system, "MINIO_HOST", "localhost"},
+    port: {:system, "MINIO_PORT", "9000"}
+  ]
 
+config :mlops,
+  minio_bucket: {:system, "MINIO_BUCKET", "mlops-artifacts"},
+  minio_endpoint: {:system, "MINIO_ENDPOINT", "http://localhost:9000"},
+  mlflow_uri: {:system, "MLFLOW_TRACKING_URI", "http://localhost:5000"},
+  sink_output_dir: {:system, "MLOPS_OUTPUT_DIR", "/tmp/mlops"}
+
+# ── HTTP endpoint ─────────────────────────────────────────────────────
+config :mlops, MLOps.Endpoint,
+  port: {:system, "PORT", "4000"}
+
+# ── Logging ───────────────────────────────────────────────────────────
 config :logger, :console, format: "[$level] $message\n"

@@ -5,31 +5,44 @@ defmodule MLOps.Sinking.Adapters.Minio do
   Extracted and adapted from game_analytics infra_mlops/artifact_store.ex.
   Stripped Sentry, uses Telemetry. Clean namespace.
 
-  Model artifacts are serialized as Nx.Serving-safe binaries and stored
-  under `s3://<bucket>/experiments/<run_id>/model.safetensors`.
+  Model artifacts are stored under `s3://<bucket>/experiments/<run_id>/model.safetensors`.
   """
   @behaviour MLOps.Sinking.Contract
 
-  alias MLOps.Experiment.Run
-
   @impl true
-  def sink(%Run{id: run_id, model_binary: nil} = _run, _metrics, _tags) do
-    {:error, :no_model_binary}
+  def sink(run_data, _metrics, _tags) do
+    model_binary = run_data[:model_binary] || run_data["model_binary"]
+
+    if is_nil(model_binary) || model_binary == "" do
+      {:error, :no_model_binary}
+    else
+      run_id = run_data[:id] || run_data["id"]
+      bucket = get_config(:minio_bucket, "mlops-artifacts")
+      key = "experiments/#{run_id}/model.safetensors"
+
+      MLOps.Telemetry.with_span("minio.put_object", %{bucket: bucket, key: key}, fn ->
+        case ExAws.S3.put_object(bucket, key, model_binary) |> ExAws.request() do
+          {:ok, _response} ->
+            {:ok, ["s3://#{bucket}/#{key}"]}
+
+          {:error, reason} ->
+            {:error, reason}
+        end
+      end)
+    end
   end
 
-  def sink(%Run{id: run_id, model_binary: model_binary} = _run, _metrics, _tags) do
-    bucket = Application.get_env(:mlops, :minio_bucket, "mlops-artifacts")
-    key = "experiments/#{run_id}/model.safetensors"
-
-    MLOps.Telemetry.with_span("minio.put_object", %{bucket: bucket, key: key}, fn ->
-      case ExAws.S3.put_object(bucket, key, model_binary) |> ExAws.request() do
-        {:ok, _response} ->
-          path = "s3://#{bucket}/#{key}"
-          {:ok, path}
-
-        {:error, reason} ->
-          {:error, reason}
-      end
-    end)
+  defp get_config(key, default) do
+    case Application.get_env(:mlops, key, default) do
+      {:system, env_var, fallback} ->
+        System.get_env(env_var, fallback)
+      value ->
+        value |> strip_scheme()
+    end
   end
+
+  defp strip_scheme(url) when is_binary(url) do
+    url |> String.replace(~r{^https?://}, "")
+  end
+  defp strip_scheme(v), do: v
 end

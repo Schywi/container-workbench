@@ -4,18 +4,13 @@ defmodule MLOps.Experiment.Adapters.Nx do
 
   Uses pure Elixir Nx.BinaryBackend (zero native compilation).
   Supports:
-  - Logistic Regression (classification)
-  - Linear Regression (regression)
+  - Logistic Regression (classification) — 2 classes
+  - Linear Regression (continuous targets)
   - KMeans (unsupervised clustering)
 
-  Model selection is driven by the config map:
-    %{model: "logistic_regression"}  (default when labels present)
-    %{model: "linear_regression"}    (default when labels present and regression)
-    %{model: "kmeans"}              (default when no labels)
+  Returns plain maps. No database, no state.
   """
   @behaviour MLOps.Experiment.Contract
-
-  alias MLOps.Experiment.Run
 
   @impl true
   def run(dataset, config) do
@@ -23,8 +18,15 @@ defmodule MLOps.Experiment.Adapters.Nx do
 
     case train_model(model_type, dataset, config) do
       {:ok, model_state, params} ->
-        run = build_run(model_type, dataset, model_state, params, config)
-        {:ok, run}
+        model_binary = :erlang.term_to_binary(model_state)
+        run_id = "run-#{model_type}-#{timestamp()}"
+
+        {:ok, %{
+          id: run_id,
+          model_type: model_type,
+          model_binary: model_binary,
+          params: Map.put(params, "__model_state__", model_state)
+        }}
 
       {:error, reason} ->
         {:error, reason}
@@ -32,11 +34,9 @@ defmodule MLOps.Experiment.Adapters.Nx do
   end
 
   @impl true
-  def evaluate(%Run{params: params} = run, dataset, config) do
-    model_type = Map.get(config, :model, "logistic_regression")
-
-    # Deserialize model from binary
-    model_state = params["__model_state__"]
+  def evaluate(run_data, dataset, config) do
+    model_type = Map.get(config, :model, run_data[:model_type] || "logistic_regression")
+    model_state = run_data[:params]["__model_state__"]
 
     predictions = predict(model_type, model_state, dataset.features)
     metrics = MLOps.Metrics.Evaluator.compute(predictions, dataset.labels, model_type)
@@ -48,8 +48,6 @@ defmodule MLOps.Experiment.Adapters.Nx do
 
   defp train_model("logistic_regression", dataset, config) do
     {x_train, y_train} = split_data(dataset, config)
-
-    # Convert labels to 0/1 integers for Scholar
     y = y_train |> Nx.as_type(:s64)
 
     model = Scholar.Linear.LogisticRegression.fit(x_train, y, num_classes: 2)
@@ -60,8 +58,8 @@ defmodule MLOps.Experiment.Adapters.Nx do
 
   defp train_model("linear_regression", dataset, config) do
     {x_train, y_train} = split_data(dataset, config)
-
     y = Nx.reshape(y_train, {Nx.axis_size(y_train, 0), 1})
+
     model = Scholar.Linear.LinearRegression.fit(x_train, y)
     params = %{"coefficients" => model.coefficients, "intercept" => model.intercept}
 
@@ -82,7 +80,6 @@ defmodule MLOps.Experiment.Adapters.Nx do
 
   defp predict("logistic_regression", model, features) do
     scores = Scholar.Linear.LogisticRegression.predict(model, features)
-    # Threshold at 0.5 for binary classification
     Nx.greater(scores, Nx.tensor(0.5)) |> Nx.as_type(:s64)
   end
 
@@ -118,33 +115,6 @@ defmodule MLOps.Experiment.Adapters.Nx do
     y_train = dataset.labels[0..(split_idx - 1)]
 
     {x_train, y_train}
-  end
-
-  defp build_run(model_type, dataset, model_state, params, config) do
-    model_binary = :erlang.term_to_binary(model_state)
-
-    %Run{
-      name: Map.get(config, :name, "run-#{model_type}-#{timestamp()}"),
-      status: "completed",
-      adapter: "nx_adapter",
-      ingestion_source: dataset.metadata[:source],
-      params: Map.put(params, "__model_type__", model_type) |> Map.put("__model_state__", model_state),
-      model_binary: model_binary,
-      tags: build_tags(model_type, dataset, config),
-      completed_at: DateTime.utc_now()
-    }
-  end
-
-  defp build_tags(model_type, dataset, config) do
-    base = [
-      "mlops",
-      model_type,
-      dataset.metadata[:source] |> to_string(),
-      "nx_binary_backend"
-    ]
-
-    custom = Map.get(config, :tags, [])
-    base ++ custom
   end
 
   defp timestamp do

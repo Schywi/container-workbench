@@ -1,22 +1,9 @@
-# ── Services ──────────────────────────────────────────────────────────
+# ── Infrastructure for MLOps pipeline (no database required) ──────────
+#
+# The pipeline itself is stateless — runs in-process with no PG.
+# These services are optional sinks/tracking backends.
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: mlops
-      POSTGRES_PASSWORD: mlops
-      POSTGRES_DB: mlops_dev
-    ports:
-      - "5432:5432"
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mlops"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
   minio:
     image: minio/minio:latest
     command: server /data --console-address ":9001"
@@ -24,27 +11,21 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"  # API
-      - "9001:9001"  # Console
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # Web console
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
 
-  # Create the default bucket on startup
+  # Auto-create the artifacts bucket
   minio_init:
     image: minio/mc:latest
     depends_on:
-      minio:
-        condition: service_healthy
+      - minio
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 minioadmin minioadmin;
+      until mc alias set local http://minio:9000 minioadmin minioadmin 2>/dev/null; do sleep 1; done;
       mc mb --ignore-existing local/mlops-artifacts;
-      echo 'MinIO bucket ready';
+      echo 'MinIO ready';
       exit 0;
       "
 
@@ -54,7 +35,7 @@ services:
       mlflow server
       --host 0.0.0.0
       --port 5000
-      --backend-store-uri postgresql://mlops:mlops@postgres:5432/mlops_dev
+      --backend-store-uri sqlite:///mlflow.db
       --default-artifact-root s3://mlops-artifacts
     environment:
       AWS_ACCESS_KEY_ID: minioadmin
@@ -63,11 +44,7 @@ services:
     ports:
       - "5000:5000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
+      - minio
 
 volumes:
-  pg_data:
   minio_data:

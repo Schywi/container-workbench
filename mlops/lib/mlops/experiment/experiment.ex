@@ -10,6 +10,9 @@ defmodule MLOps.Experiment do
 
   @doc """
   Run an experiment (train) via the configured adapter.
+
+  Returns `{:ok, run_data_map}` where run_data_map has keys:
+    :id, :model_type, :model_binary, :params
   """
   def run(dataset, config \\ %{}) do
     MLOps.Telemetry.with_span("experiment.run", %{adapter: inspect(@adapter)}, fn ->
@@ -19,10 +22,12 @@ defmodule MLOps.Experiment do
 
   @doc """
   Evaluate a trained run via the configured adapter.
+
+  Returns `{:ok, %{"accuracy" => 0.95, ...}}`
   """
-  def evaluate(run, dataset, config \\ %{}) do
-    MLOps.Telemetry.with_span("experiment.evaluate", %{run_id: run.id}, fn ->
-      @adapter.evaluate(run, dataset, config)
+  def evaluate(run_data, dataset, config \\ %{}) do
+    MLOps.Telemetry.with_span("experiment.evaluate", %{}, fn ->
+      @adapter.evaluate(run_data, dataset, config)
     end)
   end
 end

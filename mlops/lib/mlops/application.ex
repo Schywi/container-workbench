@@ -1,19 +1,19 @@
 defmodule MLOps.Application do
   @moduledoc """
-  OTP Application entry point for the MLOps pipeline.
+  OTP Application — starts the optional HTTP endpoint for triggering experiments.
 
-  Starts:
-  - Ecto Repo (Postgres — experiment runs, Oban jobs)
-  - Oban (job processing — experiment workers)
-  - Optional: Bandit + Plug health endpoint
+  No database. No job queue. No state in-process.
+  The pipeline itself is a pure function: MLOps.run(source, config).
   """
   use Application
 
   @impl true
   def start(_type, _args) do
+    port = Application.get_env(:mlops, MLOps.Endpoint)[:port]
+    port = if is_tuple(port), do: elem(port, 1), else: port
+
     children = [
-      MLOps.Repo,
-      {Oban, Application.get_env(:mlops, Oban)}
+      {Bandit, plug: MLOps.Endpoint, port: String.to_integer(to_string(port))}
     ]
 
     opts = [strategy: :one_for_one, name: MLOps.Supervisor]

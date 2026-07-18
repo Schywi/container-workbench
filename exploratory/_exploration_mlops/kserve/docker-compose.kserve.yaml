@@ -1,0 +1,10 @@
+services:
+  mlops:
+    container_name: mlops
+    image: exploration-kserve:latest
+    networks:
+      - my-shared-network
+    environment:
+      - PORT=8081
+    ports:
+      - "8081:8081"

@@ -24,6 +24,9 @@ It is intentionally narrower than the parent repo, but it is still a multi-conte
 ```text
 backend/
   golang/                  Go API and container scheduling domain
+exploratory/
+  _exploration_krita/      legacy desktop containerization experiment
+  _exploration_mlops/      model-serving and runtime exploration
 infra/
   helm_charts/             Helm assets for cluster deployment
   terraform/               Cloud infrastructure for AWS and GCP
@@ -51,6 +54,7 @@ docs/
 - Terraform
 - Helm
 - Playwright/Testcontainers/Terratest
+- Python runtime experiments for GUI and inference workloads
 
 ## Capabilities
 
@@ -62,10 +66,12 @@ docs/
 - provision cloud infrastructure with Terraform for AWS and GCP
 - validate cluster packaging with k3s/Testcontainers and browser integration with Playwright
 - support multiple local-dev modes: backend-only, Compose, Tilt, Kind, and k3s
+- preserve exploratory runtime work without mixing it into the maintained backend
 
 ## Documentation Index
 
 - [Developer Experience](docs/developer-experience.md)
+- [Exploratory Surfaces](docs/exploratory-surfaces.md)
 
 ## System Map
 
@@ -93,8 +99,9 @@ test/
 
 This repository is a multi-context extraction centered on local development and container-oriented orchestration.
 
-The current tree keeps three cooperating surfaces:
+The current tree keeps four cooperating surfaces:
 - `backend/golang`: the Go API and scheduling logic
+- `exploratory`: preserved desktop and model-serving experiments
 - `infra`: the deployment, cluster, workflow, and packaging assets
 - `test`: cluster and browser-facing end-to-end harnesses
 

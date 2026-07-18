@@ -1,0 +1,45 @@
+apiVersion: ray.io/v1alpha1
+kind: RayService
+metadata:
+  name: rayservice
+spec:
+  serveConfigV2:
+    # Reference the main Ray Serve deployment from your server.py.
+    # In this case, OrchestratorDeployment is used as the primary entry point.
+    importPath: "server:OrchestratorDeployment"
+    runtimeEnv:
+      # Specify your git repository URL if you want automatic code updates;
+      # otherwise, you can omit or set this to your working directory.
+      working_dir: "git://github.com/yourusername/your-repo.git"
+      # List required Python packages so that they are installed in the runtime environment.
+      pip:
+      - torch
+      - transformers
+      - accelerate
+      - huggingface_hub
+      - onnxruntime
+      - numpy
+      - ray[serve]
+      - fastapi
+      - uvicorn
+      - Pillow
+      - misaki[en]
+  rayClusterConfig:
+    headGroupSpec:
+      template:
+        spec:
+          containers:
+          - name: ray-head
+            # Use your built container image that contains your application code.
+            image: "my-ray-server:latest"
+            ports:
+            - containerPort: 6379  # Redis port used by Ray
+            - containerPort: 8265  # Ray Dashboard port
+    workerGroupSpecs:
+    - replicas: 1
+      groupName: worker-group
+      template:
+        spec:
+          containers:
+          - name: ray-worker
+            image: "my-ray-server:latest"

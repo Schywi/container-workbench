@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kserve-service
+spec:
+  selector:
+    app: kserve
+  ports:
+    - protocol: TCP
+      port: 80        # Cluster-internal port
+      targetPort: 8081 # Container listens here
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kserve-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kserve
+  template:
+    metadata:
+      labels:
+        app: kserve
+    spec:
+      containers:
+      - name: kserve
+        image: schwyi/kserve:latest  #schwyi/kserve:latest 
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8081
+        env:
+        - name: KSERVE_SERVICE_URL
+          value: "http://kserve-service.default" # Use the Kubernetes Service name and port
+       
+        - name: MINIO_ENDPOINT
+          value: "minio.minio-tenant.svc.cluster.local:9000"
+        - name: MINIO_ACCESS_KEY
+          value: "rootuser"
+        - name: MINIO_SECRET_KEY
+          value: "rootpass123" 

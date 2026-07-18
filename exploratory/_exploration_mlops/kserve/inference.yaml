@@ -1,0 +1,24 @@
+
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: exploration-kserve
+  namespace: default    # Or the namespace where you want to deploy
+spec:
+  predictor:
+    containers:
+      - image: exploration-kserve:latest
+        name: model-container
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "1"    # Adjust CPU requests
+            memory: "1Gi" # Adjust memory requests
+          limits:
+            cpu: "1"    # Adjust CPU limits
+            memory: "1Gi" # Adjust memory limits
+        env:
+        - name: ENVIRONMENT # If you need to pass environment variables
+          value: "kserve" # Example environment value

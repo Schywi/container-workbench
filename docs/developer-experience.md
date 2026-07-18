@@ -116,3 +116,10 @@ It is not yet optimized for:
 - a clean split between “active” and “historical but still informative” workflows
 
 That is why the documentation needs to sit beside the code instead of relying on historical memory.
+# Developer Experience
+
+This repository supports more than one development surface. The maintained core is the Go backend plus infrastructure and end-to-end harnesses, but the repo also preserves exploratory runtime work under `exploratory/`.
+
+Use that split deliberately:
+- iterate on `backend/golang`, `infra`, and `test` for the maintained platform story
+- treat `exploratory/` as historical runtime research unless you are explicitly reviving one of those paths

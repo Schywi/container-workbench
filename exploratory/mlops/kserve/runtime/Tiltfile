@@ -1,0 +1,7 @@
+# Dependencies:
+#   - Requires a MinIO container running.
+#   - Optionally, a Kind cluster running KServe.
+
+k8s_yaml('../config/kubernetes.yaml')
+ 
+ 

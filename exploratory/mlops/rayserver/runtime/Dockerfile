@@ -3,13 +3,14 @@ FROM python:3.9-slim
 WORKDIR /code
 
 # Copy requirements.txt and install dependencies (caching will work better this way)
-COPY ./requirements.txt /code/requirements.txt
+COPY ./core/requirements.txt /code/requirements.txt
 RUN pip install --upgrade pip
 RUN pip install --no-cache-dir --upgrade -r /code/requirements.txt
 
 # Copy your application code AFTER installing requirements
-COPY . /code/  
-# Copy everything else
+COPY ./core /code/
+COPY ./config /code/config
+COPY ./runtime/entrypoint.sh /code/entrypoint.sh
 
 # Set the entrypoint script
 ENTRYPOINT ["bash", "/code/entrypoint.sh"]

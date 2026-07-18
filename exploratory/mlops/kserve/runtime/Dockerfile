@@ -2,7 +2,7 @@ FROM python:3.9-slim-buster
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY core/requirements.txt ./requirements.txt
 
 # Install build dependencies required for some Python packages (like blis)
 # build-essential includes gcc, g++, make, etc.
@@ -27,8 +27,7 @@ RUN apt-get update && \
     apt-get -qq -y install espeak-ng && \
     rm -rf /var/lib/apt/lists/*
 
-
-COPY . .
+COPY core/example.py ./example.py
 
 # CMD ["uvicorn", "server_kserve:app", "--host", "0.0.0.0", "--port", "8081"]
 

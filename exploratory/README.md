@@ -8,8 +8,8 @@ These trees are intentionally isolated from the maintained Go backend and infras
 - they are not promoted as production-ready modules
 
 Current areas:
-- `_exploration_krita`: containerizing a legacy desktop C++ application with a Python bridge
-- `_exploration_mlops`: model-serving and runtime orchestration experiments across KServe, Ray Serve, and LiveKit
+- `krita`: containerizing a legacy desktop C++ application with a Python bridge
+- `mlops`: model-serving and runtime orchestration experiments across KServe, Ray Serve, and LiveKit
 
 Use these directories as:
 - architecture and experimentation reference material

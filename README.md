@@ -25,8 +25,8 @@ It is intentionally narrower than the parent repo, but it is still a multi-conte
 backend/
   golang/                  Go API and container scheduling domain
 exploratory/
-  _exploration_krita/      legacy desktop containerization experiment
-  _exploration_mlops/      model-serving and runtime exploration
+  krita/                   legacy desktop containerization experiment
+  mlops/                   model-serving and runtime exploration
 infra/
   helm_charts/             Helm assets for cluster deployment
   terraform/               Cloud infrastructure for AWS and GCP

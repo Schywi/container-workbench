@@ -19,8 +19,15 @@ Those experiments are part of the historical developer-experience story and expl
 ## Layout
 
 - `kserve/`: custom inference service experiments and local deployment paths
+  - `core/`: FastAPI prototype, local test script, and Python dependencies
+  - `config/`: Kubernetes and KServe manifests
+  - `runtime/`: Docker, Tilt, and Compose entrypoints
 - `rayserver/`: Ray Serve orchestration experiments for multimodal and TTS workloads
-- `livekit/`: minimal voice-agent exploration
+  - `core/`: service entrypoint and model-loading code
+  - `config/`: Ray and Kubernetes configuration
+  - `runtime/`: Docker and shell entrypoints
+- `livekit/`
+  - `core/`: minimal voice-agent exploration
 
 ## What Was Intentionally Left Out
 

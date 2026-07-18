@@ -17,7 +17,7 @@ The `exploratory/` tree keeps the last category visible without mixing it into t
 ### Krita
 
 Path:
-- `exploratory/_exploration_krita`
+- `exploratory/krita`
 
 What it represents:
 - containerizing a legacy desktop C++ application
@@ -31,7 +31,7 @@ Why it matters:
 ### MLOps
 
 Path:
-- `exploratory/_exploration_mlops`
+- `exploratory/mlops`
 
 What it represents:
 - KServe experiments

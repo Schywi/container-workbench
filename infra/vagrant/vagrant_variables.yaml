@@ -14,7 +14,7 @@ vagrant_no_parallel: 'yes'
 debug: false
 # ansible_verbose: "-v"
 # tp get the right ssh key run vagrant ssh-config node-1 | grep IdentityFile | tail -n 1 | awk '{print $2}' 
-# ansible_ssh_private_key_file:  '/home/user/.vagrant.d/insecure_private_keys/vagrant.key.rsa'
+# ansible_ssh_private_key_file: '/path/to/.vagrant.d/insecure_private_keys/vagrant.key.rsa'
 # see https://app.vagrantup.com/ubuntu/boxes/jammy64
 virtualbox:
   vagrant_box_url: "https://app.vagrantup.com/ubuntu/boxes/jammy64/versions/20231027.0.0/providers/virtualbox/unknown/vagrant.box"

@@ -6,14 +6,21 @@ defmodule MLOps.Endpoint do
 
   ## Endpoints
 
-  - `GET  /health` — liveness check
-  - `POST /run`   — trigger an experiment (JSON body)
+  - `GET  /health`     — liveness check
+  - `GET  /usecases`   — list available use cases with descriptions
+  - `POST /run`        — trigger an experiment
 
-  ## Example
+  ## POST /run examples
 
-      curl -X POST localhost:4000/run \\
-        -H "Content-Type: application/json" \\
+  Named use case (recommended):
+      curl -X POST :4000/run -H "Content-Type: application/json" \\
+        -d '{"usecase":"game_analytics"}'
+
+  Ad-hoc experiment:
+      curl -X POST :4000/run -H "Content-Type: application/json" \\
         -d '{"source":"seeded/classification","model":"logistic_regression","tags":["demo"]}'
+
+  All runs are synchronous — the HTTP response arrives after the pipeline completes.
   """
   use Plug.Router
 
@@ -26,14 +33,34 @@ defmodule MLOps.Endpoint do
     send_resp(conn, 200, Jason.encode!(%{status: "ok"}))
   end
 
+  get "/usecases" do
+    usecases =
+      MLOps.list_usecases()
+      |> Enum.map(fn {name, desc} ->
+        %{name: Atom.to_string(name), description: String.trim(desc)}
+      end)
+
+    conn
+    |> put_resp_content_type("application/json")
+    |> send_resp(200, Jason.encode!(%{usecases: usecases}))
+  end
+
   post "/run" do
     body = conn.body_params
+    usecase = body["usecase"]
 
-    source = Map.get(body, "source", "seeded/classification")
-    model = body["model"]
-    tags = body["tags"] || []
+    result =
+      if usecase do
+        tags = body["tags"] || []
+        MLOps.run(usecase: String.to_atom(usecase), tags: tags)
+      else
+        source = Map.get(body, "source", "seeded/classification")
+        model = body["model"]
+        tags = body["tags"] || []
+        MLOps.run(source: source, model: model, tags: tags)
+      end
 
-    case MLOps.run(source: source, model: model, tags: tags) do
+    case result do
       {:ok, result} ->
         conn
         |> put_resp_content_type("application/json")

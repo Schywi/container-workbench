@@ -29,6 +29,49 @@ Those experiments are part of the historical developer-experience story and expl
 - `livekit/`
   - `core/`: minimal voice-agent exploration
 
+## Structure Map
+
+```text
+exploratory/mlops/
+  |
+  +-- kserve/
+  |     +-- core/
+  |     |     +-- example.py
+  |     |     +-- example_test.py
+  |     |     +-- requirements.txt
+  |     +-- config/
+  |     |     +-- inference.yaml
+  |     |     +-- kubernetes.yaml
+  |     +-- runtime/
+  |           +-- Dockerfile
+  |           +-- Tiltfile
+  |           +-- docker-compose.kserve.yaml
+  |
+  +-- rayserver/
+  |     +-- core/
+  |     |     +-- server.py
+  |     |     +-- models.py
+  |     |     +-- tts_model.py
+  |     |     +-- requirements.txt
+  |     +-- config/
+  |     |     +-- config.json
+  |     |     +-- deployment.yaml
+  |     |     +-- rayservice.yaml
+  |     +-- runtime/
+  |           +-- Dockerfile
+  |           +-- entrypoint.sh
+  |           +-- ray_server.sh
+  |
+  +-- livekit/
+        +-- core/
+              +-- agent.py
+```
+
+The intent is to keep each exploration legible:
+- `core/` holds the code being evaluated
+- `config/` holds deployment and cluster wiring
+- `runtime/` holds local execution and image-entrypoint material
+
 ## What Was Intentionally Left Out
 
 The original source tree included local `.env` files, old Dockerfile variants, scratch test directories, and junk files. Those were excluded from this curated snapshot.

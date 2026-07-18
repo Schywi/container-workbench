@@ -5,6 +5,6 @@ type BucketName string
 
 // Default bucket names used for the application.
 const (
-	BucketDrawings BucketName = "drawings"
-	BucketGenerated BucketName = "generated"
+	BucketSessions  BucketName = "sessions"
+	BucketArtifacts BucketName = "artifacts"
 )

@@ -1,4 +1,4 @@
-module github.com/Schywi/artisy
+module github.com/Schywi/containers-foundation/backend/golang
 
 go 1.23.0
 

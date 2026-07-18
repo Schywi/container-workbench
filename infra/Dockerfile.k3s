@@ -1,0 +1,7 @@
+FROM rancher/k3s:latest
+
+# Install Helm
+RUN curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# (Optional) Verify Helm installation
+RUN helm version

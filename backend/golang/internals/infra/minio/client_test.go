@@ -1,4 +1,3 @@
- 
 package minio
 
 import (
@@ -16,6 +15,7 @@ import (
 
 // need docker-compose running
 func TestMinioClient_UploadObjectIntegration(t *testing.T) {
+	t.Skip("requires a local MinIO instance")
 	ctx := context.Background()
 	endpoint := "localhost:9000"
 	accessKeyID := "minioadmin"
@@ -23,12 +23,12 @@ func TestMinioClient_UploadObjectIntegration(t *testing.T) {
 	useSSL := false
 
 	t.Run("Given: A Minio client and test data", func(t *testing.T) {
-		client, err := NewClient(endpoint, accessKeyID, secretAccessKey, useSSL)
+		client, err := NewClient(endpoint, endpoint, accessKeyID, secretAccessKey, useSSL)
 		require.NoError(t, err, "failed to create client")
 
 		content := []byte("Integration test file content")
 		reader := bytes.NewReader(content)
-		bucket := BucketDrawings
+		bucket := BucketSessions
 		prefix := "testuser/testsession"
 		objectName := "test_upload.png"
 		contentType := "image/png"
@@ -55,6 +55,7 @@ func TestMinioClient_UploadObjectIntegration(t *testing.T) {
 }
 
 func TestMinioClient_PresignedURLsIntegration(t *testing.T) {
+	t.Skip("requires a local MinIO instance")
 	ctx := context.Background()
 	endpoint := "localhost:9000"
 	accessKeyID := "minioadmin"
@@ -63,14 +64,14 @@ func TestMinioClient_PresignedURLsIntegration(t *testing.T) {
 	expiry := 15 * time.Minute
 
 	t.Run("Given: A Minio client", func(t *testing.T) {
-		client, err := NewClient(endpoint, accessKeyID, secretAccessKey, useSSL)
+		client, err := NewClient(endpoint, endpoint, accessKeyID, secretAccessKey, useSSL)
 		require.NoError(t, err, "failed to create client")
 
 		t.Run("When: GetPresignedPutURL is called for the generated bucket", func(t *testing.T) {
-			bucket := BucketGenerated
+			bucket := BucketArtifacts
 			prefix := "testuser/testsession"
 			objectName := "test_audio.mp3"
-			putURLStr, err := client.GetPresignedPutURL(ctx, bucket, prefix, objectName, expiry)
+			putURLStr, err := client.GetPresignedPutURL(ctx, bucket, fmt.Sprintf("%s/%s", prefix, objectName), expiry)
 
 			t.Run("Then: It should return a valid presigned PUT URL", func(t *testing.T) {
 				require.NoError(t, err, "GetPresignedPutURL failed")
@@ -87,11 +88,11 @@ func TestMinioClient_PresignedURLsIntegration(t *testing.T) {
 			uploadObjectName := "test_get.png"
 			contentType := "image/png"
 
-			_, err = client.UploadObject(ctx, BucketDrawings, uploadPrefix, uploadObjectName, reader, int64(len(testContent)), contentType)
+			_, err = client.UploadObject(ctx, BucketSessions, uploadPrefix, uploadObjectName, reader, int64(len(testContent)), contentType)
 			require.NoError(t, err, "UploadObject failed during setup")
 
 			t.Run("When: GetPresignedGetURL is called for the uploaded object", func(t *testing.T) {
-				getURLStr, err := client.GetPresignedGetURL(ctx, BucketDrawings, uploadPrefix, uploadObjectName, expiry)
+				getURLStr, err := client.GetPresignedGetURL(ctx, BucketSessions, uploadPrefix, uploadObjectName, expiry)
 
 				t.Run("Then: It should return a valid presigned GET URL", func(t *testing.T) {
 					require.NoError(t, err, "GetPresignedGetURL failed")

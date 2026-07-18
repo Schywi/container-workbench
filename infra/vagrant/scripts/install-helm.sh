@@ -26,7 +26,7 @@
 
     
 
-      # git clone https://github.com/Schywi/artisy.git infraestructure/helm_charts
+      # git clone https://github.com/Schywi/containers-foundation.git infraestructure/helm_charts
 
       # Clone github repository hel charts
      # git clone https://github.com/devopsjourney1/helm-webapp.git

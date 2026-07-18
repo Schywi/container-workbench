@@ -35,8 +35,8 @@ func (a *KindProviderAdapter) Delete(name, kubeConfigPath string) error {
 }
 
 // ExportKubeConfig exports a kubeconfig for a Kind cluster
-func (a *KindProviderAdapter) ExportKubeConfig(name, kubeConfigPath string) error {
-	return a.provider.ExportKubeConfig(name, kubeConfigPath)
+func (a *KindProviderAdapter) ExportKubeConfig(name, kubeConfigPath string, internal bool) error {
+	return a.provider.ExportKubeConfig(name, kubeConfigPath, internal)
 }
 
 // List lists all Kind clusters

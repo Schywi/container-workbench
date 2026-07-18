@@ -13,7 +13,7 @@ import (
     apierrors "k8s.io/apimachinery/pkg/api/errors" 
      _ "knative.dev/serving/pkg/client/clientset/versioned/scheme"
 
-    "github.com/Schywi/artisy/internals/helpers" 
+    "github.com/Schywi/containers-foundation/backend/golang/internals/helpers" 
 )
 
 

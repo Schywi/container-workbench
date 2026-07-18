@@ -23,6 +23,6 @@ type CommandRunner interface {
 type KindProvider interface {
 	Create(name string, options ...cluster.CreateOption) error
 	Delete(name, kubeConfigPath string) error
-	ExportKubeConfig(name, kubeConfigPath string) error
+	ExportKubeConfig(name, kubeConfigPath string, internal bool) error
 	List() ([]string, error)
 }

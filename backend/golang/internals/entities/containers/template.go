@@ -5,14 +5,12 @@ import (
 	"net/http"
 )
 
-// ContainerData holds the dynamic data for the iframe.
-type ContainerData struct {
-	ContainerURL string
+type SessionViewData struct {
+	SessionURL string
 }
 
-// Template defines the interface for rendering HTML.
 type Template interface {
-	RenderContainerInline(w http.ResponseWriter, data *ContainerData) error
+	RenderSessionInline(w http.ResponseWriter, data *SessionViewData) error
 }
 
 type tmpl struct{}
@@ -21,18 +19,17 @@ func NewTemplate() *tmpl {
 	return &tmpl{}
 }
 
-// RenderContainerInline renders an inline HTML template that contains an iframe.
-func (t *tmpl) RenderContainerInline(w http.ResponseWriter, data *ContainerData) error {
+func (t *tmpl) RenderSessionInline(w http.ResponseWriter, data *SessionViewData) error {
 	const inlineTemplate = `
-		<iframe 
+		<iframe
 			id="childFrame"
-			src="{{ .ContainerURL }}" 
-			style="width: 100%; height: 100%; border: none;" 
-			title="Excalidraw Session"
+			src="{{ .SessionURL }}"
+			style="width: 100%; height: 100%; border: none;"
+			title="Session"
 			allow="accelerometer; camera; encrypted-media; geolocation; gyroscope; microphone; midi">
 		</iframe>
 	`
-	tmpl, err := template.New("container").Parse(inlineTemplate)
+	tmpl, err := template.New("session").Parse(inlineTemplate)
 	if err != nil {
 		return err
 	}

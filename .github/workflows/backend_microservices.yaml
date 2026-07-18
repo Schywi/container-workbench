@@ -1,0 +1,32 @@
+name: Build Backend Container Image
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/golang/**"
+      - ".github/workflows/backend_microservices.yaml"
+  push:
+    branches: ["main"]
+    paths:
+      - "backend/golang/**"
+      - ".github/workflows/backend_microservices.yaml"
+  workflow_dispatch:
+
+jobs:
+  build-containers-backend:
+    name: Build containers backend image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend/golang
+          file: ./backend/golang/Dockerfile.containers
+          push: false
+          tags: containers-foundation/containers-backend:ci

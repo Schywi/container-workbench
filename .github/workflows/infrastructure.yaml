@@ -1,0 +1,66 @@
+name: Infrastructure Static Analysis
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infrastructure.yaml"
+  push:
+    branches: ["main"]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infrastructure.yaml"
+  workflow_dispatch:
+
+env:
+  CONTEXT: infra
+  TERRAFORM_DIR: terraform
+  HELM_DIR: helm_charts
+
+jobs:
+  checkov-terraform-gcp:
+    runs-on: ubuntu-latest
+    name: Checkov Terraform GCP
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Run Checkov for Terraform GCP
+        id: checkov-terraform
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: ${{ env.CONTEXT }}/${{ env.TERRAFORM_DIR }}/gcp
+          quiet: true
+          framework: terraform
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+
+  checkov-terraform-aws:
+    runs-on: ubuntu-latest
+    name: Checkov Terraform AWS
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Run Checkov for Terraform AWS
+        id: checkov-terraform
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: ${{ env.CONTEXT }}/${{ env.TERRAFORM_DIR }}/aws
+          quiet: true
+          framework: terraform
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+
+  checkov-helm:
+    runs-on: ubuntu-latest
+    name: Checkov Helm
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Run Checkov for Helm charts
+        id: checkov-helm
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: ${{ env.CONTEXT }}/${{ env.HELM_DIR }}
+          quiet: true
+          framework: helm

@@ -1,0 +1,37 @@
+# Use a base image with Python (for Ansible) and utilities
+## Only to test ansible locally
+##FROM python:3.9.20-slim-bookworm
+FROM docker:dind
+
+# docker run --privileged -d --name ansible-container ansible
+# Set working directory
+WORKDIR /workspace
+RUN apk add python3 ansible py3-pip  vim kubectl postgresql-client go
+# Install Ansible
+# RUN pip install --no-cache-dir mitogen
+# Run apt-get update && apt-get install vim -y
+## Vim only for debug purposes.
+ENV ARGO_DIR=infra/helm_charts/charts/argocd
+ENV BACKEND_DEPLOYMENT=infra/helm_charts/charts/backend
+#ENV ANSIBLE_DEBUG=1
+ENV ROOTAPP_DIR=infra/helm_charts/charts/rootapp
+# ENV DAGSTER_DIR=infra/workflows/dagster
+ENV BACKEND_DIR=backend/golang
+ENV E2E_TEST_DIR=test/e2e/webapp
+ENV ANSIBLE_DIR=infra/workflows/ansible/playbooks
+ENV WORKFLOWS_DIR=infra/workflows
+ 
+# Copy necessary files
+COPY ${ARGO_DIR} ${ARGO_DIR} 
+COPY ${BACKEND_DEPLOYMENT} ${BACKEND_DEPLOYMENT}
+COPY ${ROOTAPP_DIR} ${ROOTAPP_DIR}
+COPY ${WORKFLOWS_DIR} ${WORKFLOWS_DIR}
+
+COPY ${BACKEND_DIR} ${BACKEND_DIR}
+COPY ${E2E_TEST_DIR} ${E2E_TEST_DIR}
+COPY ${ANSIBLE_DIR} ${ANSIBLE_DIR}
+
+
+# Entry point for the container
+#ENTRYPOINT ["ansible-playbook", "infra/workflows/ansible/playbooks/main.yaml"]
+ENTRYPOINT ["sleep", "4800"]

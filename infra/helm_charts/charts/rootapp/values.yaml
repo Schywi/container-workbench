@@ -1,4 +1,4 @@
-baseRepoUrl: "https://github.com/Schywi/artisy"
+baseRepoUrl: "https://github.com/Schywi/containers-foundation"
 ## Check how to allow private repositories
 baseDir: infra/helm_charts/charts
 namespace: default

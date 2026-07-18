@@ -1,0 +1,142 @@
+# to run define K3S_TOKEN, K3S_VERSION is optional, eg:
+#   K3S_TOKEN=${RANDOM}${RANDOM}${RANDOM} docker-compose up
+
+services:
+
+  #server:
+   # image: "rancher/k3s:latest"
+    #command: server
+    #tmpfs:
+    #- /run
+    #- /var/run
+    #ulimits:
+     # nproc: 65535
+      #nofile:
+       # soft: 65535
+        #hard: 65535
+    #privileged: true
+    #restart: always
+    #environment:
+    #- K3S_TOKEN=mygeneratedtoken #${K3S_TOKEN:?err}
+    #- K3S_KUBECONFIG_OUTPUT=/output/kubeconfig.yaml
+    #- K3S_KUBECONFIG_MODE=666
+    #volumes:
+    #- k3s-server:/var/lib/rancher/k3s
+    #- ./infra/helm_charts/charts/:/charts
+    #- .:/output
+    #ports:
+    #- 6443:6443   
+    #- 80:80       
+    #- 443:443     
+    #- "41747:41747"
+
+  redis:
+    image: "redis:latest"
+    restart: always
+    environment:
+      - REDIS_PASSWORD=redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+
+  postgres:
+    image: "postgres:latest"
+    restart: always
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=mydb
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+
+#depends_on:
+    #      redis:
+#        condition: service_healthy
+ #     postgres:
+  #      condition: service_healthy
+  
+  backend_golang:
+    container_name: backend_golang
+    build:
+      context: ./backend/golang
+      dockerfile: Dockerfile
+    environment:
+      - ENVIRONMENT="local"
+      - PG_URL_STRING=postgres://postgres:postgres@postgres:5432/mydb?sslmode=disable
+      - REDIS_URL_STRING=redis://:redis@redis:6379
+      - KRITA_URL=http://backend_krita:8081
+    ports:
+      - "8082:8082"
+
+ # backend_krita:
+  #  container_name: backend_krita
+   # build:
+    #  context: ./backend/krita
+     # dockerfile: Dockerfile
+   # image: lscr.io/linuxserver/krita:latest
+    #privileged: true
+    #security_opt:
+     # - seccomp:unconfined #optional
+    #environment:
+     # - PUID=1000
+      #- PGID=1000
+      #- TZ=Etc/UTC
+    #volumes:
+     # - /path/to/config:/config
+    #ports:
+     # - 3000:3000
+      #- 3001:3001
+      #- 5000:5000
+    #restart: unless-stopped
+
+  #kserve-model:
+   # container_name: kserve-fastapi
+    #build:
+     #  context: ./backend/mlops/kserve
+      # dockerfile: Dockerfile
+    #environment:
+     # - PORT=8080
+    #ports:
+     # - "8080:8080"
+
+  excalidraw:
+    image: excalidraw/excalidraw:latest
+    container_name: excalidraw
+    ports:
+      - "5000:80"
+    restart: on-failure
+
+
+  #ray-head:
+   # environment:
+    #  ENVIRONMENT: local 
+    #image: ray_head
+    #container_name: ray-head
+    #build:
+     # context: ./backend/mlops
+      #dockerfile: Dockerfile
+    #ports:
+     # - 8265:8265
+      #- 8000:8000
+    #privileged: true
+    #volumes:
+     # - /dev/shm:/dev/shm
+    #networks:
+     # - safe-tier
+  
+
+networks:
+  safe-tier:
+
+
+volumes:
+  k3s-server: {}

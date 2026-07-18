@@ -1,30 +1,25 @@
 package containers
 
-type ContainerAvailabilityStatus = string
+type AvailabilityStatus = string
+
 const (
-    StatusInUse  ContainerAvailabilityStatus       = "in-use"
-    StatusAvailable ContainerAvailabilityStatus = "available"
-	StatusDeleteFailed ContainerAvailabilityStatus = "delete-failed"
-	StatusDeleted ContainerAvailabilityStatus = "deleted"
+	StatusInUse        AvailabilityStatus = "in-use"
+	StatusAvailable    AvailabilityStatus = "available"
+	StatusDeleteFailed AvailabilityStatus = "delete-failed"
+	StatusDeleted      AvailabilityStatus = "deleted"
 )
 
-
-type ContainerSessionStatus = string
+type SessionStatus = string
 
 const (
-    StatusCompleted  ContainerSessionStatus   = "completed"
-	StatusStarted  ContainerSessionStatus = "started"
+	StatusCompleted SessionStatus = "completed"
+	StatusStarted   SessionStatus = "started"
 )
 
 // Validator defines an interface for validation operations
 type Validator interface {
-    Struct(s interface{}) error
-    // Add other validation methods you need
-    StructPartial(s interface{}, fields ...string) error
-    Var(field interface{}, tag string) error
-     
+	Struct(s interface{}) error
+	// Add other validation methods you need
+	StructPartial(s interface{}, fields ...string) error
+	Var(field interface{}, tag string) error
 }
-
-
-
-

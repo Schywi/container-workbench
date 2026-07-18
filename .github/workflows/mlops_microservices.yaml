@@ -1,0 +1,39 @@
+name: Build MLOps Images
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/mlops/**"
+      - ".github/workflows/mlops_microservices.yaml"
+  push:
+    branches: ["main"]
+    paths:
+      - "backend/mlops/**"
+      - ".github/workflows/mlops_microservices.yaml"
+  workflow_dispatch:
+
+jobs:
+  build-mlops-images:
+    name: Build MLOps images when present
+    if: ${{ hashFiles('backend/mlops/**') != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - kserve
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend/mlops/${{ matrix.service }}
+          file: ./backend/mlops/${{ matrix.service }}/Dockerfile
+          push: false
+          tags: containers-foundation/${{ matrix.service }}:ci

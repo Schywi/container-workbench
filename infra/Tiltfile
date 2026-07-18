@@ -1,0 +1,27 @@
+
+ 
+include('./tiltfiles/tilt_drawing_session.tiltfile')
+
+
+
+#allow_k8s_contexts('default')
+# Load Docker Compose and related logic
+#include('./tiltfiles/tilt_docker_compose.tiltfile')
+
+# This will be exported by docker compose
+#local('export KUBERNETES_MASTER=./kubeconfig.yaml') 
+#local('export KUBECONFIG=./kubeconfig.yaml') 
+
+#include('./tiltfiles/tilt_kserve.tiltfile')
+
+# include('./tiltfiles/tilt_knative.tiltfile')
+
+# Install LLM servers
+# include('./tiltfiles/tilt_install_rayserver.tiltfile')
+# include('./tiltfiles/tilt_rayserver.tiltfile')
+
+# check https://docs.tilt.dev/multiple_repos.html
+
+ 
+
+ 

@@ -1,28 +1,23 @@
 package containers
 
 import (
+	"fmt"
 	"log"
 	"net/http"
-	"fmt"
- 
-
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-// Views defines the interface for HTML view handlers.
 type Views interface {
-	GetExcalidrawSession() gin.HandlerFunc
+	GetSession() gin.HandlerFunc
 }
 
-// containerViews implements the Views interface.
 type views struct {
 	t       Template
 	service Service
 }
 
-// NewViews creates a new Views implementation.
 func NewViews(service Service) *views {
 	return &views{
 		t:       NewTemplate(),
@@ -30,65 +25,71 @@ func NewViews(service Service) *views {
 	}
 }
 
-// Helper to get sessionID from Gin context
-func (h *views) getSessionID(c *gin.Context) (string, error) {
+func (v *views) getSessionID(c *gin.Context) (string, error) {
 	sessionID, exists := c.Get("sessionID")
 	if !exists {
 		return "", fmt.Errorf("session ID not found in context")
 	}
-	return sessionID.(string), nil
+	session, ok := sessionID.(string)
+	if !ok || session == "" {
+		return "", fmt.Errorf("invalid session ID in context")
+	}
+	return session, nil
 }
 
-// GetExcalidrawSession returns a Gin handler that renders the iframe HTML.
-func (v *views) GetExcalidrawSession() gin.HandlerFunc {
+func (v *views) GetSession() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
 
 		sessionID, err := v.getSessionID(c)
 		if err != nil {
-			log.Print("Current Session ID ERR", err)
+			log.Print("session ID error: ", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		log.Print("Current Session ID", sessionID)
 
-		// Bind query/form parameters into a temporary struct.
 		var req struct {
-			Duration string `form:"duration" json:"duration"`
-			UserID   string `form:"userID" json:"userID"`
+			Duration  string `form:"duration" json:"duration"`
+			SessionID string `form:"sessionId" json:"sessionId"`
 		}
 		if err := c.ShouldBind(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Invalid request parameters: %v", err)})
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("invalid request parameters: %v", err)})
 			return
 		}
 
-		log.Print("reqStruct", req)
-		 
-		duration := time.Duration(30000) * time.Second
+		if req.SessionID != "" {
+			sessionID = req.SessionID
+		}
 
-		// Generate a container (pod) ID.
+		duration := time.Hour
+		if req.Duration != "" {
+			parsed, err := time.ParseDuration(req.Duration)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("invalid duration: %v", err)})
+				return
+			}
+			duration = parsed
+		}
+
 		containerID, err := v.service.GenerateKnativeServiceName()
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 
-		// Assign a pod to the user and get the iframe URL.
-		iframeURL, err := v.service.AssignPodToUser(ctx, sessionID, duration, containerID)
+		iframeURL, err := v.service.AssignPodToSession(ctx, sessionID, duration, containerID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 
-		data := &ContainerData{
-			ContainerURL: iframeURL,
+		data := &SessionViewData{
+			SessionURL: iframeURL,
 		}
 		c.Header("Content-Type", "text/html")
-		if err := v.t.RenderContainerInline(c.Writer, data); err != nil {
+		if err := v.t.RenderSessionInline(c.Writer, data); err != nil {
 			log.Printf("Error executing inline template: %v", err)
 			c.String(http.StatusInternalServerError, "Error rendering content")
 		}
 	}
 }
-
- 

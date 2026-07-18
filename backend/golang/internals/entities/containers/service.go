@@ -3,168 +3,135 @@ package containers
 import (
 	"context"
 	"fmt"
-	 
 	"time"
-     
-  
 )
 
-// Service defines the interface for container-related business logic
 type Service interface {
-    PutPresignedURL(ctx context.Context,  userID string) (string, error) 
-
-    GenerateKnativeServiceName() (string,error)
-    AssignPodToUser(ctx context.Context, userID string, duration time.Duration,containerID string ) (string, error) 
-    DetachPodFromUser(ctx context.Context, userID string,containerSessionID int64, containerID string) error
-    ProcessExcalidrawSessionData(ctx context.Context, userID string, req *ExcalidrawData ) (int64,error)
+	PutPresignedURL(ctx context.Context, sessionID string) (string, error)
+	GenerateKnativeServiceName() (string, error)
+	AssignPodToSession(ctx context.Context, sessionID string, duration time.Duration, containerID string) (string, error)
+	DetachPodFromSession(ctx context.Context, sessionID string, containerSessionID int64, containerID string) error
+	ProcessSessionData(ctx context.Context, sessionID string, req *SessionPayload) (int64, error)
 }
 
- 
 type service struct {
-    repo Repository
-    usecase Usecase 
+	repo Repository
+	hook CompletionHook
 }
 
-func NewService(repo Repository, usecase Usecase) *service {
-    return &service{repo: repo , usecase: usecase}
+func NewService(repo Repository, hook CompletionHook) *service {
+	return &service{repo: repo, hook: hook}
 }
 
-func (s *service) PutPresignedURL(ctx context.Context,  userID string) (string, error) {
-    sessionID := int64(1) // Default session ID
-    expiry := 1 * time.Hour
- 
-	prefix := fmt.Sprintf("%d/%d", userID, sessionID)
-    return s.repo.PutPresignedURL(ctx, prefix, expiry)
+func (s *service) PutPresignedURL(ctx context.Context, sessionID string) (string, error) {
+	expiry := 1 * time.Hour
+	return s.repo.PutPresignedURL(ctx, sessionID, expiry)
 }
 
 func (s *service) GenerateKnativeServiceName() (string, error) {
-    return s.repo.GenerateKnativeServiceName()
+	return s.repo.GenerateKnativeServiceName()
 }
 
-// AssignPodToUser handles the pod creation process
-// ContainerID should be created using GenerateName from our knative package 
-// The containerID will be created with the prefix already implemented
-func (s *service) AssignPodToUser(ctx context.Context, userID string, duration time.Duration,containerID string ) (string, error) {
-    if duration <= 0 {
-        return "", fmt.Errorf("invalid duration, must be positive")
-    }
-
-    container, err := s.repo.CheckAvailableContainer(ctx)
-    if err != nil {
-        return "", err
-    }
-
-    if container == nil{
-        _, err = s.repo.CreateContainer(ctx, containerID) 
-         if err != nil {
-            return "", err
-        }
-        
-         // Re-query for the newly created container
-        container, err = s.repo.CheckAvailableContainer(ctx)
-        if err != nil || container == nil {
-            return "", fmt.Errorf("failed to retrieve newly created container")
-        }
-    }
-
-    startTime := time.Now()
-    endTime := startTime.Add(duration)
-
-    isOverlapping, err := s.repo.CheckOverlap(ctx, container.ContainerID, startTime, endTime)
-    if err != nil {
-        return "", err
-    }
-    if isOverlapping {
-        return "", fmt.Errorf("container is already booked for this time interval")
-    }
-
-    // Step 4: Book the container
-    if _,err := s.repo.BookContainer(ctx, container.ContainerID, userID, startTime, endTime); err != nil {
-        return "", err
-    }
-
-
-    return container.ServiceURL, nil
-}
-
-// maybe we don't need the to pass the ContainerID from ContainerAvailability model since with the UserID and ContainerSessionID
-// we should be able to get the containerID, and it should not be possible to have multiple users using the same containerID at the same time
-// also each containerSessionID should be unique
-func (s *service) DetachPodFromUser(ctx context.Context, userID string,containerSessionID int64, containerID string) error {
-    // Step 1: Verify session completion
-    
-    
-    sessionCompleted, err := s.repo.VerifyContainerSessionCompletion(ctx, containerSessionID, userID)
-    if err != nil {
-        return fmt.Errorf("error verifying session completion: %w", err)
-    }
-
-    if !sessionCompleted {
-        return fmt.Errorf("session not yet completed, cannot delete container")
-    }
-
-    // Step 2: Delete the container (removes Knative service, marks as inactive)
-    if err := s.repo.DeleteContainer(ctx, containerID); err != nil {
-        return fmt.Errorf("error deleting container: %w", err)
-    }
-
-    return nil
-}
-
-
- 
-
- 
-// ProcessExcalidrawSessionData processes and saves Excalidraw session data.
-//
-// It performs the following steps:
-//  1. Saves session data (elements and state) to the database.
-//  2. Saves the uploaded file to object storage (mock implementation).
-//  3. Updates the ContainerSession status to "Completed".
-//  4. Detaches the container to free resources.
-//
-// Assumptions:
-//  - dto.ExcalidrawSessionDataRequest contains ContainerSessionID, Elements, and State as strings (JSON encoded).
-//  - The file is provided as a multipart.FileHeader.
-//  - The functions SaveExcalidrawSessionData, UpdateContainerSessionStatus, and DetachContainer exist.
-func  (s *service) ProcessExcalidrawSessionData(ctx context.Context, userID string, req *ExcalidrawData) (int64,error) {
-	// , file *multipart.FileHeader 
-     containerSession, err := s.repo.FindContainerSessionByUserID(ctx, userID) // or FindContainerSessionByID
-     if err != nil {
-         return 0,fmt.Errorf("failed to find container session: %w", err)
-     }
- 
-    excalidraw := containerSession.ExcalidrawSessionData
-    excalidraw.Elements = req.Elements
-    excalidraw.State = req.State
-
-  //  excalidraw.ImageUrl = s.saveFileToObjectStorage(file)
-    if err != nil {
-		return 0,fmt.Errorf("failed to save image to object storage: %w", err)
+func (s *service) AssignPodToSession(ctx context.Context, sessionID string, duration time.Duration, containerID string) (string, error) {
+	if duration <= 0 {
+		return "", fmt.Errorf("invalid duration, must be positive")
 	}
 
-    if _,err := s.repo.UpdateExcalidrawSessionData(ctx, excalidraw); err != nil {
-        return 0,fmt.Errorf("failed to update excalidraw session data: %w", err)
-    }
-
-	// Update the ContainerSession status to "Completed".
-    updated, err := s.repo.UpdateContainerSessionCompletion(ctx, containerSession.ID, userID)
-	if err != nil || !updated {
-		return 0,fmt.Errorf("failed to update container session status: %w", err)
+	container, err := s.repo.CheckAvailableContainer(ctx)
+	if err != nil {
+		return "", err
 	}
 
-    if err := s.usecase.ProcessReviews(ctx, userID); err != nil {
-		return 0,fmt.Errorf("failed to update container session status: %w", err)
+	if container == nil {
+		_, err = s.repo.CreateContainer(ctx, containerID)
+		if err != nil {
+			return "", err
+		}
+
+		container, err = s.repo.CheckAvailableContainer(ctx)
+		if err != nil || container == nil {
+			return "", fmt.Errorf("failed to retrieve newly created container")
+		}
 	}
 
-	// Simulate processing delay and detach the container.
-//	time.Sleep(2 * time.Second)
-    // There is a problem with knative we need to debug it
-	//if err := s.DetachPodFromUser(ctx, userID, containerSession.ID, containerSession.ContainerID); err != nil {
-	//	return 0,fmt.Errorf("failed to detach container: %w", err)
-	//}
+	startTime := time.Now()
+	endTime := startTime.Add(duration)
 
-	return containerSession.ID, nil
+	if _, err := s.repo.BookContainer(ctx, container.ContainerID, sessionID, startTime, endTime); err != nil {
+		return "", err
+	}
+
+	return container.ServiceURL, nil
 }
- 
- 
+
+func (s *service) DetachPodFromSession(ctx context.Context, sessionID string, containerSessionID int64, containerID string) error {
+	sessionCompleted, err := s.repo.VerifySessionCompletion(ctx, containerSessionID, sessionID)
+	if err != nil {
+		return fmt.Errorf("error verifying session completion: %w", err)
+	}
+
+	if !sessionCompleted {
+		return fmt.Errorf("session not yet completed, cannot delete container")
+	}
+
+	if err := s.repo.DeleteContainer(ctx, containerID); err != nil {
+		return fmt.Errorf("error deleting container: %w", err)
+	}
+
+	return nil
+}
+
+func (s *service) ProcessSessionData(ctx context.Context, sessionID string, req *SessionPayload) (int64, error) {
+	sessionRecord, err := s.repo.FindSessionBySessionID(ctx, sessionID)
+	if err != nil {
+		return 0, fmt.Errorf("failed to find session: %w", err)
+	}
+	if sessionRecord == nil {
+		return 0, fmt.Errorf("session not found")
+	}
+
+	sessionData := sessionRecord.Data
+	if sessionData == nil {
+		sessionData = &SessionData{
+			SessionID:          sessionID,
+			ContainerSessionID: sessionRecord.ID,
+		}
+	}
+
+	sessionData.Elements = req.Elements
+	sessionData.State = req.State
+
+	if err := s.repo.WithTx(ctx, func(txRepo Repository) error {
+		if sessionData.ID == 0 {
+			newID, err := txRepo.InsertSessionData(ctx, sessionData)
+			if err != nil {
+				return fmt.Errorf("failed to save session data: %w", err)
+			}
+			sessionData.ID = newID
+		} else {
+			if _, err := txRepo.UpdateSessionData(ctx, sessionData); err != nil {
+				return fmt.Errorf("failed to update session data: %w", err)
+			}
+		}
+
+		updated, err := txRepo.UpdateSessionCompletion(ctx, sessionRecord.ID, sessionID)
+		if err != nil {
+			return fmt.Errorf("failed to update session status: %w", err)
+		}
+		if !updated {
+			return fmt.Errorf("failed to update session status")
+		}
+
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+
+	if s.hook != nil {
+		if err := s.hook.Process(ctx, sessionID); err != nil {
+			return 0, fmt.Errorf("failed to process completion hook: %w", err)
+		}
+	}
+
+	return sessionRecord.ID, nil
+}

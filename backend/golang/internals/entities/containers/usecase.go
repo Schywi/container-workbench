@@ -6,64 +6,60 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"net/http"
-
-	 
+	"os"
 )
 
-// Usecase defines the interface for session-related business logic.
-type Usecase interface {
-	 
-	ProcessReviews(ctx context.Context, userID string) error
-	 
-	 
+type CompletionHook interface {
+	Process(ctx context.Context, sessionID string) error
 }
 
- 
-
-type usecase struct {
-	url string
+type HTTPDoer interface {
+	Do(req *http.Request) (*http.Response, error)
 }
 
- 
-// NewUsecase creates a new usecase with the given repository and service URLs.
-func NewUsecase() *usecase {
-	url := os.Getenv("REVIEWS_SERVICE_URL")
-	if url == ""{
+type completionHook struct {
+	url    string
+	client HTTPDoer
+}
+
+func NewCompletionHook() *completionHook {
+	return NewCompletionHookWithClient(http.DefaultClient)
+}
+
+func NewCompletionHookWithClient(client HTTPDoer) *completionHook {
+	url := os.Getenv("POST_COMPLETION_SERVICE_URL")
+	if url == "" {
 		url = "http://localhost:8077"
 	}
-	return &usecase{url: url}
+	return &completionHook{url: url, client: client}
 }
 
-
- 
-
-// ProcessCardReviews calls the review microservice to process card reviews.
-func (u *usecase) ProcessReviews(ctx context.Context, userID string) error {
-	payload := map[string]interface{}{
-		"user_id":     userID,
+func (h *completionHook) Process(ctx context.Context, sessionID string) error {
+	payload := map[string]string{
+		"session_id": sessionID,
 	}
-	
-	reviewURL := u.url + "/reviews/process"  
- 
-	var response interface{}
-	if err := u.postJSON(reviewURL, payload, &response); err != nil {
-		return fmt.Errorf("ProcessReviews error: %w", err)
+
+	hookURL := h.url + "/process"
+	if err := h.postJSON(ctx, hookURL, payload); err != nil {
+		return fmt.Errorf("process completion hook error: %w", err)
 	}
 	return nil
 }
- 
- 
 
-// postJSON is a helper method for making POST requests to external services.
-func (u *usecase) postJSON(url string, payload interface{}, target interface{}) error {
+func (h *completionHook) postJSON(ctx context.Context, url string, payload interface{}) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("failed to marshal payload: %w", err)
 	}
 
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(body))
+	if err != nil {
+		return fmt.Errorf("failed to create request for %s: %w", url, err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := h.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to POST to %s: %w", url, err)
 	}
@@ -74,11 +70,13 @@ func (u *usecase) postJSON(url string, payload interface{}, target interface{}) 
 		return fmt.Errorf("non-200 response from %s: %d, %s", url, resp.StatusCode, string(b))
 	}
 
-	if target != nil {
-		if err := json.NewDecoder(resp.Body).Decode(target); err != nil {
-			return fmt.Errorf("failed to decode response from %s: %w", url, err)
-		}
+	if resp.ContentLength == 0 {
+		return nil
+	}
+
+	var target interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&target); err != nil && err != io.EOF {
+		return fmt.Errorf("failed to decode response from %s: %w", url, err)
 	}
 	return nil
 }
- 

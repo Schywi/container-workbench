@@ -1,32 +1,32 @@
 package knative
 
 import (
-	"testing"
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestGenerateKnativeServiceNameIntegration(t *testing.T) {
-    knc := setupTestKnativeClient()
-     
+	knc := &KnativeClient{}
+
 	t.Run("Scenario: GenerateKnativeServiceName with valid prefix", func(t *testing.T) {
-		t.Run("Given: a valid prefix 'artisy'", func(t *testing.T) {
-			var prefix PrefixName = "artisy"
+		t.Run("Given: a valid prefix 'containers'", func(t *testing.T) {
+			var prefix PrefixName = "containers"
 			t.Run("When: GenerateKnativeServiceName is called", func(t *testing.T) {
 				name, err := knc.GenerateKnativeServiceName(prefix)
 				t.Run("Then: A valid service name is generated", func(t *testing.T) {
 					assert.NoError(t, err)
 					t.Log(name)
-					// The expected format is: artisy- followed by exactly 10 lowercase hex characters.
-					assert.Regexp(t, `^artisy-[a-f0-9]{10}$`, name)
+					// The expected format is: containers- followed by exactly 10 lowercase hex characters.
+					assert.Regexp(t, `^containers-[a-f0-9]{10}$`, name)
 				})
 			})
 		})
 	})
 
 	t.Run("Scenario: GenerateKnativeServiceName with uppercase prefix", func(t *testing.T) {
-		t.Run("Given: an uppercase prefix 'Artisy'", func(t *testing.T) {
-			var prefix PrefixName = "Artisy"
-		 
+		t.Run("Given: an uppercase prefix 'Containers'", func(t *testing.T) {
+			var prefix PrefixName = "Containers"
+
 			t.Run("When: GenerateKnativeServiceName is called", func(t *testing.T) {
 				_, err := knc.GenerateKnativeServiceName(prefix)
 				t.Log(err)
@@ -38,9 +38,9 @@ func TestGenerateKnativeServiceNameIntegration(t *testing.T) {
 	})
 
 	t.Run("Scenario: GenerateKnativeServiceName with invalid characters in prefix", func(t *testing.T) {
-		t.Run("Given: a prefix with invalid characters 'artisy_123'", func(t *testing.T) {
-			var prefix PrefixName = "artisy_123"
-		 
+		t.Run("Given: a prefix with invalid characters 'containers_123'", func(t *testing.T) {
+			var prefix PrefixName = "containers_123"
+
 			t.Run("When: GenerateKnativeServiceName is called", func(t *testing.T) {
 				_, err := knc.GenerateKnativeServiceName(prefix)
 				t.Log(err)

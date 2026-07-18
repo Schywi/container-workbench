@@ -45,10 +45,13 @@ defmodule MLOps.Metrics.Evaluator do
 
   # Clustering metrics
   def compute(predictions, _labels, "kmeans") do
-    # Silhouette-like: return inertia (sum of squared distances) if labels absent
+    flat = predictions |> Nx.as_type(:s64) |> Nx.sort()
+    n = Nx.axis_size(flat, 0)
+    shifted = Nx.concatenate([Nx.tensor([-1], type: :s64), Nx.slice_along_axis(flat, 0, n - 1)])
+    clusters = Nx.not_equal(flat, shifted) |> Nx.sum() |> Nx.to_number()
     %{
       "samples" => Nx.axis_size(predictions, 0),
-      "clusters_found" => predictions |> Nx.unique() |> Nx.size() |> Nx.to_number()
+      "clusters_found" => clusters
     }
   end
 
@@ -59,42 +62,42 @@ defmodule MLOps.Metrics.Evaluator do
 
   # ── Metric implementations ─────────────────────────────────────────
 
-  defp accuracy(pred, true) do
-    correct = Nx.equal(pred, true) |> Nx.sum() |> Nx.to_number()
-    total = Nx.axis_size(true, 0)
+  defp accuracy(pred, actual) do
+    correct = Nx.equal(pred, actual) |> Nx.sum() |> Nx.to_number()
+    total = Nx.axis_size(actual, 0)
     correct / total
   end
 
-  defp precision(pred, true) do
-    tp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(true, 1)) |> Nx.sum() |> Nx.to_number()
-    fp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(true, 0)) |> Nx.sum() |> Nx.to_number()
+  defp precision(pred, actual) do
+    tp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(actual, 1)) |> Nx.sum() |> Nx.to_number()
+    fp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(actual, 0)) |> Nx.sum() |> Nx.to_number()
     denom = tp + fp
     if denom == 0, do: 0.0, else: tp / denom
   end
 
-  defp recall(pred, true) do
-    tp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(true, 1)) |> Nx.sum() |> Nx.to_number()
-    fn_count = Nx.logical_and(Nx.equal(pred, 0), Nx.equal(true, 1)) |> Nx.sum() |> Nx.to_number()
+  defp recall(pred, actual) do
+    tp = Nx.logical_and(Nx.equal(pred, 1), Nx.equal(actual, 1)) |> Nx.sum() |> Nx.to_number()
+    fn_count = Nx.logical_and(Nx.equal(pred, 0), Nx.equal(actual, 1)) |> Nx.sum() |> Nx.to_number()
     denom = tp + fn_count
     if denom == 0, do: 0.0, else: tp / denom
   end
 
-  defp f1(pred, true) do
-    p = precision(pred, true)
-    r = recall(pred, true)
+  defp f1(pred, actual) do
+    p = precision(pred, actual)
+    r = recall(pred, actual)
     denom = p + r
     if denom == 0, do: 0.0, else: 2 * p * r / denom
   end
 
-  defp mse(pred, true) do
-    Nx.subtract(pred, true)
+  defp mse(pred, actual) do
+    Nx.subtract(pred, actual)
     |> Nx.pow(2)
     |> Nx.mean()
     |> Nx.to_number()
   end
 
-  defp mae(pred, true) do
-    Nx.subtract(pred, true)
+  defp mae(pred, actual) do
+    Nx.subtract(pred, actual)
     |> Nx.abs()
     |> Nx.mean()
     |> Nx.to_number()

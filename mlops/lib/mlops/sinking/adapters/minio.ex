@@ -33,16 +33,8 @@ defmodule MLOps.Sinking.Adapters.Minio do
   end
 
   defp get_config(key, default) do
-    case Application.get_env(:mlops, key, default) do
-      {:system, env_var, fallback} ->
-        System.get_env(env_var, fallback)
-      value ->
-        value |> strip_scheme()
-    end
+    Application.get_env(:mlops, key, default)
+    |> to_string()
+    |> String.replace(~r{^https?://}, "")
   end
-
-  defp strip_scheme(url) when is_binary(url) do
-    url |> String.replace(~r{^https?://}, "")
-  end
-  defp strip_scheme(v), do: v
 end

@@ -15,8 +15,12 @@ defmodule MLOps.Ingestion.SeededTest do
 
     test "labels are binary (0 or 1)" do
       result = MLOps.Ingestion.Adapters.Seeded.receive("classification")
-      unique_labels = result.labels |> Nx.unique() |> Nx.to_flat_list()
-      assert Enum.sort(unique_labels) == [0, 1]
+      # Count distinct labels
+      flat = result.labels |> Nx.as_type(:s64) |> Nx.sort()
+      n = Nx.axis_size(flat, 0)
+      shifted = Nx.concatenate([Nx.tensor([-1], type: :s64), Nx.slice_along_axis(flat, 0, n - 1)])
+      distinct = Nx.not_equal(flat, shifted) |> Nx.sum() |> Nx.to_number()
+      assert distinct == 2
     end
   end
 

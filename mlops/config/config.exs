@@ -10,24 +10,24 @@ config :mlops,
 
 # ── MinIO / S3 ────────────────────────────────────────────────────────
 config :ex_aws,
-  access_key_id: {:system, "MINIO_ACCESS_KEY", "minioadmin"},
-  secret_access_key: {:system, "MINIO_SECRET_KEY", "minioadmin"},
-  region: {:system, "MINIO_REGION", "us-east-1"},
+  access_key_id: "minioadmin",
+  secret_access_key: "minioadmin",
+  region: "us-east-1",
   s3: [
-    scheme: {:system, "MINIO_SCHEME", "http://"},
-    host: {:system, "MINIO_HOST", "localhost"},
-    port: {:system, "MINIO_PORT", "9000"}
+    scheme: "http://",
+    host: "localhost",
+    port: 9000
   ]
 
 config :mlops,
-  minio_bucket: {:system, "MINIO_BUCKET", "mlops-artifacts"},
-  minio_endpoint: {:system, "MINIO_ENDPOINT", "http://localhost:9000"},
-  mlflow_uri: {:system, "MLFLOW_TRACKING_URI", "http://localhost:5000"},
-  sink_output_dir: {:system, "MLOPS_OUTPUT_DIR", "/tmp/mlops"}
+  minio_bucket: "mlops-artifacts",
+  minio_endpoint: "http://localhost:9000",
+  mlflow_uri: "http://localhost:5000",
+  sink_output_dir: "/tmp/mlops"
 
 # ── HTTP endpoint ─────────────────────────────────────────────────────
 config :mlops, MLOps.Endpoint,
-  port: {:system, "PORT", "4000"}
+  port: 4000
 
 # ── Logging ───────────────────────────────────────────────────────────
 config :logger, :console, format: "[$level] $message\n"

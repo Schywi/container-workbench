@@ -110,8 +110,8 @@ defmodule MLOps.Sinking.Adapters.MLflow do
 
   defp get_config(key, default) do
     case Application.get_env(:mlops, key, default) do
-      {:system, env_var, fallback} -> System.get_env(env_var, fallback)
-      value -> value
+      value when is_binary(value) -> value
+      value -> to_string(value)
     end
   end
 end

@@ -9,12 +9,11 @@ defmodule MLOps.Ingestion.Adapters.CsvFile do
 
   @impl true
   def receive(path, _config) do
-    path
-    |> File.read!()
-    |> parse_csv()
+    content = File.read!(path)
+    parse_csv(content, path)
   end
 
-  defp parse_csv(content) do
+  defp parse_csv(content, path) do
     lines =
       content
       |> String.split("\n", trim: true)

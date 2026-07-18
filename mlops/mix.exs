@@ -22,7 +22,7 @@ defmodule MLOps.MixProject do
   defp deps do
     [
       # ML core — ALL pure Elixir, zero native compilation
-      {:nx, "~> 0.9"},
+      {:nx, "~> 0.10.0"},
       {:scholar, "~> 0.3"},
       {:axon, "~> 0.7"},
 

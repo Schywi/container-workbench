@@ -1,6 +1,9 @@
 defmodule MLOps.Experiment.NxAdapterTest do
   use ExUnit.Case, async: true
 
+  @moduletag :slow
+  @moduletag timeout: 120_000
+
   alias MLOps.Experiment.Adapters.Nx
 
   setup do

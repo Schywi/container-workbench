@@ -48,20 +48,19 @@ defmodule Mix.Tasks.Mlops.Run do
 
     if Keyword.get(opts, :list, false) do
       print_usecases()
-      return
-    end
-
-    usecase = Keyword.get(opts, :usecase)
-    source = Keyword.get(opts, :source)
-    model = Keyword.get(opts, :model)
-    tags = parse_tags(Keyword.get(opts, :tags, ""))
-
-    Application.ensure_all_started(:mlops)
-
-    if usecase do
-      run_usecase(String.to_atom(usecase), tags)
     else
-      run_raw(source, model, tags)
+      usecase = Keyword.get(opts, :usecase)
+      source = Keyword.get(opts, :source)
+      model = Keyword.get(opts, :model)
+      tags = parse_tags(Keyword.get(opts, :tags, ""))
+
+      Application.ensure_all_started(:mlops)
+
+      if usecase do
+        run_usecase(String.to_atom(usecase), tags)
+      else
+        run_raw(source, model, tags)
+      end
     end
   end
 

@@ -17,7 +17,7 @@ defmodule MLOps.Sinking.Adapters.File do
     base_dir = Application.get_env(:mlops, :sink_output_dir, "/tmp/mlops")
 
     dir = Path.join(base_dir, run_id)
-    File.mkdir_p!(dir)
+    Elixir.File.mkdir_p!(dir)
 
     # Write run metadata
     metadata = %{
@@ -28,11 +28,11 @@ defmodule MLOps.Sinking.Adapters.File do
       timestamp: DateTime.utc_now() |> DateTime.to_iso8601()
     }
 
-    File.write!(Path.join(dir, "run.json"), Jason.encode!(metadata, pretty: true))
+    Elixir.File.write!(Path.join(dir, "run.json"), Jason.encode!(metadata, pretty: true))
 
     # Write model binary if present
     if model_binary && model_binary != "" do
-      File.write!(Path.join(dir, "model.safetensors"), model_binary)
+      Elixir.File.write!(Path.join(dir, "model.safetensors"), model_binary)
     end
 
     {:ok, ["file://#{dir}"]}

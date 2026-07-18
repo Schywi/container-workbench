@@ -9,11 +9,11 @@ defmodule MLOps.Application do
 
   @impl true
   def start(_type, _args) do
-    port = Application.get_env(:mlops, MLOps.Endpoint)[:port]
-    port = if is_tuple(port), do: elem(port, 1), else: port
+    endpoint_config = Application.get_env(:mlops, MLOps.Endpoint, [])
+    port = Keyword.get(endpoint_config, :port, 4000)
 
     children = [
-      {Bandit, plug: MLOps.Endpoint, port: String.to_integer(to_string(port))}
+      {Bandit, plug: MLOps.Endpoint, port: port}
     ]
 
     opts = [strategy: :one_for_one, name: MLOps.Supervisor]

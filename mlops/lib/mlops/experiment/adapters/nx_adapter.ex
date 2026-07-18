@@ -51,9 +51,7 @@ defmodule MLOps.Experiment.Adapters.Nx do
     y = y_train |> Nx.as_type(:s64)
 
     model = Scholar.Linear.LogisticRegression.fit(x_train, y, num_classes: 2)
-    params = %{"coefficients" => model.coefficients, "intercept" => model.intercept}
-
-    {:ok, model, params}
+    {:ok, model, %{}}
   end
 
   defp train_model("linear_regression", dataset, config) do
@@ -61,19 +59,15 @@ defmodule MLOps.Experiment.Adapters.Nx do
     y = Nx.reshape(y_train, {Nx.axis_size(y_train, 0), 1})
 
     model = Scholar.Linear.LinearRegression.fit(x_train, y)
-    params = %{"coefficients" => model.coefficients, "intercept" => model.intercept}
-
-    {:ok, model, params}
+    {:ok, model, %{}}
   end
 
   defp train_model("kmeans", dataset, config) do
     k = Map.get(config, :k, 3)
     x_train = dataset.features
 
-    model = Scholar.Cluster.KMeans.fit(x_train, num_clusters: k, seed: 42)
-    params = %{"cluster_centers" => model.cluster_centers, "k" => k}
-
-    {:ok, model, params}
+    model = Scholar.Cluster.KMeans.fit(x_train, num_clusters: k, key: Nx.Random.key(42))
+    {:ok, model, %{}}
   end
 
   # ── Prediction ─────────────────────────────────────────────────────
@@ -102,7 +96,11 @@ defmodule MLOps.Experiment.Adapters.Nx do
   end
 
   defp is_classification?(labels) do
-    unique = labels |> Nx.as_type(:s64) |> Nx.unique() |> Nx.size() |> Nx.to_number()
+    # Count unique labels — manual implementation compatible with all Nx versions
+    flat = labels |> Nx.as_type(:s64) |> Nx.reshape({:auto}) |> Nx.sort()
+    n = Nx.axis_size(flat, 0)
+    shifted = Nx.concatenate([Nx.tensor([-1], type: :s64), Nx.slice_along_axis(flat, 0, n - 1)])
+    unique = Nx.not_equal(flat, shifted) |> Nx.sum() |> Nx.to_number()
     unique <= 10
   end
 

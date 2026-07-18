@@ -41,7 +41,7 @@ spec:
         - containerPort: {{ $.Values.port }}
         env:
         - name: ENVIRONMENT
-          value: {{  $.Values.enviroment }}
+          value: {{ $.Values.environment }}
         {{- range .Values.env }}
         - name: {{ .name | upper }}_PASSWORD
           valueFrom:

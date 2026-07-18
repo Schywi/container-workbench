@@ -11,20 +11,15 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/playwright-community/playwright-go"
-
 	//"go_fullstack/internals/enums"
 )
-
-
-
 
 const (
 	HTTPStatusStopHtmxPolling = 286
 )
 
+func TestContainerSessionPage(t *testing.T) {
 
-func TestGenerateReviewCarousel(t *testing.T) {
-	
 	g := setup(t)
 	context, err := g.browser.NewContext()
 	if err != nil {
@@ -38,20 +33,19 @@ func TestGenerateReviewCarousel(t *testing.T) {
 		log.Fatalf("could not go to URL: %v", err)
 	}
 
-
-	 t.Run("should instantiate the index Template", func(t *testing.T) {
-		// Check if html loadded
+	t.Run("should render the index template", func(t *testing.T) {
+		// Verify that the initial HTML content is visible.
 		element, err := page.GetByTestId("indexTemplate").IsVisible()
-		fmt.Print("index", " element " , element , " err ", err)
-		assert.Nil(t,err)
-		assert.True(t,element)
+		fmt.Print("index", " element ", element, " err ", err)
+		assert.Nil(t, err)
+		assert.True(t, element)
 		if err != nil {
 			t.Fatalf("expected carousel HTML not found: %v", err)
 		}
 	})
-	 
-	 t.Run("should instantiate the Review Carousel", func(t *testing.T) {
-		// Verify the carousel is visible
+
+	t.Run("should render the session carousel", func(t *testing.T) {
+		// Verify that the carousel is visible.
 		carouselVisible, err := page.Locator(`[data-testid="carouselTemplate"]`).IsVisible()
 		log.Print("carouselVisible", carouselVisible, "err", err)
 		assert.Nil(t, err)
@@ -61,13 +55,12 @@ func TestGenerateReviewCarousel(t *testing.T) {
 		}
 	})
 
-
-	t.Run("should cycle through each review in the carousel", func(t *testing.T) {
+	t.Run("should cycle through each item in the carousel", func(t *testing.T) {
 		for i := 0; i <= 3; i++ {
-			// Create the selector for the current index
+			// Build the selector for the current index.
 			selector := fmt.Sprintf(`[data-testid="current_reviews_template:%d"]`, i)
 
-			// Check if the current review element is visible
+			// Check whether the current carousel item is visible.
 			currentReviewElementVisible, err := page.Locator(selector).IsVisible()
 			log.Printf("currentReviewElement%d: %v, err: %v", i, currentReviewElementVisible, err)
 			assert.Nil(t, err)
@@ -76,22 +69,21 @@ func TestGenerateReviewCarousel(t *testing.T) {
 				t.Fatalf("expected current_reviews_template%d HTML not found: %v", i, err)
 			}
 
-			// Wait for 31 seconds to allow the carousel to update
+			// Wait for the carousel to advance.
 			time.Sleep(31 * time.Second)
 
-			t.Run("should check for a 286 status code to stop htmx polling", func(t *testing.T) {
-				// Setup a listener to intercept network requests
+			t.Run("should stop htmx polling with status 286", func(t *testing.T) {
+				// Listen for the request that terminates polling.
 				log.Printf("stopHtmxPolling: %v", "input")
-			
-			
+
 				page.OnRequest(func(request playwright.Request) {
-					if request.URL() != "/update-carousel" { 
+					if request.URL() != "/update-carousel" {
 						t.Errorf("Wrong url found in carousel request")
 					}
-					
+
 					t.Logf("hx-get request made to /update-carousel")
 					data, err := request.Response()
-					assert.Nil(t,err)
+					assert.Nil(t, err)
 					headers := data.Headers()
 					sReceived := data.Status()
 					hTValue, exists := headers["HX-Trigger"]
@@ -99,35 +91,33 @@ func TestGenerateReviewCarousel(t *testing.T) {
 						t.Errorf("expected 'HX-Trigger' header not found in the request")
 					}
 
-					sExpected := HTTPStatusStopHtmxPolling 
+					sExpected := HTTPStatusStopHtmxPolling
 					log.Printf("stopHtmxPolling: %v, err %v", sReceived, err)
 					log.Printf("stopHtmxPollingHeader: %v, err %v", hTValue, err)
-					if sReceived == sExpected{
-						assert.Equal(t,sExpected,sReceived)
-						assert.Equal(t,"endSession", hTValue)
-						log.Printf("stopHtmxPolling: %v", data)		
-						
+					if sReceived == sExpected {
+						assert.Equal(t, sExpected, sReceived)
+						assert.Equal(t, "endSession", hTValue)
+						log.Printf("stopHtmxPolling: %v", data)
+
 					}
-					
+
 				})
-		
+
 			})
 		}
 	})
 
-	
-	
-	t.Run("should simulate user interaction and select click on mission button", func(t *testing.T) {
+	t.Run("should click the mission button", func(t *testing.T) {
 		err := page.Locator(`[data-testid="missionButtonTemplate"]`).Click()
 		assert.Nil(t, err)
-		// it populate mission cache 
+		// The click should populate the mission state on the backend.
 		page.OnRequest(func(request playwright.Request) {
 			if request.URL() == "/mission" {
 				t.Logf("Get request made to /mission")
 			}
 			data, err := request.Response()
 			assert.Nil(t, err)
-			assert.Equal(t,http.StatusOK,data.Status())
+			assert.Equal(t, http.StatusOK, data.Status())
 		})
 	})
 
@@ -138,17 +128,17 @@ func TestGenerateReviewCarousel(t *testing.T) {
 		assert.True(t, difficultyComponent, "Difficulty component was not rendered")
 	})
 
-	t.Run("should select the 'hard' difficulty and process session custom event", func(t *testing.T) {
+	t.Run("should select the hard difficulty and process the custom session event", func(t *testing.T) {
 		err := page.Click(`#hard`)
 		assert.Nil(t, err)
 		page.OnRequest(func(request playwright.Request) {
-			if request.URL() != "/session?difficulty=hard"  { 
+			if request.URL() != "/session?difficulty=hard" {
 				t.Errorf("Wrong url found in session request")
 			}
-			
+
 			t.Logf("POST request made to /session?difficulty=hard")
 			data, err := request.Response()
-			assert.Nil(t,err)
+			assert.Nil(t, err)
 			headers := data.Headers()
 			sReceived := data.Status()
 			sExpected := http.StatusAccepted
@@ -156,62 +146,57 @@ func TestGenerateReviewCarousel(t *testing.T) {
 			if !exists {
 				t.Errorf("expected 'HX-Trigger' header not found in the request")
 			}
-			assert.Equal(t,sExpected,sReceived)
-			assert.Equal(t,"showReward", hTValue)
-			// Listen for the showReward event 
+			assert.Equal(t, sExpected, sReceived)
+			assert.Equal(t, "showReward", hTValue)
+			// Listen for the showReward event.
 			page.Once("htmx:afterRequest", func(payload interface{}) {
 				log.Printf("currentReviewElement: %v", payload)
 
 				//if payload.Target().Attributes()["hx-trigger"] == "showReward" {
 				//	t.Logf("Custom event 'showReward' triggered")
 				//}
-			}) 
-		
-			
+			})
+
 		})
 	})
 
-
-	t.Run("should load and change reward carousel images", func(t *testing.T) {
-		// Wait for the reward component to be rendered
+	t.Run("should load and rotate reward carousel images", func(t *testing.T) {
+		// Wait for the reward component to be rendered.
 		rewardComponent, err := page.Locator(`[data-testid="carousel_views:rewards_template"]`).IsVisible()
 		assert.Nil(t, err)
 		assert.True(t, rewardComponent)
-	
-		// Test the reward carousel images loading and changing
+
+		// Test reward carousel image loading and rotation.
 		for i := 0; i < 1; i++ {
 			currentRewardElement, err := page.Locator(`[data-testid="carousel_views:rewards_template` + strconv.Itoa(i) + `"]`).IsVisible()
 			assert.Nil(t, err)
 			assert.True(t, currentRewardElement)
-			time.Sleep(31 * time.Second) // Simulate waiting for the next image to load
-		
-			t.Run("should check if reward route sends status code 286 and show visual novel for high rarity reward", func(t *testing.T) {
+			time.Sleep(31 * time.Second) // Wait for the next image to load.
+
+			t.Run("should stop reward polling and render the follow-up component for a high-rarity reward", func(t *testing.T) {
 				page.OnRequest(func(request playwright.Request) {
-					if request.URL() != "/session/reward"  { 
+					if request.URL() != "/session/reward" {
 						t.Errorf("Wrong url found in session request")
 					}
-				
+
 					t.Logf("GET request made to /session/reward")
 					data, err := request.Response()
 					assert.Nil(t, err)
-				
-			        sExpected := HTTPStatusStopHtmxPolling
+
+					sExpected := HTTPStatusStopHtmxPolling
 					statusReceived := data.Status()
 					if statusReceived == sExpected {
 						assert.Equal(t, sExpected, statusReceived)
 						component, err := page.Locator(`[data-testid="visualNovelRewardTemplate"]`).IsVisible()
 						assert.Nil(t, err)
 						assert.True(t, component)
-					} 
+					}
 
 				})
 			})
-			
-		
+
 		}
 	})
-	
-
 
 	// Close Playwright
 	err = page.Close()

@@ -107,7 +107,7 @@ func (m *Module) createRedisStore() (sessions.Store, error) {
 		redisAddr,
 		"",
 		"",
-		[]byte("super-secret-session-key-replace-me-in-prod"),
+		[]byte("dev-session-secret-change-me"),
 	)
 
 	return store, err

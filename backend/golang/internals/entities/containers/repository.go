@@ -50,7 +50,7 @@ type Repository interface {
 	UpdateSessionData(ctx context.Context, data *SessionData) (int64, error)
 }
 
-// type repository struct {} should be this instead
+// repository wires Bun, Knative, validation, and object storage for the container domain.
 type repository struct {
 	db  bun.IDB
 	kn  KnativeClient
@@ -92,14 +92,13 @@ func (r *repository) withTx(ctx context.Context, fn func(*repository) error) err
 	})
 }
 
-// CheckAvailableContainer checks for an available container
-// in SQLITE and pg with bun orm when no rows are found it retuns an error
+// CheckAvailableContainer returns one container that is currently available.
+// Bun returns sql.ErrNoRows when no matching row exists, so that case maps to nil.
 func (r *repository) CheckAvailableContainer(ctx context.Context) (*Availability, error) {
 	var container Availability
 	err := r.db.NewSelect().
 		Model(&container).
-		// why this query is in this way? why not Where("status IN (?, ?)", "free", "available").
-		//AND (last_used IS NULL OR last_used > ?) time.Now().Add(-5*time.Minute)
+		// The scheduler currently reuses only containers marked as available.
 		Where("status = ? ", StatusAvailable).
 		Limit(1).
 		Scan(ctx)
@@ -114,7 +113,8 @@ func (r *repository) CheckAvailableContainer(ctx context.Context) (*Availability
 	return &container, nil
 }
 
-// There is a problem when no rows are found it return an error
+// CheckContainerStatus returns one container for the requested status.
+// Bun returns sql.ErrNoRows when no matching row exists, so that case maps to nil.
 func (r *repository) CheckContainerStatus(ctx context.Context, status AvailabilityStatus) (*Availability, error) {
 	var container Availability
 	err := r.db.NewSelect().
@@ -132,11 +132,10 @@ func (r *repository) CheckContainerStatus(ctx context.Context, status Availabili
 	return &container, nil
 }
 
-// need to enhance godoc
-// CreateContainer creates a new Knative service and updates the database
+// CreateContainer creates a new Knative service and persists its availability record.
 func (r *repository) CreateContainer(ctx context.Context, containerID string) (string, error) {
 	if !r.kn.IsValidPrefix(containerID) {
-		return "", errors.New("invalid prefix: must start with a lowercase letter , contain only [a-z0-9-] amd be less than 62 characters")
+		return "", errors.New("invalid prefix: must start with a lowercase letter, contain only [a-z0-9-], and be shorter than 63 characters")
 	}
 
 	serviceURL, err := r.kn.CreateService(ctx, containerID)
@@ -154,8 +153,7 @@ func (r *repository) CreateContainer(ctx context.Context, containerID string) (s
 	return serviceURL, err
 }
 
-// BookContainer marks a container as in-use/scheduled
-// Should we understand which erros are more frequent and create custom error messages?
+// BookContainer claims an available container and persists both session records in one transaction.
 func (r *repository) BookContainer(ctx context.Context, containerID string, sessionID string, start time.Time, end time.Time) (int64, error) {
 	var sessionRowID int64
 	err := r.withTx(ctx, func(txRepo *repository) error {
@@ -223,8 +221,7 @@ func (r *repository) InsertSession(ctx context.Context, session *Session) (int64
 	return insertModel(ctx, r.db, session, r.vld)
 }
 
-// Generic function to insert a model into the database
-// should return the insert id
+// insertModel inserts a validated model and returns its generated ID.
 func insertModel[T ModelWithID](ctx context.Context, db bun.IDB, model T, vld Validator) (int64, error) {
 	if err := vld.Struct(model); err != nil {
 		return 0, fmt.Errorf("validation failed for %T: %w", model, err)
@@ -247,11 +244,9 @@ func insertModel[T ModelWithID](ctx context.Context, db bun.IDB, model T, vld Va
 	return id, nil
 }
 
-// CheckOverlap checks for any overlapping bookings
-// It depends: we could check for any users who have booked in that time interval
-// Or we could see if the user already have booked to that day or time interval
-// Here there is not limit on the amount of books that the user can do daily.
-// the dates should be in UTC (so it's independant of timezone)
+// CheckOverlap reports whether the requested booking window overlaps another booking
+// for the same container. Timestamps are expected to be in UTC so overlap checks
+// remain independent of the caller's timezone.
 func (r *repository) CheckOverlap(ctx context.Context, containerID string, startTime, endTime time.Time) (bool, error) {
 	if !startTime.Before(endTime) {
 		return false, fmt.Errorf("invalid time interval: startTime must be before endTime")
@@ -282,7 +277,8 @@ func (r *repository) ReleaseContainer(ctx context.Context, containerID string) e
 	return err
 }
 
-// Sqlite/pg send an error when no rows are found on select but do not sent anything on update
+// Update statements do not return sql.ErrNoRows, so the affected-row count is used
+// to detect missing containers.
 // UpdateContainerStatus updates the status of a container in the database.
 func (r *repository) UpdateContainerStatus(ctx context.Context, containerID, status AvailabilityStatus) error {
 	result, err := r.db.NewUpdate().

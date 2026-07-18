@@ -13,7 +13,7 @@ import (
 func (k *KnativeClient) GenerateKnativeServiceName(prefix PrefixName) (string, error) {
 	isValid := string(prefix)
 	if !k.IsValidPrefix(isValid) {
-		return "", errors.New("invalid prefix: must start with a lowercase letter , contain only [a-z0-9-] amd be less than 62 characters")
+		return "", errors.New("invalid prefix: must start with a lowercase letter, contain only [a-z0-9-], and be shorter than 63 characters")
 	}
 
 	randomSuffix, err := generateRandomSuffix(10) // 10 hex chars

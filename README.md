@@ -1,8 +1,8 @@
 # Containers Foundation
 
-This repo extracts the reusable backend, infrastructure, and end-to-end workflow layers from the original codebase.
+This repository extracts the reusable backend, infrastructure, and end-to-end workflow layers from the original codebase.
 
-The repo keeps the parts that are reusable in another project:
+It keeps the parts that are reusable in another project:
 - a Go backend that schedules and tracks ephemeral containers/pods
 - infrastructure code for local development and cloud/Kubernetes deployment
 - end-to-end test harnesses for cluster and browser flows
@@ -10,12 +10,12 @@ The repo keeps the parts that are reusable in another project:
 ## Why This Exists
 
 The original codebase mixed product-specific language, frontend concerns, and several experiments into the same history.
-This repo is the first cleanup pass around the reusable core:
+This repository is the first cleanup pass around the reusable core:
 - container scheduling and session tracking
 - object storage upload flow
 - Knative/Kind/Kubernetes infrastructure helpers
 - infrastructure-as-code and delivery workflows
-- e2e coverage for infrastructure-backed flows
+- end-to-end coverage for infrastructure-backed flows
 
 It is intentionally narrower than the parent repo, but it is still a multi-context system rather than a single Go service.
 
@@ -35,9 +35,7 @@ test/
 .github/
   workflows/               GitHub Actions workflows
 docs/
-  architecture.md          runtime and scheduling map
   developer-experience.md  local development and toolkit guide
-   
 ```
 
 ## Stack
@@ -170,7 +168,7 @@ POST /container/save
 
 ### Scheduling Strategy
 
-The scheduling model is simple and local-dev friendly:
+The scheduling model is simple and local-development friendly:
 - keep a table of available container runtimes
 - reuse an available container when possible
 - create a new Knative service when none is available

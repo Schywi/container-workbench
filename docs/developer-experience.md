@@ -1,6 +1,6 @@
 ## Developer Experience
 
-This repo supports several local-development entry points. They are complementary, not redundant.
+This repository supports several local-development entry points. They are complementary, not redundant.
 
 ## Modes
 
@@ -35,7 +35,7 @@ What this gives you:
 - Redis-backed session store
 - Postgres service for app/database scenarios
 - backend container runtime
-- browser-side Excalidraw service assumption
+- browser-side workload support through the legacy `excalidraw` service container
 
 ### 3. Tilt + Kubernetes-Oriented Iteration
 
@@ -73,7 +73,7 @@ This suite covers:
 - copying rendered manifests into a k3s container
 - browser and service-level validation around the cluster
 
-It is the closest thing in the repo to “does the packaged stack actually boot coherently?”
+It is the closest thing in the repository to "does the packaged stack actually boot coherently?"
 
 ### 6. Browser Harness
 
@@ -115,4 +115,4 @@ It is not yet optimized for:
 - polished public documentation
 - a clean split between “active” and “historical but still informative” workflows
 
-That is why the docs now need to sit beside the code instead of relying on historical memory.
+That is why the documentation needs to sit beside the code instead of relying on historical memory.

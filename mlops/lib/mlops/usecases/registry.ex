@@ -23,7 +23,10 @@ defmodule MLOps.Usecases.Registry do
     MLOps.Usecases.ShopForecast,
     MLOps.Usecases.LogisticsRoute,
     MLOps.Usecases.RiskAnomaly,
-    MLOps.Usecases.SentimentIntent
+    MLOps.Usecases.SentimentIntent,
+    MLOps.Usecases.IotAnomaly,
+    MLOps.Usecases.IotCalibrationDrift,
+    MLOps.Usecases.IotTankForecast
   ]
 
   @doc "Returns the list of available use case atoms."

@@ -6,16 +6,14 @@ from livekit import agents
 from livekit.agents import Agent, AgentSession
 from livekit.plugins import google
 
-# Load environment variables from .env file
-# Ensure you have LIVEKIT_API_KEY, LIVEKIT_API_SECRET, and GOOGLE_APPLICATION_CREDENTIALS set
+# Load environment variables for local exploratory runs.
+# Expected values include LIVEKIT_API_KEY, LIVEKIT_API_SECRET, and
+# GOOGLE_APPLICATION_CREDENTIALS.
 load_dotenv()
 
 class Assistant(Agent):
-    # Use the correct __init__ method for a class constructor
     def __init__(self) -> None:
         super().__init__()
-        # You can set initial instructions here if needed by the agent logic
-        # self.initial_instructions = "You are a helpful voice AI assistant."
 
 async def entrypoint(ctx: agents.JobContext):
     """
@@ -33,18 +31,14 @@ async def entrypoint(ctx: agents.JobContext):
         agent=Assistant(),
     )
 
-    # The agent will connect to the room specified in the job request (ctx.room)
     await session.start(ctx.room)
 
-    # Give an initial greeting after the agent has joined the room.
-    # The 'say' method uses both TTS to speak and publishes the text to the data channel.
+    # Give an initial greeting after the agent joins the room.
     await session.say("Hello! How can I assist you today?")
 
-    # The session will now run until the job is complete or the agent disconnects.
-    await asyncio.sleep(1) # Keep the entrypoint alive briefly while the session runs
+    # Keep the entrypoint alive briefly while the session starts.
+    await asyncio.sleep(1)
 
 
-# Use the standard Python entry point check
 if __name__ == "__main__":
-    # The WorkerOptions needs the entrypoint function, not a coroutine
     agents.cli.run_app(agents.WorkerOptions(entrypoint_fnc=entrypoint))

@@ -181,7 +181,8 @@ class ActionHandler:
     def set_brush(self, preset_name):
                 logging.info("Starting to change brush preset")
                 """Set the brush preset in Krita.
-                TODO -> It's not possible to set the brush if there is no current document , krita Gui do not inform this
+                This exploratory path assumes an active document because Krita
+                does not expose a clearer failure mode when no document is open.
                 """
                 try:
                     print("Is_doc", self.is_doc , preset_name.get())

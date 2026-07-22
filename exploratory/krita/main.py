@@ -10,7 +10,7 @@ doc = krita_instance.activeDocument()
 
 
 @app.route("/zoom", methods=["POST"])
-# Already researched,  Action dictionary - view_zoom_in , view_zoom_out , reset zoom -> zoom_to_100pct
+# This preserves the original zoom-control experiment through Krita actions.
 def zoom():
     action = request.json.get("action")
     if action == 1:
@@ -22,7 +22,7 @@ def zoom():
     return jsonify({"error": "Invalid action."}), 400
 
 @app.route("/toggle_eraser", methods=["POST"])
-#  Already researched.  check obsidian docs erase_action
+# This switches the active tool to Krita's eraser action.
 def toggle_eraser():
     krita_instance.action("erase_action").trigger()
     return jsonify({"message": "Switched to eraser."})
@@ -42,7 +42,7 @@ def move_tool():
 
 
 @app.route("/set_document", methods=["POST"])
-# Already researched, Works  but need to check 
+# This preserves the initial document bootstrap used by the control bridge.
 def set_document():
     global doc
     if not doc:
@@ -54,15 +54,15 @@ def set_document():
 
 
 @app.route("/show_canvas_only", methods=["POST"])
-## Works but  it appear the document tabs , need to change in canvas only settigs 
-## Check obsidian and krita action dictionary
+# This toggles fullscreen as a rough "canvas only" mode.
+# The original experiment noted that document tabs still remained visible.
 def show_canvas_only():
     krita_instance.action("toggle_fullscreen").trigger()
     return jsonify({"message": "Canvas only mode enabled."})
 
 
 @app.route("/set_color", methods=["POST"])
-# Check obsidian docs first the note is called Krita colors
+# This endpoint applies a foreground color directly to the active view.
 def set_color():
     hex_color = request.json.get("color")
     if hex_color:
@@ -72,14 +72,14 @@ def set_color():
     return jsonify({"error": "Invalid color."}), 400
 
 @app.route("/toggle_pencil", methods=["POST"])
-# Already researched ->  .action("KritaShape/KisToolBrush").trigger()
+# The bridge switches Krita into the default freehand brush tool.
 def toggle_pencil():
     krita_instance.action("freehand_brush_tool").trigger()
     return jsonify({"message": "Switched to pencil/brush."})
 
 
 @app.route("/set_brush", methods=["POST"])
-# Already researched.  check obsidian docs
+# This selects a brush preset by name from Krita's preset registry.
 def set_brush():
     preset_name = request.json.get("preset")
     brush_presets = krita_instance.resources("preset")

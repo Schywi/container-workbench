@@ -138,34 +138,34 @@ class OrchestratorDeployment:
  
 # Deploy all services
 if __name__ == "__main__":
-    env_var  = os.environ.get("ENVIRONMENT")  # Get environment variable
+    env_var  = os.environ.get("ENVIRONMENT")
     if env_var is None:  
-        load_dotenv()  # Load from .env if not set
-        env_var = os.environ.get("ENVIRONMENT")  # Try again after loading
+        load_dotenv()  # Fall back to a local .env file for exploratory runs.
+        env_var = os.environ.get("ENVIRONMENT")
         print(f"ENVIRONMENT: {env_var}")
 
     if env_var == "local":
-        ray.init(address="ray://ray-head:10001")  # Connect to Docker Compose Ray
-        serve.start(detached=True, http_options={"host": "0.0.0.0"})  # Start Serve
-        print("Running in local mode.") # Print to know the mode.
-    else:  # dev or prod or any other non-local
-        ray.init(ignore_reinit_error=True)  # Kubernetes mode
-        serve.start() # Start Serve
-        print(f"Running in {env_var or 'Kubernetes'} mode.") # Print to know the mode.
+        ray.init(address="ray://ray-head:10001")  # Connect to the Compose-managed Ray cluster.
+        serve.start(detached=True, http_options={"host": "0.0.0.0"})
+        print("Running in local mode.")
+    else:  # dev, prod, or any other non-local environment
+        ray.init(ignore_reinit_error=True)  # Assume the runtime is managed by Kubernetes.
+        serve.start()
+        print(f"Running in {env_var or 'Kubernetes'} mode.")
 
     LlamaVisionDeployment.deploy()
     KokoroTTSDeployment.deploy()
     FluxTextToImageDeployment.deploy()
     OrchestratorDeployment.deploy()
 
-    routes = {  # Define ALL routes here
-        "/llama_vision": LlamaVisionDeployment.get_handle(),  # Add route for LlamaVision
+    routes = {
+        "/llama_vision": LlamaVisionDeployment.get_handle(),
         "/kokoro_tts": KokoroTTSDeployment.get_handle(),
-        "/flux_t2i": FluxTextToImageDeployment.get_handle(),  # Add route for Flux
-        "/orchestrate": OrchestratorDeployment.get_handle(),  # Add route for Orchestrator
+        "/flux_t2i": FluxTextToImageDeployment.get_handle(),
+        "/orchestrate": OrchestratorDeployment.get_handle(),
     }
 
-    serve.run(routes)  # Run with all routes configured
+    serve.run(routes)
 
 
     import uvicorn

@@ -1,6 +1,9 @@
-Use this https://discuss.ray.io/t/what-is-best-practice-for-local-setup/6507/4
-to run it locally
+This runtime folder preserves the local execution notes that were used during the Ray Serve exploration.
 
-Check this example - https://github.com/MarvinSt/ray-docker-compose/blob/master/ray_test.py
+References:
+- Local setup discussion: https://discuss.ray.io/t/what-is-best-practice-for-local-setup/6507/4
+- Example project: https://github.com/MarvinSt/ray-docker-compose/blob/master/ray_test.py
 
-Do we really need a Deployment? how does ray serve runs ths? could we use knative insteaad? to handle te deployyment?
+Open questions preserved from the exploration:
+- whether a dedicated Kubernetes `Deployment` is necessary for this runtime shape
+- whether Ray Serve should remain the deployment boundary or hand off to another orchestrator such as Knative

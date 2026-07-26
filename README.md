@@ -6,6 +6,7 @@ It keeps the parts that are reusable in another project:
 - a Go backend that schedules and tracks ephemeral containers/pods
 - infrastructure code for local development and cloud/Kubernetes deployment
 - end-to-end test harnesses for cluster and browser flows
+- an embedded `iot/` subtree for the standalone IoT codebase when it needs to travel with this repo
 
 ## Why This Exists
 
@@ -35,10 +36,13 @@ infra/
 test/
   e2e/k3s/                 Cluster-oriented end-to-end tests
   e2e/webapp/              Browser-driven end-to-end test harness
+iot/
+  ...                      subtree import of the standalone IoT repository
 .github/
   workflows/               GitHub Actions workflows
 docs/
   developer-experience.md  local development and toolkit guide
+  iot-subtree.md           subtree maintenance notes for the embedded IoT repo
 ```
 
 ## Stack
@@ -72,6 +76,7 @@ docs/
 
 - [Developer Experience](docs/developer-experience.md)
 - [Exploratory Surfaces](docs/exploratory-surfaces.md)
+- [IoT Subtree](docs/iot-subtree.md)
 
 ## System Map
 
@@ -104,6 +109,7 @@ The current tree keeps four cooperating surfaces:
 - `exploratory`: preserved desktop and model-serving experiments
 - `infra`: the deployment, cluster, workflow, and packaging assets
 - `test`: cluster and browser-facing end-to-end harnesses
+- `iot`: subtree-imported standalone IoT repository
 
 ## Runtime Topology
 

@@ -1,13 +1,24 @@
 ## Architecture
 
-This repository is a multi-context extraction centered on local development and container-oriented orchestration.
+This repository is a multi-surface system rather than a single application. It combines a reusable container orchestration backend, platform infrastructure, validation harnesses, exploratory context, and three domain primitives: `mlops`, `iot`, and `web3`.
 
-The current tree keeps three cooperating surfaces:
-- `backend/golang`: the Go API and scheduling logic
-- `infra`: the deployment, cluster, workflow, and packaging assets
+## Surface Map
+
+The current tree keeps seven major surfaces:
+
+- `backend/golang`: Go API and container scheduling logic
+- `infra`: deployment, cluster, workflow, and provisioning assets
 - `test`: cluster and browser-facing end-to-end harnesses
+- `mlops`: stateless Elixir MLOps primitive
+- `iot`: Elixir/Phoenix sensor telemetry primitive
+- `web3`: Elixir Lightning and ledger primitive
+- `exploratory`: preserved research surfaces for context and future extraction
 
-## Runtime Topology
+## Platform Core
+
+The reusable platform core is still centered on the `containers` backend plus the infrastructure and validation layers around it.
+
+### Runtime Topology
 
 ```text
 browser / frontend shell
@@ -30,19 +41,18 @@ Go backend (Gin)
      scheduled pod/container workload
 ```
 
-## Backend Flow
+### Backend Flow
 
-The preserved domain is `containers`.
+The preserved backend business domain is `containers`.
 
 Relevant files:
+
 - [main.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/cmd/main.go)
 - [route.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/route.go)
 - [handler.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/handler.go)
 - [views.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/views.go)
 - [service.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/service.go)
 - [repository.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/repository.go)
-
-### Request Flow
 
 ```text
 GET/POST /container/
@@ -77,61 +87,134 @@ POST /container/save
 
 ### Scheduling Strategy
 
-The scheduling model is simple and local-dev friendly:
+The scheduling model is intentionally local-development friendly:
+
 - keep a table of available container runtimes
 - reuse an available container when possible
 - create a new Knative service when none is available
-- claim the container by updating availability status transactionally
-- create a `Session` row and matching `SessionData` row in the same booking transaction
+- claim the container by updating availability transactionally
+- persist the `Session` and `SessionData` rows within the same booking flow
 
-This is implemented in [repository.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/repository.go).
+This logic is implemented in [repository.go](/mnt/DATA/development/containers-foundation/backend/golang/internals/entities/containers/repository.go).
+
+## Embedded Product Primitives
+
+The repository now carries three standalone domain primitives alongside the platform core.
+
+### MLOps Primitive
+
+`mlops/` is a stateless Elixir ML pipeline surface built around three swappable contracts: ingestion, experiment, and sinking.
+
+```text
+MLOps.run(usecase: :name)
+  -> Ingestion.receive(source)
+  -> Experiment.run(dataset, config)
+  -> Experiment.evaluate(run, data)
+  -> Auto-tag
+  -> Sinking.sink(run, metrics, tags)
+```
+
+Key traits:
+
+- synchronous, sequential execution
+- pure Elixir/Nx-oriented modeling path
+- optional sinks for filesystem, MinIO/S3, and MLflow
+- named demo use cases for analytics, forecasting, routing, anomaly detection, and intent classification
+
+Primary doc: [mlops/README.md](/mnt/DATA/development/containers-foundation/mlops/README.md)
+
+### IoT Primitive
+
+`iot/` is a minimal Elixir/Phoenix telemetry demo focused on ingesting, calibrating, and broadcasting edge sensor readings.
+
+```text
+ESP32 edge node
+  -> Phoenix SensorChannel
+  -> Calibration
+  -> ETS-backed SensorStore
+  -> PubSub broadcast to clients
+```
+
+Key traits:
+
+- WebSocket ingest path
+- backend-side isolation of raw sensor values
+- ETS ring buffer with TTL sweep
+- simulation path that proves the protocol without hardware
+- multiple firmware paths sharing the same wire contract
+
+Primary doc: [iot/README.md](/mnt/DATA/development/containers-foundation/iot/README.md)
+
+### Web3 Primitive
+
+`web3/` is an Elixir financial primitive centered on a double-entry ledger and a gateway abstraction that can target Lightning or Stripe-style flows.
+
+```text
+Finance.Service
+  -> PaymentGateway behaviour
+     -> LNDClient
+     -> StripeClient
+  -> Ledger.Engine
+  -> immutable entry persistence
+```
+
+Key traits:
+
+- behaviour-based gateway swapping
+- double-entry invariants enforced through the ledger layer
+- Lightning-focused simulation path
+- PostgreSQL-backed persistence through Ecto
+
+Primary doc: [web3/README.md](/mnt/DATA/development/containers-foundation/web3/README.md)
 
 ## Infrastructure Strategy
 
-The `infra` tree is not auxiliary. It is part of the extracted developer experience.
+The `infra` tree is a first-class architectural surface, not auxiliary scaffolding.
 
-### Helm
+### Helm And ArgoCD
 
 Key charts:
+
 - [backend](/mnt/DATA/development/containers-foundation/infra/helm_charts/charts/backend)
 - [rootapp](/mnt/DATA/development/containers-foundation/infra/helm_charts/charts/rootapp)
 - [argocd](/mnt/DATA/development/containers-foundation/infra/helm_charts/charts/argocd)
 - [dagster](/mnt/DATA/development/containers-foundation/infra/helm_charts/charts/dagster)
 
-The backend chart includes:
+The backend chart packages:
+
 - Deployment
 - Service
 - Ingress
 - Redis and Postgres support manifests
 
-The root app chart composes ArgoCD `Application` resources that point back into this repo.
+The root app chart composes ArgoCD `Application` resources that point back into this repository.
 
-### Network Exposure
-
-Ingress hosts currently show the intended local routing model:
-- `argocd.localhost`
-- `dagster.localhost`
-- `backend.localhost`
-
-See [ingress.yaml](/mnt/DATA/development/containers-foundation/infra/helm_charts/charts/backend/templates/ingress.yaml).
-
-### Terraform
+### Provisioning
 
 Terraform is split across:
+
 - [aws](/mnt/DATA/development/containers-foundation/infra/terraform/aws)
 - [gcp](/mnt/DATA/development/containers-foundation/infra/terraform/gcp)
 
-This repo is not only “app code plus deployment YAML.” It carries the cloud provisioning layer too.
-
 ### Operational Workflows
 
-Runtime workflow code lives under:
+Workflow automation lives under:
+
 - [ansible](/mnt/DATA/development/containers-foundation/infra/workflows/ansible)
 - [dagster](/mnt/DATA/development/containers-foundation/infra/workflows/dagster)
 
-## Developer Experience Surfaces
+## Validation Surfaces
 
-The extraction still supports multiple development styles:
+The repository validates behavior through multiple execution styles.
+
+- `test/e2e/k3s`: cluster-oriented validation using Helm rendering, kubeconform, and k3s/testcontainers-style flows
+- `test/e2e/webapp`: browser-facing validation using Playwright against a running backend endpoint
+- `backend/golang`: unit and package-level Go backend validation
+- `mlops`, `iot`, `web3`: domain-local test suites inside each primitive
+
+## Developer Experience Modes
+
+The repository supports several different development modes depending on the surface you are changing.
 
 ```text
 1. Backend-only iteration
@@ -142,7 +225,7 @@ The extraction still supports multiple development styles:
    -> redis
    -> postgres
    -> backend_golang
-   -> excalidraw
+   -> related support services
 
 3. Kubernetes/Tilt iteration
    -> backend/golang/Tiltfile
@@ -150,10 +233,23 @@ The extraction still supports multiple development styles:
 
 4. Cluster validation
    -> test/e2e/k3s
-   -> Helm rendering + kubeconform + testcontainers/k3s
+   -> Helm rendering + kubeconform + cluster tests
 
 5. Browser-facing validation
    -> test/e2e/webapp
    -> Playwright against a backend service endpoint
+
+6. Primitive-local iteration
+   -> mlops/
+   -> iot/
+   -> web3/
 ```
- 
+
+## Exploratory Context
+
+`exploratory/` preserves prior research and experimental surfaces that still provide architectural context:
+
+- desktop/containerization work under `exploratory/krita`
+- older MLOps-related exploration under `exploratory/mlops`
+
+These directories are intentionally kept visible so future extraction or comparison work is grounded in the repo history, but they should not be confused with the main maintained product paths.

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "author": "Farm IoT Demo",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": 150,
+      "left": -120,
+      "attrs": { "value": "50" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 150,
+      "left": 100,
+      "attrs": { "temperature": "25", "humidity": "60" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -60,
+      "left": 50,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic1",
+      "top": 150,
+      "left": 250,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": -60,
+      "left": 200,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    ["esp:GND.1", "pot1:GND", "black", ["v:20"]],
+    ["esp:3V3", "pot1:VCC", "red", ["v:10"]],
+    ["esp:34", "pot1:SIG", "green", ["v:30"]],
+
+    ["esp:GND.2", "dht1:GND", "black", ["v:20"]],
+    ["esp:3V3", "dht1:VCC", "red", ["v:10"]],
+    ["esp:4", "dht1:SDA", "orange", ["v:30"]],
+
+    ["esp:GND.1", "led1:C", "black", ["v:-20"]],
+    ["esp:2", "led1:A", "green", ["v:-10"]],
+
+    ["esp:GND.2", "ultrasonic1:GND", "black", ["v:20"]],
+    ["esp:5V", "ultrasonic1:VCC", "red", ["v:10"]],
+    ["esp:5", "ultrasonic1:TRIG", "blue", ["v:30"]],
+    ["esp:18", "ultrasonic1:ECHO", "purple", ["v:40"]],
+
+    ["esp:GND.1", "relay1:GND", "black", ["v:-20"]],
+    ["esp:5V", "relay1:VCC", "red", ["v:-10"]],
+    ["esp:26", "relay1:IN", "yellow", ["v:-30"]]
+  ]
+}

@@ -1,0 +1,256 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # TIGERBEETLE STACK - Financial Ledger
+  # ============================================================================
+  
+  tigerbeetle_format:
+    image: ghcr.io/tigerbeetle/tigerbeetle:0.16.64
+    container_name: tigerbeetle_format
+    volumes:
+      - ./data/tb:/data
+    command: format --cluster=0 --replica=0 --replica-count=1 /data/0_0.tigerbeetle
+    security_opt:
+      - "seccomp=unconfined"
+    networks:
+      - app_network
+
+  tigerbeetle:
+    image: ghcr.io/tigerbeetle/tigerbeetle:0.16.64
+    container_name: tigerbeetle
+    volumes:
+      - ./data/tb:/data
+    command: start --addresses=0.0.0.0:3000 --cache-grid=128MiB /data/0_0.tigerbeetle
+    ports:
+      - "3000:3000"
+    security_opt:
+      - "seccomp=unconfined"
+    cap_add:
+      - IPC_LOCK
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+        reservations:
+          memory: 256M
+    depends_on:
+      tigerbeetle_format:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # BITCOIN + LIGHTNING STACK - Crypto Payment Layer
+  # ============================================================================
+
+  bitcoin:
+    image: btcpayserver/bitcoin:29.1
+    container_name: bitcoin
+    command:
+      - "-chain=regtest"
+      - "-server=1"
+      - "-rest=1"
+      - "-rpcuser=bitcoinuser"
+      - "-rpcpassword=bitcoinpass123"
+      - "-rpcallowip=0.0.0.0/0"
+      - "-rpcbind=0.0.0.0"
+      - "-zmqpubrawblock=tcp://0.0.0.0:28332"
+      - "-zmqpubrawtx=tcp://0.0.0.0:28333"
+      - "-txindex=1"
+      - "-dbcache=128"
+      - "-maxmempool=50"
+      - "-maxconnections=8"
+      - "-prune=550"
+      - "sleep 10s sh -c bitcoind -regtest & bitcoin-cli -regtest generate 101"
+    environment:
+      BITCOIN_NETWORK: regtest
+    ports:
+      - "18443:18443"
+      - "18444:18444"
+      - "28332:28332"
+      - "28333:28333"
+    volumes:
+      - ./data/bitcoin:/data/.bitcoin
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+        reservations:
+          memory: 512M
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "bitcoin-cli", "-regtest", "-rpcuser=bitcoinuser", "-rpcpassword=bitcoinpass123", "getblockchaininfo"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  lnd:
+    image: lightninglabs/lnd:daily-testing-only
+    container_name: lnd
+    command:
+      - "--bitcoin.active"
+      - "--bitcoin.regtest"
+      - "--bitcoin.node=bitcoind"
+      - "--bitcoind.rpchost=bitcoin:18443"
+      - "--bitcoind.rpcuser=bitcoinuser"
+      - "--bitcoind.rpcpass=bitcoinpass123"
+      - "--bitcoind.zmqpubrawblock=tcp://bitcoin:28332"
+      - "--bitcoind.zmqpubrawtx=tcp://bitcoin:28333"
+      - "--listen=0.0.0.0:9735"
+      - "--rpclisten=0.0.0.0:10009"
+      - "--restlisten=0.0.0.0:8080"
+      - "--accept-keysend"
+      - "--trickledelay=1000"
+      - "--accept-amp"
+      - "--noseedbackup"
+      - "--wallet-unlock-password-file=/root/.lnd/wallet_password"
+    ports:
+      - "10009:10009"
+      - "8080:8080"
+      - "9735:9735"
+    volumes:
+      - ./data/lnd:/root/.lnd
+    depends_on:
+      bitcoin:
+        condition: service_healthy
+    environment:
+      TZ: UTC
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  lnd_init:
+    image: lightninglabs/lnd:daily-testing-only
+    container_name: lnd_init
+    command: >
+      sh -c "
+        sleep 10 &&
+        until lncli --network=regtest getinfo; do
+          echo 'Waiting for LND to be ready...'
+          sleep 5
+        done &&
+        if [ ! -f /root/.lnd/wallet_created ]; then
+          echo 'Creating LND wallet...' &&
+          echo 'wallet_password' | lncli --network=regtest create &&
+          touch /root/.lnd/wallet_created
+        fi"
+    volumes:
+      - ./data/lnd:/root/.lnd
+    depends_on:
+      lnd:
+        condition: service_started
+    networks:
+      - app_network
+    profiles: ["init"]
+
+  # ============================================================================
+  # CLICKHOUSE STACK - Analytics & Observability
+  # ============================================================================
+
+  clickhouse:
+    image: clickhouse/clickhouse-server
+    container_name: clickhouse
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: clickhouse123
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ./data/clickhouse:/var/lib/clickhouse
+      - ./config/clickhouse.xml:/etc/clickhouse-server/config.d/custom.xml
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+        reservations:
+          memory: 512M
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "-u", "default", "--password=clickhouse123", "-q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo
+    container_name: mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: mongo123
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data/mongodb:/data/db
+    command: mongod --wiredTigerCacheSizeGB 0.25
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  otel-collector:
+    image:  otel/opentelemetry-collector:latest
+    container_name: otel_collector
+    environment:
+      CLICKHOUSE_ENDPOINT: "tcp://clickhouse:9000?dial_timeout=10s"
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: clickhouse123
+      HYPERDX_OTEL_EXPORTER_CLICKHOUSE_DATABASE: default
+      HYPERDX_LOG_LEVEL: warn
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "13133:13133"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge

@@ -7,6 +7,7 @@ It keeps the parts that are reusable in another project:
 - infrastructure code for local development and cloud/Kubernetes deployment
 - end-to-end test harnesses for cluster and browser flows
 - an embedded `iot/` subtree for the standalone IoT codebase when it needs to travel with this repo
+- an embedded `web3/` subtree for the standalone Web3 codebase when it needs to travel with this repo
 
 ## Why This Exists
 
@@ -38,11 +39,14 @@ test/
   e2e/webapp/              Browser-driven end-to-end test harness
 iot/
   ...                      subtree import of the standalone IoT repository
+web3/
+  ...                      subtree import of the standalone Web3 repository
 .github/
   workflows/               GitHub Actions workflows
 docs/
   developer-experience.md  local development and toolkit guide
   iot-subtree.md           subtree maintenance notes for the embedded IoT repo
+  web3-subtree.md          subtree maintenance notes for the embedded Web3 repo
 ```
 
 ## Stack
@@ -77,6 +81,7 @@ docs/
 - [Developer Experience](docs/developer-experience.md)
 - [Exploratory Surfaces](docs/exploratory-surfaces.md)
 - [IoT Subtree](docs/iot-subtree.md)
+- [Web3 Subtree](docs/web3-subtree.md)
 
 ## System Map
 
@@ -110,6 +115,7 @@ The current tree keeps four cooperating surfaces:
 - `infra`: the deployment, cluster, workflow, and packaging assets
 - `test`: cluster and browser-facing end-to-end harnesses
 - `iot`: subtree-imported standalone IoT repository
+- `web3`: subtree-imported standalone Web3 repository
 
 ## Runtime Topology
 

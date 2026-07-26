@@ -12,9 +12,11 @@ deps/
 Thumbs.db
 
 # Test coverage
+docs/
+.beads
 cover/
 coverage/
-
+AGENTS.md
 # Wokwi simulation
 *.elf
 *.hex

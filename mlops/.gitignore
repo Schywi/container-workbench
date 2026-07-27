@@ -1,0 +1,18 @@
+# Elixir
+_build/
+deps/
+erl_crash.dump
+*.ez
+
+# Environment
+.env
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

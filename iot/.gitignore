@@ -1,0 +1,27 @@
+# Build artifacts
+_build/
+deps/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+docs/
+.beads
+cover/
+coverage/
+AGENTS.md
+# Wokwi simulation
+*.elf
+*.hex
+
+# AtomVM firmware build
+firmware/_build/
+firmware/ebin/
+AGENTS.md

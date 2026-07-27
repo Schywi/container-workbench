@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: polar_ledger_db
+    environment:
+      POSTGRES_DB: polar_ledger_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  #app:
+  #  build: .
+   # container_name: polar_ledger_app
+    #depends_on:
+     # - postgres
+    #environment:
+     # DATABASE_URL: postgres://postgres:postgres@postgres:5432/polar_ledger_dev
+      #PHX_SERVER: "true"
+      #SENTRY_DSN: ${SENTRY_DSN:-}
+    #ports:
+     # - "4000:4000"
+     # - "4001:4001"
+
+volumes:
+  postgres_data:

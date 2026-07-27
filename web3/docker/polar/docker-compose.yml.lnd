@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  lnd:
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: lnd
+    ports:
+      - "9735:9735"    # P2P connection port
+      - "10009:10009"  # gRPC
+      - "8080:8080"    # REST
+    volumes:
+      - lnd_data:/root/.lnd
+      - ./infra/lnd.conf:/root/.lnd/lnd.conf
+    environment:
+      TZ: UTC
+    #deploy:
+     # resources:
+      #  limits:
+       #   memory: 256M
+        #reservations:
+         # memory: 128M
+    restart: unless-stopped
+    networks:
+      - app_network
+    #healthcheck:
+     # test: ["CMD", "lncli", "--network=testnet", "getinfo"]
+      #interval: 30s
+      #timeout: 10s
+      #retries: 3
+      #start_period: 120s
+
+  lnd_init:
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: lnd_init
+    command: >
+      sh -c "
+        sleep 15 &&
+        until lncli --network=testnet getinfo > /dev/null 2>&1; do
+          echo 'Waiting for LND (neutrino) to be ready...'
+          sleep 5
+        done &&
+        if [ ! -f /root/.lnd/wallet_created ]; then
+          echo 'Creating LND wallet...' &&
+          echo 'wallet_password' | lncli --network=testnet create &&
+          touch /root/.lnd/wallet_created
+        fi"
+    volumes:
+      - lnd_data:/root/.lnd
+    depends_on:
+      lnd:
+        condition: service_healthy
+    networks:
+      - app_network
+    profiles: ["init"]
+
+volumes:
+  lnd_data:
+
+networks:
+  app_network:
+    driver: bridge
